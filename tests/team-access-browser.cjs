@@ -89,6 +89,35 @@ const server=http.createServer((r,s)=>{
  await mobile.waitForFunction(()=>document.getElementById('nav-menu').hidden&&document.getElementById('nav-shift-box').hidden);
  await mobile.evaluate(()=>switchTab('menu',document.getElementById('nav-menu')));
  assert.notEqual(await mobile.evaluate(()=>activeTabName),'menu');
+ // Compare real rendered app geometry with the supplied prototype's layout requirements.
+ fs.mkdirSync('prototype-ui-qa',{recursive:true});
+ const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu']];
+ for(const [width,height] of [[400,850],[800,1024],[1280,850]]){
+  await p.setViewportSize({width,height});
+  for(const mode of ['day','dark']){
+   await p.evaluate(mode=>setAppTheme(mode),mode);
+   for(const [tab,panel] of screens){
+    await p.evaluate(({tab,panel})=>{switchTab(tab,document.getElementById('nav-'+tab));if(panel)showSettingsPanel(panel);window.scrollTo(0,0);},{tab,panel});
+    await p.waitForTimeout(100);
+    const result=await p.evaluate(({tab,panel})=>{
+     const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).visibility!=='hidden');
+     const box=e=>{if(!visible(e))return null;let r=e.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),bottom:Math.round(r.bottom)}};
+     const active=document.querySelector('.section.active'), nav=document.getElementById('mainNav');
+     const headings=[...active.querySelectorAll('h2,h3')].filter(visible).map(e=>e.textContent.trim());
+     const primary=[...active.querySelectorAll('[data-primary-checkout]')].filter(visible);
+     return {theme:document.documentElement.dataset.theme,active:active.id,viewport:innerWidth,bodyWidth:document.documentElement.scrollWidth,nav:box(nav),navPosition:getComputedStyle(nav).position,navLabels:[...nav.querySelectorAll('button')].filter(visible).map(e=>e.textContent.trim()),homeGrid:tab==='home'?getComputedStyle(document.querySelector('.team-home-grid')).gridTemplateColumns:undefined,heading:headings.slice(0,12),primary:primary.map(box),liveBar:tab==='pos'?box(document.getElementById('liveBillBar')):undefined,detailPanel:tab==='pos'?box(document.querySelector('.desktop-bill-card')):undefined,permissions:panel==='users'?[...active.querySelectorAll('.team-toggle input')].filter(visible).map(e=>e.id):undefined};
+    },{tab,panel});
+    console.log('UI_AUDIT',width,mode,tab,panel||'',JSON.stringify(result));
+    if(['home','pos','settings'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
+   }
+  }
+ }
+ await p.evaluate(()=>{switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');void confirmDeactivation('QA worker')});
+ await p.locator('#deactivateTeamDialog').waitFor({state:'visible'});
+ assert.match(await p.locator('#deactivateTeamDialog p').textContent(),/Past bills and records remain untouched/);
+ await p.screenshot({path:'prototype-ui-qa/deactivate-modal.png'});
+ await p.locator('#deactivateTeamDialog button[value="cancel"]').click();
+ console.log('UI_AUDIT PASS deactivate confirmation cancellation');
  await p.evaluate(()=>logoutApp());
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
  assert.ok(calls>4);
