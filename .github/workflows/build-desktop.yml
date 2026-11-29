@@ -2,7 +2,7 @@ name: Build desktop installers
 on:
   workflow_dispatch:
   push:
-    branches: [main, build/desktop-installers, fix/ravi-branding-security-desktop]
+    branches: [main, build/desktop-installers, fix/ravi-branding-security-desktop, work/ravi-staff-pin-flow]
 jobs:
   desktop:
     strategy:
