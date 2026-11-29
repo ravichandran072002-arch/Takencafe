@@ -1,27 +1,18 @@
-# RAVI POS — Team Access source replacement
+# RAVI POS 1.1.1 — prototype layout completion
+The app retains the existing POS functionality, storage keys, cloud schema, signing identity and login markup. The changes in 1.1.1 are post-login UI and existing-account actions only.
 
-Base: Takencafe branch `work/ravi-staff-pin-flow`, prior signed APK workflow commit 636647be3f54ed469dd9304d192f5d933258e252. This is a replacement-file package, not an installer or a full project. The attached HTML prototype was the visual reference; the repository supplied the existing app source. Keep all unchanged project files and icons.
+## Changes since 1.1.0
+- index.html: five primary bottom navigation buttons; Home landing with prototype-style grouped cards, existing secondary functions accessible from Home; Team Access reordered to user accounts, permissions, ownership, and account creation; explicit Co-Owner selection; desktop checkout footer and measured counter height.
+- ui.css: scoped Day/Dark layout, responsive cards, bottom navigation, mobile live bill bar above navigation, desktop Save button anchored inside the visible card.
+- ravi-fixes.js: successful sign-in opens Home instead of Billing; original login markup is unchanged.
+- ravi-cloud.js: dedicated existing-account Co-Owner action using the existing server role API, with authorization and confirmation. No backend schema change.
+- desktop/package.json: version 1.1.1; same app ID and existing data directory.
+- .github/workflows/build-apk.yml: versionCode 3 and versionName 1.1.1, same Android applicationId com.takencafe.ravi.fresh and same signing key configuration.
+- sw.js: app-shell cache revision v50; no localStorage/IndexedDB deletion.
+- tests/team-access-browser.cjs: isolated mock browser verification including layouts, billing, team accounts, and 80 screen/theme combinations.
 
-## Safe update sequence
-1. Before production changes, export/backup each device and the existing cloud backup/Google Sheet. Retain the old installer, signing key, Apps Script deployment URL, project properties, and old project folder. Do not clear site/app data or uninstall.
-2. Extract this archive into a **copy** of the downloaded repository, preserving the relative paths (including .github). Replace only the included files. No live repository, device storage, or Apps Script was modified by preparing this package.
-3. Deploy the included `google-apps-script/Code.gs` as a new version of the SAME existing Apps Script deployment. Keep its Script Properties, Drive folder, existing JSON file and Sheet. Root Code.gs is identical; do not paste both versions. The embedded copy in ravi-cloud.js is updated too.
-4. Build using existing GitHub signing secrets. Android application ID remains `com.takencafe.ravi.fresh`; the previous workflow generated versionCode 1 and the replacement sets 2, versionName 1.1.0. Confirm the installed APK's versionCode and certificate fingerprint before updating; if it already has versionCode >= 2, raise the new value to one higher. The production keystore is not included.
-5. Test an in-place update on a spare device / copied test data first; compare record counts, bill totals, menu, owner access, and sync. Use the same origin/app identity. Never clear storage to resolve a login or update problem.
+## Safe upgrade
+Back up device and cloud records first; install the new version over the existing signed app, without uninstalling or clearing app data. Retain the same Google Apps Script deployment, Drive file, Sheet, and properties. The previous Team Access Apps Script update is still required if it was not deployed yet; no new Apps Script code changes are needed for 1.1.1. Do not replace or reset the live backup.
 
-## Changed files
-- index.html: additive settings defaults, bill attribution, Team Access and Home cards, four manager toggles, owner identity, deactivation dialog, credential controls, shift tally, attendance, menu guards, live cart badges, checkout label, report placement, initial cloud read before first write.
-- ui.css: post-login scoped slate/card design and day/dark overrides; existing login CSS retained.
-- ravi-fixes.js: cloud Manager signs in via existing Staff Login, local deactivation keeps records, authorization and audit hooks.
-- ravi-cloud.js: distinct manager role, manager-only API calls, cloud permissions and role refresh, owner credential changes, account list, embedded backend.
-- Code.gs / google-apps-script/Code.gs: same backend; role/permission/credential validation, manager operations, audit attribution, record merges preserving absent settings fields.
-- sw.js: shell cache revision; does not clear localStorage or IndexedDB.
-- manifest.json, desktop/package.json, desktop/main.cjs: RAVI POS display name; existing Electron app ID and prior data directory retained. The previous directory is selected if detected.
-- .github/workflows/build-apk.yml: unchanged package ID and signing secret names; versionCode increment plus generated name/manifest checks.
-- .github/workflows/build-desktop.yml, build-mac.command: renamed macOS bundle/executable verification.
-- tests/team-access-mock.cjs: offline mock Apps Script regression checks. Run from project root with node tests/team-access-mock.cjs.
-
-## Data schema audit and limitations
-Existing app uses localStorage (tc_settings, tc_menu, tc_bills, tc_expenses, tc_shop_entries, tc_attendance, tc_auth_users, deletion tombstones, appearance and printer keys); no IndexedDB schema was found in the inspected sources. Apps Script keeps credential hashes and roles in Script Properties and merges JSON backup records by stable ID/revision. New fields are additive; legacy staff values are used for bill attribution when possible. Local broker credentials and actual passwords are not uploaded in backup data. New manager permissions default OFF; owner explicitly grants access. Existing Co-Owners remain Co-Owners.
-
-Mock tests passed for Staff PIN promotion, denied/allowed manager menu write, cash and attendance, PIN/password rotation, staff deactivation, preservation of prior bill totals/settings/menu. All JS syntax and YAML/JSON parsing checks passed; login markup byte-for-byte unchanged. No live shop, full device/browser rendering, actual signing, installer build, or zero-data-loss upgrade was verified. The provided native Chromium launcher could not start. This is a prototype-inspired integration, not a pixel-verified replica of every screen. Existing billing-first login behavior is retained, with Home accessible from navigation. Manager menu edits currently support adding/editing; removing/restoring defaults remains Owner-only. Existing storage and full-backup sync design remains; live cart updates avoid rebuilding the menu on every quantity change, but large-history scalability was not load tested. Major action history is device-local; cloud records include actor attribution for supported operations. Offline devices cannot receive immediate remote deactivation or permission-change notices; online requests enforce changes and periodic sync refreshes the session. Do not treat this as a fully tested production release.
+## Verification
+Tested 80 rendered combinations (5 viewport sizes, 2 themes, 8 screen paths) with mock shop data. No horizontal overflow; fixed bottom navigation and desktop checkout fit verified. Co-owner promotion retained the primary owner and old bill totals; manager permission updates, legacy migration, PIN/password rotation, deactivation and checkout passed mock tests. Original sign-in markup was compared byte-for-byte. The app matches the prototype's requested navigation and card flows with existing production functionality; this is a responsive adaptation, not a literal pixel copy of the mobile demo frame. Actual device in-place installation, production Google Apps Script sync, physical printer and complete large-history stress testing still require a safe real-device test. No live shop data was touched.
