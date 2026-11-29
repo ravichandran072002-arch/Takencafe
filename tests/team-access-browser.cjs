@@ -55,6 +55,11 @@ const server=http.createServer((r,s)=>{
  const loginTheme=await p.evaluate(()=>document.documentElement.dataset.theme);
  await login(p,'owner','owner','X'.repeat(24),'Owner');
  assert.match(await p.locator('#teamOwnerTag').textContent(),/Owner Name: owner/);
+ assert.equal(await p.evaluate(()=>activeTabName),'home');
+ assert.equal(await p.locator('#mainNav button:visible').count(),5);
+ assert.ok(await p.getByRole('heading',{name:'Daily Operations'}).isVisible());
+ assert.ok(await p.getByRole('heading',{name:'Admin & Setup'}).isVisible());
+ console.log('PASS prototype Home landing, groups and five bottom navigation tabs');
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
@@ -89,10 +94,22 @@ const server=http.createServer((r,s)=>{
  await mobile.waitForFunction(()=>document.getElementById('nav-menu').hidden&&document.getElementById('nav-shift-box').hidden);
  await mobile.evaluate(()=>switchTab('menu',document.getElementById('nav-menu')));
  assert.notEqual(await mobile.evaluate(()=>activeTabName),'menu');
+ // Test dedicated co-owner action with a disposable, already-existing staff account.
+ assert.equal(req('staff.create',{...owner,target:'partner',newPassword:'P'.repeat(24)}).ok,true);
+ await p.evaluate(()=>{switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')});
+ await p.waitForFunction(()=>Array.from(document.getElementById('coOwnerCandidate').options).some(o=>o.value==='partner'));
+ await p.locator('#coOwnerCandidate').selectOption('partner');
+ p.once('dialog',dialog=>dialog.accept());
+ await p.locator('#addCoOwnerButton').click();
+ await p.waitForFunction(()=>document.getElementById('teamOwners').textContent.includes('partner'));
+ assert.equal(req('staff.login',{id:'partner',password:'P'.repeat(24)}).role,'co-owner');
+ assert.equal(req('staff.login',owner).role,'primary');
+ assert.equal(req('backup.read',owner).ok,true);
+ console.log('PASS dedicated Ownership Transfer control preserves original owner');
  // Compare real rendered app geometry with the supplied prototype's layout requirements.
  fs.mkdirSync('prototype-ui-qa',{recursive:true});
  const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu']];
- for(const [width,height] of [[400,850],[800,1024],[1280,850]]){
+ for(const [width,height] of [[360,780],[400,850],[800,1024],[1280,850],[1366,768]]){
   await p.setViewportSize({width,height});
   for(const mode of ['day','dark']){
    await p.evaluate(mode=>setAppTheme(mode),mode);
@@ -107,6 +124,13 @@ const server=http.createServer((r,s)=>{
      const primary=[...active.querySelectorAll('[data-primary-checkout]')].filter(visible);
      return {theme:document.documentElement.dataset.theme,active:active.id,viewport:innerWidth,bodyWidth:document.documentElement.scrollWidth,nav:box(nav),navPosition:getComputedStyle(nav).position,navLabels:[...nav.querySelectorAll('button')].filter(visible).map(e=>e.textContent.trim()),homeGrid:tab==='home'?getComputedStyle(document.querySelector('.team-home-grid')).gridTemplateColumns:undefined,heading:headings.slice(0,12),primary:primary.map(box),liveBar:tab==='pos'?box(document.getElementById('liveBillBar')):undefined,detailPanel:tab==='pos'?box(document.querySelector('.desktop-bill-card')):undefined,permissions:panel==='users'?[...active.querySelectorAll('.team-toggle input')].filter(visible).map(e=>e.id):undefined};
     },{tab,panel});
+    assert.equal(result.theme,mode);
+    assert.equal(result.bodyWidth,width,'Horizontal overflow: '+tab+' '+mode+' '+width);
+    assert.equal(result.nav.bottom,height,'Bottom navigation must stay in viewport');
+    assert.equal(result.navLabels.length,5,'Owner primary navigation count');
+    if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}
+    if(tab==='pos'&&width<=840){assert.ok(result.liveBar.bottom<=result.nav.y,'Mobile bill bar overlaps nav');}
+    if(panel==='users'){assert.equal(result.permissions.length,4);assert.ok(result.heading.indexOf('Manage existing users')<result.heading.indexOf('Manager Access Controls'));}
     console.log('UI_AUDIT',width,mode,tab,panel||'',JSON.stringify(result));
     if(['home','pos','settings'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
    }

@@ -719,14 +719,15 @@
   </div>
 
   <header>
-    <div class="brand-box" onclick="goHome()" title="Tap to return Home (POS Billing)">
+    <div class="brand-box" onclick="goHome()" title="Return to Home">
       <div class="r-logo-badge">R</div>
       <div style="min-width:0;">
         <h1 id="headerCafeTitle">RAVI POS</h1>
-        <span id="loginGreeting" hidden></span>
+        <span id="loginGreeting" hidden></span><div id="teamOwnerTag" class="team-owner-tag"></div>
       </div>
     </div>
     <div class="header-actions">
+      <button class="sync-badge" id="sessionSwitch" type="button" onclick="logoutApp()">Switch</button>
       <button class="sync-badge" id="mainNavToggle" type="button" aria-controls="mainNav" aria-expanded="true" onclick="toggleMainNavigation(this)">Navigation</button>
       <button class="staff-badge logged-out" id="headerStaffBtn" onclick="openStaffLoginModal()">👤 Shift</button>
       <button class="sync-badge" id="activityAlert" type="button" hidden aria-haspopup="dialog" onclick="viewStaffActivity()"></button>
@@ -748,40 +749,56 @@
     </div>
   </dialog>
 
-  <div id="teamOwnerTag" class="team-owner-tag"></div>
   <dialog id="deactivateTeamDialog" class="team-dialog"><h3>Deactivate User?</h3><p></p><form method="dialog" class="team-actions"><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-red" value="deactivate">Deactivate</button></form></dialog>
   <nav class="nav-tabs" id="mainNav" aria-label="Main navigation">
-    <button id="nav-home" onclick="switchTab('home', this)">Home</button>
-    <button class="active" id="nav-pos" onclick="switchTab('pos', this)">Billing</button>
-    <button id="nav-staff" onclick="switchTab('staff', this)">Shift &amp; Inbox</button>
-    <button id="nav-my-bills" hidden onclick="switchTab('my-bills', this)">My Bills</button>
-    <button id="nav-shift-box" hidden onclick="switchTab('shift-box', this)">Shift Box</button>
-    <button id="nav-summary" onclick="switchTab('summary', this)">Bills & Excel</button>
-    <button id="nav-expenses" onclick="switchTab('expenses', this)">Expenses</button>
-    <button id="nav-menu" onclick="switchTab('menu', this)">Menu Edit</button>
-    <button id="nav-stock" onclick="switchTab('stock', this)">Stock</button>
-    <button id="cloudStaffLogout" hidden onclick="logoutApp()">Lock / Logout</button>
-    <button id="nav-settings" onclick="switchTab('settings', this)">Settings</button>
+    <button id="nav-home" onclick="switchTab('home', this)"><span aria-hidden="true">⌂</span>Home</button>
+    <button class="active" id="nav-pos" onclick="switchTab('pos', this)"><span aria-hidden="true">₹</span>Billing</button>
+    <button id="nav-staff" onclick="switchTab('staff', this)"><span aria-hidden="true">✉</span>Inbox</button>
+    <button id="nav-summary" onclick="switchTab('summary', this)"><span aria-hidden="true">▤</span>Reports</button>
+    <button id="nav-settings" onclick="switchTab('settings', this)"><span aria-hidden="true">⚙</span>Settings</button>
+    <button class="secondary-nav" id="nav-my-bills" hidden onclick="switchTab('my-bills', this)">My Bills</button>
+    <button class="secondary-nav" id="nav-shift-box" hidden onclick="switchTab('shift-box', this)">Shift Box</button>
+    <button class="secondary-nav" id="nav-expenses" onclick="switchTab('expenses', this)">Expenses</button>
+    <button class="secondary-nav" id="nav-menu" onclick="switchTab('menu', this)">Menu Edit</button>
+    <button class="secondary-nav" id="nav-stock" onclick="switchTab('stock', this)">Stock</button>
+    <button class="secondary-nav" id="cloudStaffLogout" hidden onclick="logoutApp()">Lock / Logout</button>
   </nav>
 
   <div class="container">
     <section id="tab-home" class="section">
-      <div class="card team-home-welcome"><div><small>Shop overview</small><h2 id="teamHomeShop">RAVI POS</h2><p id="teamHomeIdentity"></p></div><button class="btn btn-primary" onclick="switchTab('pos',document.getElementById('nav-pos'))">New bill</button></div>
-      <div class="team-home-grid">
-        <button class="card" onclick="switchTab('pos',document.getElementById('nav-pos'))"><strong>Live Billing</strong><small>Create bills &amp; live preview</small></button>
-        <button class="card" id="homeTeam" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><strong>Team Access</strong><small>Members &amp; roles</small></button>
-        <button class="card" id="homeShift" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><strong>Shift Box</strong><small>Current drawer cash</small></button>
-        <button class="card" id="homeAttendance" onclick="switchTab('staff',document.getElementById('nav-staff'));document.getElementById('attendanceRegisterCard').scrollIntoView()"><strong>Staff Attendance</strong><small>Shift records</small></button>
-        <button class="card" id="homeMessages" onclick="switchTab('staff',document.getElementById('nav-staff'))"><strong>Shift &amp; Messages</strong><small>Team updates</small></button>
-        <button class="card" id="homeMenu" onclick="switchTab('menu',document.getElementById('nav-menu'))"><strong>Menu Edit</strong><small>Items &amp; prices</small></button>
-        <button class="card" id="homeReports" onclick="switchTab('summary',document.getElementById('nav-summary'))"><strong>Sales Report</strong><small>Sales &amp; exports</small></button>
-        <button class="card" id="homeSettings" onclick="switchTab('settings',document.getElementById('nav-settings'))"><strong>Settings</strong><small>Shop &amp; security</small></button>
-        <button class="card" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><strong>Expenses</strong><small>Record expenses</small></button>
-        <button class="card" onclick="switchTab('stock',document.getElementById('nav-stock'))"><strong>Stock</strong><small>Check inventory</small></button>
+      <div class="team-home-welcome">
+        <div><small>Fast Counter</small><h2>New Bill</h2><p id="teamHomeShop">RAVI POS</p><p id="teamHomeIdentity"></p><p class="counter-caption">Instant local save · Automatic sync</p></div>
+        <button class="btn btn-green" onclick="switchTab('pos',document.getElementById('nav-pos'))">Open POS →</button>
       </div>
+      <section class="home-group">
+        <div class="home-group-title"><h3>Daily Operations</h3><small>Core flow</small></div>
+        <div class="team-home-grid">
+          <button class="card" id="homeShift" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><strong>Shift Box</strong><small>Current drawer cash</small></button>
+          <button class="card" id="homeAttendance" onclick="switchTab('staff',document.getElementById('nav-staff'));document.getElementById('attendanceRegisterCard').scrollIntoView({block:'start'})"><strong>Staff Attendance</strong><small>Staff check-in</small></button>
+          <button class="card" id="homeMessages" onclick="switchTab('staff',document.getElementById('nav-staff'))"><strong>Shift &amp; Messages</strong><small>Team updates</small></button>
+          <button class="card" id="homeReports" onclick="switchTab('summary',document.getElementById('nav-summary'))"><strong>Reports</strong><small>Sales &amp; item export</small></button>
+        </div>
+      </section>
+      <section class="home-group" id="homeAdminGroup">
+        <div class="home-group-title"><h3>Admin &amp; Setup</h3><small>Controls</small></div>
+        <div class="team-home-stack">
+          <button class="card" id="homeMenu" onclick="switchTab('menu',document.getElementById('nav-menu'))"><span><strong>Menu Edit</strong><small id="homeMenuCount">Items &amp; prices</small></span><span aria-hidden="true">›</span></button>
+          <button class="card" id="homeTeam" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><span><strong>Team Access</strong><small>Users, Manager permissions &amp; Owners</small></span><span aria-hidden="true">›</span></button>
+          <button class="card" id="homeSettings" onclick="switchTab('settings',document.getElementById('nav-settings'))"><span><strong>Settings</strong><small>Security, PIN sync &amp; printer</small></span><span aria-hidden="true">›</span></button>
+        </div>
+      </section>
+      <section class="home-group">
+        <div class="home-group-title"><h3>Shop Tools</h3><small>Records</small></div>
+        <div class="team-home-grid">
+          <button class="card" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><strong>Expenses</strong><small>Record expenses</small></button>
+          <button class="card" onclick="switchTab('stock',document.getElementById('nav-stock'))"><strong>Stock</strong><small>Check inventory</small></button>
+          <button class="card" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><strong>My Bills</strong><small>Saved bills</small></button>
+        </div>
+      </section>
+      <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><small>Audit log</small></div><ul id="homeMajorActions"></ul></section>
     </section>
     <div id="tab-pos" class="section active">
-      <h2 class="counter-title">New bill</h2>
+      <h2 class="counter-title">Billing Counter</h2>
       <div class="grid-pos">
         <div class="card pos-menu-card">
           <div class="search-wrap">
@@ -793,6 +810,7 @@
         </div>
 
         <div class="card desktop-bill-card">
+          <div class="desktop-bill-content">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <span class="card-title">Current bill</span>
             <span id="deskItemCount" style="font-size:12px;color:var(--amber);font-weight:800;">0 items</span>
@@ -840,7 +858,8 @@
               <strong>Grand Total</strong><strong id="grandTotalDesk">₹0.00</strong>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:0.8fr 1.2fr 1.2fr;gap:6px;margin-top:10px;">
+          </div>
+          <div class="desktop-checkout-actions">
             <button class="btn btn-outline" onclick="clearCart()">Clear</button>
             <button class="btn btn-green" data-primary-checkout onclick="checkoutBill(settings.printerEnabled === true)">Save</button>
 
@@ -1195,12 +1214,26 @@
 
       <div class="card cloud-settings-card staff-management" id="userAccessControlCard" data-settings-panel="users" hidden>
         <h2>Team Access</h2>
+          <section class="team-card staff-management-panel" aria-labelledby="staff-accounts-title">
+            <h3 id="staff-accounts-title">Manage existing users</h3>
+            <section class="user-account-list" id="localAccounts">
+              <ul id="loginUsersTable" class="user-list"></ul>
+            </section>
+            <section class="user-account-list" id="cloudStaffPanel" hidden>
+              <div class="cloud-settings-heading">
+                <button type="button" class="btn btn-outline" id="listCloudStaff">Refresh list</button>
+              </div>
+              <p id="cloudOwnershipNote" hidden>Co-owners keep full shop access. Add a Co-Owner without removing existing owners.</p>
+              <p id="shopMemberCount" role="status" hidden></p>
+              <ul id="cloudStaffList" class="user-list"></ul><details><summary>Deactivated users</summary><ul id="deactivatedUsers" class="user-list"></ul></details>
+            </section>
+            <p id="staffSearchEmpty" role="status" hidden>No matching login IDs.</p>
+          </section>
         <section class="team-card"><h3>Manager Access Controls</h3><p>Choose each permission or switch all access together.</p>
         <div class="team-actions"><button class="mini-btn" onclick="updateManagerPermissions('all',true)">All ON</button><button class="mini-btn" onclick="updateManagerPermissions('all',false)">All OFF</button></div>
         <label class="team-toggle"><span><strong>Menu Edit (Individual)</strong><small>Allow editing items and prices</small></span><input id="manager-menuEdit" type="checkbox" role="switch" onchange="updateManagerPermissions('menuEdit',this.checked)"></label><label class="team-toggle"><span><strong>Shift Box</strong><small>View and tally cash</small></span><input id="manager-shiftBox" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftBox',this.checked)"></label><label class="team-toggle"><span><strong>Staff Attendance</strong><small>View staff attendance</small></span><input id="manager-staffAttendance" type="checkbox" role="switch" onchange="updateManagerPermissions('staffAttendance',this.checked)"></label><label class="team-toggle"><span><strong>Shift & Messages</strong><small>View shift updates</small></span><input id="manager-shiftMessages" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftMessages',this.checked)"></label></section>
-        <section class="team-card"><h3>Ownership Transfer</h3><p>Adding a Co-Owner retains all existing Owner access.</p><div id="teamOwners"></div><h3>Actions by Owner Name</h3><ul id="majorActionLog"></ul></section>
-        <div class="staff-management-grid">
-          <section class="staff-management-panel" id="onlineAccountCreate" aria-labelledby="staff-create-title">
+        <section class="team-card"><h3>Ownership Transfer</h3><p>Adding a Co-Owner retains all existing Owner access.</p><div id="teamOwners"></div><div class="ownership-add" id="coOwnerControls" hidden><label for="coOwnerCandidate">Select an existing staff or manager ID</label><div class="ownership-row"><select id="coOwnerCandidate"><option value="">Select account</option></select><button id="addCoOwnerButton" type="button" class="btn btn-primary">Add Co-Owner</button></div><p id="coOwnerFeedback" role="status"></p><button type="button" class="ownership-create" onclick="document.getElementById('onlineAccountCreate').scrollIntoView({block:'start'});document.getElementById('newLoginId').focus()">Create a new login ID first</button></div><h3>Actions by Owner Name</h3><ul id="majorActionLog"></ul></section>
+          <section class="team-card staff-management-panel" id="onlineAccountCreate" aria-labelledby="staff-create-title">
             <h3 id="staff-create-title">Create login ID</h3>
             <div class="cloud-settings-fields" id="addUserFields">
               <div class="field-group">
@@ -1224,22 +1257,6 @@
               <input type="text" id="cloudStaffPassword" aria-label="Generated staff password" readonly hidden />
             </div>
           </section>
-          <section class="staff-management-panel" aria-labelledby="staff-accounts-title">
-            <h3 id="staff-accounts-title">Manage existing users</h3>
-            <section class="user-account-list" id="localAccounts">
-              <ul id="loginUsersTable" class="user-list"></ul>
-            </section>
-            <section class="user-account-list" id="cloudStaffPanel" hidden>
-              <div class="cloud-settings-heading">
-                <button type="button" class="btn btn-outline" id="listCloudStaff">Refresh list</button>
-              </div>
-              <p id="cloudOwnershipNote" hidden>Co-owners keep full shop access. Add a Co-Owner without removing existing owners.</p>
-              <p id="shopMemberCount" role="status" hidden></p>
-              <ul id="cloudStaffList" class="user-list"></ul><details><summary>Deactivated users</summary><ul id="deactivatedUsers" class="user-list"></ul></details>
-            </section>
-            <p id="staffSearchEmpty" role="status" hidden>No matching login IDs.</p>
-          </section>
-        </div>
       </div>
 
       <div class="card cloud-settings-card" data-settings-panel="sync">
@@ -2003,9 +2020,12 @@
     }
     function renderMajorActions() {
       const list = document.getElementById("majorActionLog"); if (!list) return;
-      list.replaceChildren(...safeStorageGet("tc_major_actions", []).slice(-30).reverse().map(row => {
+      const rows = safeStorageGet("tc_major_actions", []).slice(-30).reverse();
+      const makeLine = row => {
         const line = document.createElement("li"); line.textContent = row.actorName + " • " + row.action + " • " + new Date(row.at).toLocaleString(); return line;
-      }));
+      };
+      list.replaceChildren(...rows.map(makeLine));
+      document.getElementById("homeMajorActions").replaceChildren(...rows.slice(0,3).map(makeLine));
     }
     async function updateManagerPermissions(key, value) {
       if (getLoggedAccount().role !== "Owner" || sessionStorage.getItem("tc_session_logged") !== "1") return;
@@ -2028,6 +2048,10 @@
       document.getElementById("homeMenu").hidden = !managerPerm("menuEdit");
       document.getElementById("homeAttendance").hidden = !account.hasAttendanceAccess;
       document.getElementById("homeMessages").hidden = manager && !managerPerm("shiftMessages");
+      document.getElementById("homeMyBills").hidden = !isCloudStaff();
+      document.getElementById("homeAdminGroup").hidden = !owner && !managerPerm("menuEdit");
+      document.getElementById("homeRecentActions").hidden = !owner;
+      document.getElementById("homeMenuCount").textContent = menu.length + " active items";
     }
     function renderManagerControls() {
       for (const k of managerKeys) document.getElementById("manager-" + k).checked = settings.managerPermissions[k] === true;
@@ -2410,7 +2434,7 @@
 
     function goHome() {
       closeBillDrawer(); closeModal(); closePinModal(); closeEditModal(); closeStaffLoginModal();
-      switchTab("pos", document.getElementById("nav-pos"));
+      switchTab("home", document.getElementById("nav-home"));
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -2637,6 +2661,18 @@
       button.setAttribute("aria-expanded", String(!collapsed));
     }
 
+    function fitBillingCounter() {
+      const grid = document.querySelector("#tab-pos.active .grid-pos");
+      if (!grid || !document.documentElement.classList.contains("ravi-post-login")) return;
+      const top = Math.ceil(grid.getBoundingClientRect().top + window.scrollY);
+      document.documentElement.style.setProperty("--ravi-pos-top", top + "px");
+    }
+    window.addEventListener("resize", fitBillingCounter);
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(fitBillingCounter);
+      observer.observe(document.querySelector("body > header"));
+    }
+
     function switchTab(tab, btn) {
       if (tab === "my-bills" && !isCloudStaff()) return;
       const manager = getLoggedAccount().role === "Manager";
@@ -2650,7 +2686,10 @@
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       document.querySelectorAll(".nav-tabs button").forEach(b => b.classList.remove("active"));
       document.getElementById("tab-" + tab).classList.add("active");
-      if (btn) btn.classList.add("active");
+      const primaryTab = btn?.classList.contains("secondary-nav") ? document.getElementById("nav-home") : btn;
+      if (primaryTab) primaryTab.classList.add("active");
+      window.scrollTo(0,0);
+      if (tab === "pos") requestAnimationFrame(fitBillingCounter);
       if (tab === "staff") { renderAttendance(); renderShopEntries(); if (RaviCloud.ownerConnected()) loadEntryStaff(); }
       if (tab === "my-bills") { myBillLimit = 50; renderMyBills(); }
       if (tab === "stock") {

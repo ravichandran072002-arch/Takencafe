@@ -38,9 +38,9 @@ jobs:
           npx cap init "RAVI POS" "com.takencafe.ravi.fresh" --web-dir www
           npx cap add android
           # Capacitor 6 previously generated versionCode 1. Increment without changing applicationId.
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 2/; s/versionName[[:space:]]+"[^"]+"/versionName "1.1.0"/' android/app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 3/; s/versionName[[:space:]]+"[^"]+"/versionName "1.1.1"/' android/app/build.gradle
           grep -E 'applicationId[[:space:]]+"com.takencafe.ravi.fresh"' android/app/build.gradle
-          grep -E 'versionCode[[:space:]]+2' android/app/build.gradle
+          grep -E 'versionCode[[:space:]]+3' android/app/build.gradle
           grep -F 'RAVI POS' android/app/src/main/res/values/strings.xml
           grep -F '@string/app_name' android/app/src/main/AndroidManifest.xml
           echo 'configurations.all { resolutionStrategy { force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22" } }' >> android/app/build.gradle

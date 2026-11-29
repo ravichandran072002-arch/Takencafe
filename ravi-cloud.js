@@ -767,6 +767,12 @@ const RaviCloud = (() => {
   function refreshOwnerPanel() {
     const allowed = isOwner();
     byId("cloudStaffPanel").hidden = !ownerConnected();
+    if (!ownerConnected()) {
+      byId("coOwnerControls").hidden = true;
+      byId("coOwnerCandidate").replaceChildren(new Option("Select account", ""));
+      byId("teamOwners").replaceChildren();
+      byId("coOwnerFeedback").textContent = "";
+    }
     updateMessageAlertButton();
     if (ownerConnected() && activeTabName === "staff") loadEntryStaff();
     const setup = byId("cloudOwnerSetup");
@@ -1158,6 +1164,26 @@ const RaviCloud = (() => {
         safeStorageSet("tc_settings",settings); renderManagerControls();
       }
       byId("teamOwners").replaceChildren(...ids.filter(id => ["primary","co-owner"].includes(roles?.[id])).map(id => {const tag=document.createElement("span");tag.className="team-owner-tag";tag.textContent=id+" • "+(roles[id]==="primary"?"Owner":"Co-Owner");return tag;}));
+      const candidate = byId("coOwnerCandidate"), previous = candidate.value;
+      const eligible = ids.filter(id => ["staff","manager"].includes(roles?.[id]) && !revokedIds?.includes(id));
+      candidate.replaceChildren(new Option("Select account", ""), ...eligible.map(id => new Option(id, id)));
+      if (eligible.includes(previous)) candidate.value = previous;
+      byId("coOwnerControls").hidden = !canManageOwners;
+      byId("addCoOwnerButton").disabled = !candidate.value;
+      candidate.onchange = () => { byId("addCoOwnerButton").disabled = !candidate.value; };
+      byId("addCoOwnerButton").onclick = async () => {
+        const id = candidate.value, button = byId("addCoOwnerButton"), feedback = byId("coOwnerFeedback");
+        if (!isOwner() || !canManageOwners || !eligible.includes(id) || endpoint !== shopLink()) return;
+        if (!confirm("Add " + id + " as Co-Owner? Existing Owners keep their access. Co-Owner signs in with their online Owner password.")) return;
+        button.disabled = true;
+        try {
+          await owner(endpoint, "owner.promote", {id});
+          logMajorAction("Added Co-Owner: " + id);
+          await refreshList(endpoint);
+          feedback.textContent = id + " is now Co-Owner. Existing Owners retain access.";
+        } catch(error) { feedback.textContent = error.message; }
+        finally { button.disabled = !candidate.value; }
+      };
       const count = byId("shopMemberCount");
       count.hidden = !Number.isInteger(activeCount) || !Number.isInteger(memberLimit);
       count.textContent = count.hidden ? "" : activeCount + " of " + memberLimit + " active members, including the owner";
