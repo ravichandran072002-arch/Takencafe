@@ -2,7 +2,7 @@ name: Build TakenCafe APK
 
 on:
   push:
-    branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop ]
+    branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop, work/ravi-staff-pin-flow ]
   workflow_dispatch:
     inputs:
       signed_release:
@@ -112,7 +112,7 @@ jobs:
           python3 -m json.tool www/manifest.json > /dev/null
 
       - name: Build Debug APK
-        if: inputs.signed_release != true
+        if: inputs.signed_release != true && !(github.event_name == 'push' && github.ref_name == 'work/ravi-staff-pin-flow')
         run: |
           cd android
           chmod +x gradlew
@@ -123,11 +123,11 @@ jobs:
           exit 1
 
       - name: Name debug APK for download
-        if: inputs.signed_release != true
+        if: inputs.signed_release != true && !(github.event_name == 'push' && github.ref_name == 'work/ravi-staff-pin-flow')
         run: cp android/app/build/outputs/apk/debug/app-debug.apk RAVI-POS.apk
 
       - name: Build and verify signed release APK
-        if: inputs.signed_release == true
+        if: inputs.signed_release == true || (github.event_name == 'push' && github.ref_name == 'work/ravi-staff-pin-flow')
         env:
           RAVI_KEYSTORE_B64: ${{ secrets.RAVI_ANDROID_KEYSTORE_BASE64 }}
           RAVI_KEYSTORE_PASSWORD: ${{ secrets.RAVI_ANDROID_KEYSTORE_PASSWORD }}
@@ -160,6 +160,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ inputs.signed_release && 'RAVI-POS-Signed-APK' || 'RAVI-POS-Fresh-APK' }}
+          name: ${{ (inputs.signed_release || (github.event_name == 'push' && github.ref_name == 'work/ravi-staff-pin-flow')) && 'RAVI-POS-Signed-APK' || 'RAVI-POS-Fresh-APK' }}
           path: RAVI-POS.apk
           if-no-files-found: error
