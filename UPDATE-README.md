@@ -1,7 +1,13 @@
-# RAVI POS 1.1.1 — prototype layout completion
-The app retains the existing POS functionality, storage keys, cloud schema, signing identity and login markup. The changes in 1.1.1 are post-login UI and existing-account actions only.
+# RAVI POS 1.1.2 — unified notification palette
+The app retains the existing POS functionality, storage keys, cloud schema, signing identity and login markup. The changes in 1.1.2 are post-login UI and notification presentation only.
 
-## Changes since 1.1.0
+## Changes since 1.1.1
+- Header R keeps its shape and now uses navy/mint colors, matching the post-login theme. Existing login and launcher artwork are unchanged.
+- All web-app toast states and header sync, shift, inbox and expiry alerts use shared semantic Day/Dark tokens. Success is emerald, information slate-blue, warnings soft amber and errors rose-red. Icons and labels convey the state in addition to color. Notification permissions, stored data and cloud logic are not changed.
+- Native Android notification appearance is controlled by Android. No change to system notification permissions or delivery behavior.
+- Version 1.1.2 / Android versionCode 4 / shell cache v51; same app IDs and signing configuration.
+
+## Changes from 1.1.0 to 1.1.1
 - index.html: five primary bottom navigation buttons; Home landing with prototype-style grouped cards, existing secondary functions accessible from Home; Team Access reordered to user accounts, permissions, ownership, and account creation; explicit Co-Owner selection; desktop checkout footer and measured counter height.
 - ui.css: scoped Day/Dark layout, responsive cards, bottom navigation, mobile live bill bar above navigation, desktop Save button anchored inside the visible card.
 - ravi-fixes.js: successful sign-in opens Home instead of Billing; original login markup is unchanged.
@@ -12,7 +18,7 @@ The app retains the existing POS functionality, storage keys, cloud schema, sign
 - tests/team-access-browser.cjs: isolated mock browser verification including layouts, billing, team accounts, and 80 screen/theme combinations.
 
 ## Safe upgrade
-Back up device and cloud records first; install the new version over the existing signed app, without uninstalling or clearing app data. Retain the same Google Apps Script deployment, Drive file, Sheet, and properties. The previous Team Access Apps Script update is still required if it was not deployed yet; no new Apps Script code changes are needed for 1.1.1. Do not replace or reset the live backup.
+Back up device and cloud records first; install the new version over the existing signed app, without uninstalling or clearing app data. Retain the same Google Apps Script deployment, Drive file, Sheet, and properties. The previous Team Access Apps Script update is still required if it was not deployed yet; no new Apps Script code changes are needed for 1.1.2. Do not replace or reset the live backup.
 
 ## Verification
 Tested 80 rendered combinations (5 viewport sizes, 2 themes, 8 screen paths) with mock shop data. No horizontal overflow; fixed bottom navigation and desktop checkout fit verified. Co-owner promotion retained the primary owner and old bill totals; manager permission updates, legacy migration, PIN/password rotation, deactivation and checkout passed mock tests. Original sign-in markup was compared byte-for-byte. The app matches the prototype's requested navigation and card flows with existing production functionality; this is a responsive adaptation, not a literal pixel copy of the mobile demo frame. Actual device in-place installation, production Google Apps Script sync, physical printer and complete large-history stress testing still require a safe real-device test. No live shop data was touched.

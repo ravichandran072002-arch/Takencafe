@@ -587,3 +587,70 @@ html.ravi-post-login { --ravi-nav-height: calc(62px + env(safe-area-inset-bottom
  .ravi-post-login .header-actions .sync-badge{font-size:9px;padding:5px}
  .ravi-post-login .team-home-welcome{padding:12px}
 }
+
+/* Unified RAVI identity and semantic notices — post-login only. */
+html.ravi-post-login[data-theme="day"] {
+  --notice-neutral-bg:#f1f5f9; --notice-neutral-fg:#334155; --notice-neutral-border:#dbe3ec;
+  --notice-info-bg:#e8effc; --notice-info-fg:#244478; --notice-info-border:#c7d7f4;
+  --notice-success-bg:#e4f7ed; --notice-success-fg:#065f46; --notice-success-border:#a7e3c3;
+  --notice-warning-bg:#fff4dc; --notice-warning-fg:#854d0e; --notice-warning-border:#f2d69c;
+  --notice-danger-bg:#feecec; --notice-danger-fg:#991b1b; --notice-danger-border:#fecaca;
+  --brand-logo-bg:#0f172a; --brand-logo-fg:#6ee7b7; --brand-logo-border:#334155;
+}
+html.ravi-post-login[data-theme="dark"] {
+  --notice-neutral-bg:#253247; --notice-neutral-fg:#e2e8f0; --notice-neutral-border:#475569;
+  --notice-info-bg:#1d365b; --notice-info-fg:#bfdbfe; --notice-info-border:#3f6592;
+  --notice-success-bg:#123d35; --notice-success-fg:#a7f3d0; --notice-success-border:#287052;
+  --notice-warning-bg:#47351c; --notice-warning-fg:#fde68a; --notice-warning-border:#80612d;
+  --notice-danger-bg:#47242e; --notice-danger-fg:#fecaca; --notice-danger-border:#9b4758;
+  --brand-logo-bg:#243449; --brand-logo-fg:#6ee7b7; --brand-logo-border:#475569;
+}
+.ravi-post-login .r-logo-badge {
+  background:var(--brand-logo-bg);color:var(--brand-logo-fg);border:1px solid var(--brand-logo-border);
+  border-radius:12px;box-shadow:0 1px 2px #0f172a1a;font-size:22px;
+}
+.ravi-post-login header h1{color:var(--text);letter-spacing:.015em;font-weight:800}
+.ravi-post-login [data-tone="neutral"]{--notice-bg:var(--notice-neutral-bg);--notice-fg:var(--notice-neutral-fg);--notice-border:var(--notice-neutral-border);--notice-mark:"•"}
+.ravi-post-login [data-tone="info"]{--notice-bg:var(--notice-info-bg);--notice-fg:var(--notice-info-fg);--notice-border:var(--notice-info-border);--notice-mark:"i"}
+.ravi-post-login [data-tone="success"]{--notice-bg:var(--notice-success-bg);--notice-fg:var(--notice-success-fg);--notice-border:var(--notice-success-border);--notice-mark:"✓"}
+.ravi-post-login [data-tone="warning"]{--notice-bg:var(--notice-warning-bg);--notice-fg:var(--notice-warning-fg);--notice-border:var(--notice-warning-border);--notice-mark:"!"}
+.ravi-post-login [data-tone="danger"]{--notice-bg:var(--notice-danger-bg);--notice-fg:var(--notice-danger-fg);--notice-border:var(--notice-danger-border);--notice-mark:"×"}
+.ravi-post-login .header-actions #headerStaffBtn,
+.ravi-post-login .header-actions #activityAlert,
+.ravi-post-login .header-actions #stockAlert,
+.ravi-post-login .header-actions #syncStatusBadge {
+  background:var(--notice-bg,var(--notice-neutral-bg));color:var(--notice-fg,var(--notice-neutral-fg));
+  border:1px solid var(--notice-border,var(--notice-neutral-border));border-radius:11px;
+  font-weight:700;line-height:1.2;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;padding:6px 8px;font-size:11px;
+}
+.ravi-post-login .header-actions :is(#headerStaffBtn,#activityAlert,#stockAlert,#syncStatusBadge)::before {
+  content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px;
+}
+.ravi-post-login .toast {
+  top:calc(var(--ravi-toast-top,68px) + 10px);left:50%;width:max-content;max-width:min(calc(100vw - 24px),430px);
+  background:var(--notice-bg,var(--notice-info-bg));color:var(--notice-fg,var(--notice-info-fg));
+  border:1px solid var(--notice-border,var(--notice-info-border));border-radius:14px;
+  padding:12px 15px;box-shadow:0 8px 24px #0f172a26;
+  font-size:13px;line-height:1.4;font-weight:650;overflow-wrap:anywhere;text-align:left;
+  display:flex;align-items:center;gap:10px;
+}
+.ravi-post-login .toast::before {
+  content:var(--notice-mark,"i");color:var(--notice-bg,var(--notice-info-bg));background:var(--notice-fg,var(--notice-info-fg));
+  display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:800;line-height:1;
+}
+.ravi-post-login #staffActivityDialog{border-radius:18px}
+.ravi-post-login #staffActivityDialog::backdrop{background:#0f172a99}
+.ravi-post-login .staff-activity-row{border:1px solid var(--border);background:var(--bg);border-radius:10px;margin-bottom:6px;padding:10px}
+.ravi-post-login .staff-activity-unread{background:var(--notice-bg,var(--notice-info-bg));color:var(--notice-fg,var(--notice-info-fg));border-color:var(--notice-border,var(--notice-info-border));border-inline-start:3px solid var(--notice-fg,var(--notice-info-fg))}
+.ravi-post-login #gdriveSyncLog:not(:empty){background:var(--notice-bg,var(--notice-neutral-bg));color:var(--notice-fg,var(--notice-neutral-fg));border:1px solid var(--notice-border,var(--notice-neutral-border));border-radius:10px;padding:9px 11px}
+.ravi-post-login .cloud-feedback:not(:empty),.ravi-post-login #coOwnerFeedback:not(:empty){background:var(--notice-info-bg);color:var(--notice-info-fg);border:1px solid var(--notice-info-border);border-radius:10px;padding:9px 11px}
+.ravi-post-login .user-access-status.allowed,.ravi-post-login .status-pill.status-in{background:var(--notice-success-bg);color:var(--notice-success-fg);border-color:var(--notice-success-border)}
+.ravi-post-login .status-pill.status-out{background:var(--notice-neutral-bg);color:var(--notice-neutral-fg);border-color:var(--notice-neutral-border)}
+.ravi-post-login .pill.active,.ravi-post-login .menu-badge{background:#0f172a;color:#e2e8f0;border-color:#334155}
+.ravi-post-login[data-theme="dark"] .pill.active,.ravi-post-login[data-theme="dark"] .menu-badge{background:#334155;color:#e2e8f0;border-color:#64748b}
+@media(max-width:400px){
+ .ravi-post-login .header-actions :is(#headerStaffBtn,#activityAlert,#stockAlert,#syncStatusBadge){font-size:10px;padding:6px}
+ .ravi-post-login .toast{font-size:12px;max-width:calc(100vw - 20px);padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){.ravi-post-login .toast{transition:none}}
