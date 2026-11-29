@@ -1,4 +1,4 @@
-name: Build TakenCafe Windows App
+name: Build RAVI POS Windows App
 
 on:
   workflow_dispatch:

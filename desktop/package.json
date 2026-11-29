@@ -27,7 +27,10 @@
       "identity": "-",
       "hardenedRuntime": false,
       "icon": "icon.png",
-      "category": "public.app-category.business"
+      "category": "public.app-category.business",
+      "extendInfo": {
+        "CFBundleDisplayName": "RAVI POS"
+      }
     },
     "win": {
       "target": "nsis",
@@ -35,7 +38,9 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "RAVI POS",
+      "uninstallDisplayName": "RAVI POS"
     }
   }
 }

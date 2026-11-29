@@ -1,4 +1,4 @@
-name: Build desktop installers
+name: Build RAVI POS desktop installers
 on:
   workflow_dispatch:
   push:
@@ -11,10 +11,10 @@ jobs:
         include:
           - os: windows-latest
             args: --win --x64
-            artifact: TakenCafe-Windows
+            artifact: RAVI-POS-Windows
           - os: macos-15-intel
             args: --mac --universal
-            artifact: TakenCafe-macOS
+            artifact: RAVI-POS-macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -37,12 +37,24 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify Windows installed app branding
+        if: runner.os == 'Windows'
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $exe = Get-Item 'dist/win-unpacked/RAVI POS.exe' -ErrorAction Stop
+          if ($exe.VersionInfo.ProductName -ne 'RAVI POS') { throw "Unexpected Windows product name: $($exe.VersionInfo.ProductName)" }
+          if (-not (Get-ChildItem 'dist/RAVI POS Setup *.exe')) { throw 'Missing RAVI POS installer' }
+          Write-Host "Verified Windows product name: $($exe.VersionInfo.ProductName)"
       - name: Verify macOS app signature and disk image
         if: runner.os == 'macOS'
         working-directory: desktop
         run: |
           app="$(find dist -maxdepth 2 -type d -name 'RAVI POS.app' -print -quit)"
           test -n "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Contents/Info.plist")" = "RAVI POS"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = "com.takencafe.pos"
+          echo "Verified macOS display name: RAVI POS"
           codesign --verify --deep --strict --verbose=2 "$app"
           lipo "$app/Contents/MacOS/RAVI POS" -verify_arch x86_64 arm64
           for image in dist/*.dmg; do hdiutil verify "$image"; done
