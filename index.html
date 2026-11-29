@@ -812,11 +812,11 @@
 
         <div class="card desktop-bill-card">
           <div class="desktop-bill-content">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="desktop-bill-heading">
             <span class="card-title">Current bill</span>
             <span id="deskItemCount" style="font-size:12px;color:var(--amber);font-weight:800;">0 items</span>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+          <div class="desktop-order-fields">
             <select id="orderTypeDesk" onchange="syncOrderFields('desk')">
               <option value="Dine-In">🍽️ Dine-In</option>
               <option value="Takeaway">🛍️ Takeaway</option>
@@ -830,14 +830,14 @@
               <option value="Khata">📒 Khata (Credit)</option>
             </select>
           </div>
-          <label data-split-payment hidden>Cash in split<input id="splitCashDesk" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="document.getElementById('splitCashMob').value=this.value" /></label>
+          <div class="desktop-customer-fields"><label class="desktop-split-field" data-split-payment hidden>Cash in split<input id="splitCashDesk" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="syncSplitCash(this.value)" /></label>
           <div class="checkout-customer checkout-customer-desktop">
             <input type="text" id="custNameDesk" placeholder="Customer Name / Table No." oninput="syncOrderFields('desk')" style="margin-bottom:8px;" />
             <input id="customerPhoneDesk" type="tel" aria-label="Customer WhatsApp number" placeholder="WhatsApp number (+91)" maxlength="24" autocomplete="off" oninput="syncOrderFields('desk')" hidden />
-          </div>
-          <div id="cartListDesk"></div>
+          </div></div>
+          <div id="cartListDesk" role="region" aria-label="Current bill items" tabindex="0"></div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+          <div class="desktop-bill-extras">
             <div>
               <label style="font-size:10px;color:var(--muted);font-weight:700;">Packing Charge (+₹)</label>
               <input type="number" id="packChargeDesk" min="0" placeholder="0" oninput="syncExtras('desk')" />
@@ -846,16 +846,13 @@
               <label style="font-size:10px;color:var(--muted);font-weight:700;">Discount (-₹)</label>
               <input type="number" id="discountDesk" min="0" placeholder="0" oninput="syncExtras('desk')" />
             </div>
+            <label class="desktop-gst-toggle"><input type="checkbox" id="applyGstDesk" onchange="syncGst('desk')" /> <span>5% GST</span></label>
           </div>
-
-          <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;font-size:13px;">
-            <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer;">
-              <input type="checkbox" id="applyGstDesk" style="width:auto;" onchange="syncGst('desk')" /> Apply 5% GST
-            </label>
+          <div class="desktop-bill-totals">
             <div style="display:flex;justify-content:space-between;"><span>Items Subtotal</span><strong id="subTotalDesk">₹0.00</strong></div>
             <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;" id="extraSummaryDesk"></div>
             <div style="display:flex;justify-content:space-between;color:var(--muted);"><span>GST (5%)</span><span id="gstTotalDesk">₹0.00</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:5px;border-top:1px dashed var(--border);padding-top:5px;">
+            <div class="desktop-grand-total">
               <strong>Grand Total</strong><strong id="grandTotalDesk">₹0.00</strong>
             </div>
           </div>
@@ -1390,7 +1387,7 @@
       <button type="button" onclick="selectBillPayment('UPI')">UPI</button>
       <button type="button" onclick="selectBillPayment('Split')">Split</button>
     </div>
-    <label data-split-payment hidden>Cash in split<input id="splitCashMob" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="document.getElementById('splitCashDesk').value=this.value" /></label>
+    <label data-split-payment hidden>Cash in split<input id="splitCashMob" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="syncSplitCash(this.value)" /></label>
     <div class="live-bar-main">
       <div onclick="openBillDrawer()" style="cursor:pointer;min-width:0;">
         <div style="font-size:11px;color:#cbd5e1;" id="barItemCount">0 Items ▲</div>
@@ -1406,11 +1403,11 @@
 
   <div class="drawer-overlay" id="billDrawerOverlay" onclick="if(event.target===this) closeBillDrawer()">
     <div class="bill-drawer">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;">
+      <div class="mobile-bill-heading">
         <strong style="font-size:16px;">Current Bill Details</strong>
         <button class="mini-btn" onclick="closeBillDrawer()">✕ Close</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+      <div class="desktop-order-fields">
         <select id="orderTypeMob" onchange="syncOrderFields('mob')">
           <option value="Dine-In">🍽️ Dine-In</option>
           <option value="Takeaway">🛍️ Takeaway</option>
@@ -1424,13 +1421,13 @@
           <option value="Khata">📒 Khata (Credit)</option>
         </select>
       </div>
-      <div class="checkout-customer">
+      <div class="desktop-customer-fields"><label class="desktop-split-field" data-split-payment hidden>Cash in split<input id="splitCashDrawer" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="syncSplitCash(this.value)" /></label><div class="checkout-customer">
         <input type="text" id="custNameMob" placeholder="Customer / Table No. (Optional)" oninput="syncOrderFields('mob')" style="margin-bottom:8px;" />
         <input id="customerPhoneMob" type="tel" aria-label="Customer WhatsApp number" placeholder="WhatsApp number (+91)" maxlength="24" autocomplete="off" oninput="syncOrderFields('mob')" hidden />
-      </div>
-      <div id="cartListMob" style="max-height:34vh;overflow-y:auto;"></div>
+      </div></div>
+      <div id="cartListMob" role="region" aria-label="Current bill items" tabindex="0"></div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+      <div class="desktop-bill-extras">
         <div>
           <label style="font-size:10px;color:var(--muted);font-weight:700;">Packing Charge (+₹)</label>
           <input type="number" id="packChargeMob" min="0" placeholder="0" oninput="syncExtras('mob')" />
@@ -1439,20 +1436,17 @@
           <label style="font-size:10px;color:var(--muted);font-weight:700;">Discount (-₹)</label>
           <input type="number" id="discountMob" min="0" placeholder="0" oninput="syncExtras('mob')" />
         </div>
+        <label class="desktop-gst-toggle"><input type="checkbox" id="applyGstMob" onchange="syncGst('mob')" /> <span>5% GST</span></label>
       </div>
-
-      <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;font-size:13px;">
-        <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-          <input type="checkbox" id="applyGstMob" style="width:auto;" onchange="syncGst('mob')" /> Apply 5% GST
-        </label>
+      <div class="desktop-bill-totals">
         <div style="display:flex;justify-content:space-between;"><span>Items Subtotal</span><strong id="subTotalMob">₹0.00</strong></div>
         <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;" id="extraSummaryMob"></div>
         <div style="display:flex;justify-content:space-between;color:var(--muted);"><span>GST (5%)</span><span id="gstTotalMob">₹0.00</span></div>
-        <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:4px;">
+        <div class="desktop-grand-total">
           <strong>Grand Total</strong><strong id="grandTotalMob">₹0.00</strong>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:0.8fr 1.2fr 1.2fr;gap:6px;margin-top:12px;">
+      <div class="mobile-checkout-actions">
         <button class="btn btn-outline" onclick="clearCart()">Clear</button>
         <button class="btn btn-green" data-primary-checkout onclick="checkoutBill(settings.printerEnabled === true)">Save</button>
 
@@ -2802,6 +2796,13 @@
       const found = cart.find(c => c.id === id);
       if (found) found.qty++; else cart.push({ ...item, qty: 1 });
       renderCart(); updateMenuCartBadges();
+      const list = document.getElementById("cartListDesk");
+      const row = list.children[cart.findIndex(c => c.id === id)];
+      if (row && list.clientHeight) {
+        const viewport = list.getBoundingClientRect(), item = row.getBoundingClientRect();
+        if (item.bottom > viewport.bottom) list.scrollTop += item.bottom - viewport.bottom;
+        else if (item.top < viewport.top) list.scrollTop -= viewport.top - item.top;
+      }
     }
 
     function updateMenuCartBadges() {
@@ -2830,6 +2831,13 @@
       document.getElementById("payModeDesk").value = mode;
       syncOrderFields("desk");
 
+    }
+
+    function syncSplitCash(value) {
+      for (const id of ["splitCashDesk","splitCashMob","splitCashDrawer"]) {
+        const input = document.getElementById(id);
+        if (input.value !== value) input.value = value;
+      }
     }
 
     function syncOrderFields(src) {
@@ -2986,8 +2994,7 @@
       if (!safeStorageSet("tc_bills", next)) return;
       bills = next;
       logMajorAction("Bill saved: " + bill.billNo);
-      document.getElementById("splitCashDesk").value = "";
-      document.getElementById("splitCashMob").value = "";
+      syncSplitCash("");
       lastBill = next[0]; clearCart();
       closeBillDrawer();
       setSyncBadge(navigator.onLine ? "queued" : "offlineQueued");

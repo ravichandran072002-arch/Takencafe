@@ -190,6 +190,54 @@ const server=http.createServer((r,s)=>{
    }
   }
  }
+ // Laptop regression: test usable web-content dimensions (after Windows chrome/taskbar).
+ const compactCases=[[1024,540],[1280,600],[1366,630],[1366,768],[1536,860]];
+ for(const [width,height] of compactCases){
+  await p.setViewportSize({width,height});
+  for(const mode of ['day','dark']){
+   await p.evaluate(mode=>{
+    setAppTheme(mode);switchTab('pos',document.getElementById('nav-pos'));
+    cart=[];renderCart();
+    menu=Array.from({length:74},(_,i)=>({id:i+1000,name:i===0?'Classic Cheese Maggie':i===1?'French Fries':'Menu item '+i,cat:'Snacks',price:i===0?59:40}));
+    activeCat='All';renderCategories();renderMenu();
+    selectBillPayment('Split');syncSplitCash('100');
+    addToCart(1000);addToCart(1000);addToCart(1001);
+    document.getElementById('packChargeDesk').value='5';document.getElementById('discountDesk').value='5';syncExtras('desk');
+    document.getElementById('applyGstDesk').checked=true;syncGst('desk');
+   },mode);
+   await p.waitForTimeout(100);
+   const view=await p.evaluate(()=>{
+    const box=e=>{let r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height}};
+    const q=s=>document.querySelector(s), card=q('.desktop-bill-card'), content=q('.desktop-bill-content'), list=q('#cartListDesk'), nav=q('#mainNav');
+    return {pageHeight:document.documentElement.scrollHeight,height:innerHeight,card:box(card),nav:box(nav),contentOverflow:content.scrollHeight-content.clientHeight,controls:['#orderTypeDesk','#payModeDesk','#splitCashDesk','#custNameDesk','#packChargeDesk','#discountDesk','#applyGstDesk','#subTotalDesk','#gstTotalDesk','#grandTotalDesk','.desktop-checkout-actions [data-primary-checkout]'].map(s=>({id:s,...box(q(s))})),list:box(list),listClient:list.clientHeight,listScroll:list.scrollHeight,rows:[...list.children].map(box),grand:q('#grandTotalDesk').textContent};
+   });
+   assert.ok(view.pageHeight<=height+2,'Page scroll: '+JSON.stringify(view));
+   assert.ok(view.contentOverflow<=1,'Nested bill panel scroll: '+JSON.stringify(view));
+   assert.ok(view.controls.every(x=>x.height>0&&x.top>=view.card.top-1&&x.bottom<=view.nav.top+1),'Control outside screen: '+JSON.stringify(view));
+   assert.ok(view.listScroll<=view.listClient+1,'Two-item bill must not scroll: '+JSON.stringify(view));
+   assert.equal(view.grand,'₹166.00');
+   await p.screenshot({path:'prototype-ui-qa/compact-bill-'+width+'x'+height+'-'+mode+'.png'});
+   await p.evaluate(()=>{for(let i=1002;i<1030;i++)addToCart(i);});
+   const long=await p.evaluate(()=>{const list=document.getElementById('cartListDesk'), content=document.querySelector('.desktop-bill-content'), nav=document.getElementById('mainNav').getBoundingClientRect(),last=list.lastElementChild.getBoundingClientRect();return {scroll:list.scrollHeight,client:list.clientHeight,top:list.scrollTop,last:last.bottom,listBottom:list.getBoundingClientRect().bottom,contentOverflow:content.scrollHeight-content.clientHeight,save:document.querySelector('.desktop-checkout-actions [data-primary-checkout]').getBoundingClientRect().bottom,total:document.getElementById('grandTotalDesk').getBoundingClientRect().bottom,nav:nav.top}});
+   assert.ok(long.scroll>long.client&&long.top>0&&long.last<=long.listBottom+1&&long.contentOverflow<=1&&long.save<=long.nav&&long.total<=long.nav,'Long bill: '+JSON.stringify(long));
+   console.log('PASS COMPACT_BILL',width,height,mode,JSON.stringify({short:view.listClient,long:long.client,grand:view.grand}));
+  }
+ }
+ for(const [width,height] of [[360,640],[400,780],[800,1024]]){
+  await p.setViewportSize({width,height});
+  await p.evaluate(()=>{switchTab('pos',document.getElementById('nav-pos'));cart=[];renderCart();menu=[{id:1000,name:'Classic Cheese Maggie',cat:'Snacks',price:59},{id:1001,name:'French Fries',cat:'Snacks',price:40}];addToCart(1000);addToCart(1001);openBillDrawer();});
+  await p.locator('#payModeMob').selectOption('Split');
+  await p.locator('#splitCashDrawer').fill('40');
+  assert.equal(await p.locator('#splitCashDesk').inputValue(),'40');
+  assert.equal(await p.locator('#splitCashMob').inputValue(),'40');
+  const v=await p.evaluate(()=>{const d=document.querySelector('.bill-drawer'),r=d.getBoundingClientRect(), save=d.querySelector('[data-primary-checkout]').getBoundingClientRect(),total=document.getElementById('grandTotalMob').getBoundingClientRect();return {drawer:d.scrollHeight-d.clientHeight,top:r.top,bottom:r.bottom,save:save.bottom,total:total.bottom,viewport:innerHeight}});
+  assert.ok(v.drawer<=1&&v.top>=0&&v.save<=v.viewport&&v.total<=v.viewport,'Mobile drawer: '+JSON.stringify(v));
+  await p.screenshot({path:'prototype-ui-qa/compact-mobile-'+width+'x'+height+'.png'});
+  await p.evaluate(()=>closeBillDrawer());
+  console.log('PASS COMPACT_MOBILE',width,height);
+ }
+ await p.evaluate(()=>{cart=[];renderCart();selectBillPayment('UPI');syncSplitCash('');});
+ await p.setViewportSize({width:1280,height:850});
  await p.evaluate(()=>{switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');void confirmDeactivation('QA worker')});
  await p.locator('#deactivateTeamDialog').waitFor({state:'visible'});
  assert.match(await p.locator('#deactivateTeamDialog p').textContent(),/Past bills and records remain untouched/);

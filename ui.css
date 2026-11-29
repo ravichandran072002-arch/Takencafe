@@ -722,3 +722,85 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #appLoginScreen :is(input,select,button):focus-visible {outline-color:#c56a20;}
 #appLoginScreen .launch-spinner {border-top-color:#c56a20;}
 .ravi-post-login #deleteTeamDialog .btn-outline {background:var(--input-bg);color:var(--text);border-color:var(--border);}
+
+/* Compact, stationary desktop checkout. Only the item list may scroll.
+   The bottom navigation and Save/Total stay inside the usable window. */
+@media(min-width:841px){
+ .ravi-post-login body:has(#tab-pos.active){padding-bottom:var(--ravi-nav-height);}
+ .ravi-post-login .container:has(#tab-pos.active){max-width:1600px;padding:8px 12px;}
+ .ravi-post-login #tab-pos .counter-title{font-size:16px;line-height:1.25;margin:0 0 6px;}
+ .ravi-post-login #tab-pos .grid-pos{height:calc(100dvh - var(--ravi-pos-top,100px) - var(--ravi-nav-height) - 8px);min-height:310px;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:10px;}
+ .ravi-post-login #tab-pos .grid-pos>.card{margin:0;padding:10px;min-height:0;}
+ .ravi-post-login .desktop-bill-card{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:5px;overflow:visible;}
+ .ravi-post-login .desktop-bill-content{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:visible;padding:0;}
+ .ravi-post-login .desktop-bill-content>:not(#cartListDesk){flex:none;min-width:0;}
+ .desktop-bill-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:20px;}
+ .desktop-order-fields,.desktop-bill-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ .desktop-customer-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:end;}
+ .desktop-customer-fields:has(.desktop-split-field:not([hidden])){grid-template-columns:minmax(0,0.8fr) minmax(0,1.2fr);}
+ .desktop-customer-fields .checkout-customer{margin:0;min-width:0;}
+ .desktop-split-field{font-size:11px;color:var(--muted);font-weight:700;min-width:0;}
+ .desktop-bill-content input:not([type=checkbox]),.desktop-bill-content select{min-height:0;height:34px;padding:5px 8px;font-size:13px;border-radius:8px;width:100%;}
+ .desktop-bill-content [hidden]{display:none!important;}
+ .ravi-post-login #cartListDesk{flex:1 1 0;min-height:40px;max-height:none;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:4px;border:1px solid var(--border);border-radius:9px;background:var(--input-bg);}
+ #cartListDesk .cart-row{padding:5px 7px;min-height:40px;font-size:13px;gap:5px;}
+ #cartListDesk .cart-row:last-child{border-bottom:0;}
+ #cartListDesk .cart-row>div:first-child{overflow-wrap:anywhere;line-height:1.2;}
+ #cartListDesk .qty-box{gap:4px;}
+ #cartListDesk .qty-btn{width:26px;height:26px;min-height:26px;}
+ #cartListDesk .qty-box>strong:last-child{min-width:48px;width:auto!important;white-space:nowrap;}
+ #cartListDesk:has(>.cart-row) {display:block;}
+ #cartListDesk:not(:has(>.cart-row)){display:flex;align-items:center;justify-content:center;}
+ #cartListDesk:not(:has(>.cart-row))>div{padding:5px!important;}
+ .desktop-bill-extras{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;}
+ .desktop-bill-extras>div{min-width:0;}
+ .desktop-bill-extras label{display:block;line-height:1.2;margin-bottom:3px;}
+ .desktop-bill-extras .desktop-gst-toggle{display:flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 5px;margin:0;border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;}
+ .desktop-gst-toggle input{appearance:auto;width:15px;height:15px;min-height:0;margin:0;accent-color:#c56a20;}
+ .desktop-bill-totals{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.2;border-top:1px solid var(--border);padding-top:5px;}
+ #extraSummaryDesk:empty{display:none!important;}
+ .desktop-grand-total{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:var(--brand-surface,var(--amber-soft));color:var(--text);font-size:18px;}
+ #grandTotalDesk{color:var(--brand-accent,var(--amber));font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+ .ravi-post-login .desktop-checkout-actions{padding-top:0;border:0;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,2fr);}
+ .desktop-checkout-actions .btn{min-height:38px;padding:8px;line-height:1.2;}
+}
+@media(min-width:841px) and (max-height:590px){
+ .ravi-post-login #tab-pos .grid-pos>.card{padding:7px;}
+ .ravi-post-login .desktop-bill-content{gap:3px;}
+ .desktop-bill-content input:not([type=checkbox]),.desktop-bill-content select,.desktop-bill-extras .desktop-gst-toggle{height:30px;}
+ .desktop-checkout-actions .btn{min-height:34px;padding:6px;}
+ .desktop-grand-total{padding:3px 6px;}
+ .desktop-bill-totals{gap:1px;padding-top:3px;}
+ #cartListDesk .cart-row{min-height:36px;padding:3px 4px;}
+}
+
+/* Mobile/tablet portrait details: flexible item area, fixed payment and totals. */
+.ravi-post-login .bill-drawer{
+ display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);
+ height:min(90dvh,650px);padding:12px 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;
+}
+.ravi-post-login .bill-drawer>:not(#cartListMob){flex:none;min-width:0;}
+.bill-drawer .mobile-bill-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+.bill-drawer .desktop-order-fields,.bill-drawer .desktop-bill-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.bill-drawer .desktop-customer-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:end;}
+.bill-drawer .desktop-customer-fields:has(.desktop-split-field:not([hidden])){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);}
+.bill-drawer .checkout-customer{margin:0;min-width:0;}
+.bill-drawer .desktop-split-field{font-size:11px;color:var(--muted);font-weight:700;min-width:0;}
+.bill-drawer input:not([type=checkbox]),.bill-drawer select{min-height:0;height:38px;padding:6px 8px;font-size:14px;border-radius:8px;}
+.bill-drawer [hidden]{display:none!important;}
+.bill-drawer #cartListMob{flex:1 1 0;min-height:40px;max-height:none;overflow:auto;overscroll-behavior:contain;padding:0 6px;border:1px solid var(--border);border-radius:9px;background:var(--input-bg);}
+.bill-drawer #cartListMob .cart-row{padding:5px 0;min-height:42px;gap:4px;}
+.bill-drawer #cartListMob .cart-row>div:first-child{overflow-wrap:anywhere;}
+.bill-drawer #cartListMob .qty-box>strong:last-child{min-width:45px;width:auto!important;white-space:nowrap;}
+.bill-drawer #cartListMob:not(:has(>.cart-row)){display:flex;align-items:center;justify-content:center;}
+.bill-drawer #cartListMob:not(:has(>.cart-row))>div{padding:5px!important;}
+.bill-drawer .desktop-bill-extras{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;}
+.bill-drawer .desktop-bill-extras label{display:block;line-height:1.2;margin-bottom:3px;}
+.bill-drawer .desktop-bill-extras .desktop-gst-toggle{display:flex;align-items:center;gap:4px;height:38px;padding:0 5px;margin:0;border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap;}
+.bill-drawer .desktop-gst-toggle input{appearance:auto;width:15px;height:15px;min-height:0;margin:0;accent-color:#c56a20;}
+.bill-drawer .desktop-bill-totals{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.2;border-top:1px solid var(--border);padding-top:5px;}
+.bill-drawer #extraSummaryMob:empty{display:none!important;}
+.bill-drawer .desktop-grand-total{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:8px;background:var(--brand-surface,var(--amber-soft));font-size:18px;}
+.bill-drawer #grandTotalMob{color:var(--brand-accent,var(--amber));font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.bill-drawer .mobile-checkout-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px;}
+@media(max-height:470px){.ravi-post-login .bill-drawer{overflow-y:auto;} .bill-drawer #cartListMob{flex:1 0 80px;}}
