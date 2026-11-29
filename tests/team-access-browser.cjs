@@ -20,7 +20,7 @@ const server=http.createServer((r,s)=>{
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true});let calls=0;
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});let calls=0;
  try {
  const newPage=async(viewport,legacy)=>{
   const c=await browser.newContext({viewport,serviceWorkers:'block'});
@@ -106,6 +106,23 @@ const server=http.createServer((r,s)=>{
  assert.equal(req('staff.login',owner).role,'primary');
  assert.equal(req('backup.read',owner).ok,true);
  console.log('PASS dedicated Ownership Transfer control preserves original owner');
+ const target='deleteqa';
+ assert.equal(req('staff.create',{...owner,target,newPassword:'D'.repeat(24)}).ok,true);
+ assert.equal(req('staff.revoke',{...owner,target}).ok,true);
+ await p.locator('#listCloudStaff').click();
+ await p.waitForFunction(()=>document.querySelector('#deactivatedUsers [data-login-id="deleteqa"]'));
+ await p.locator('#deactivatedUsers').evaluate(e=>{e.parentElement.open=true;e.querySelector('[data-login-id="deleteqa"] details').open=true;});
+ const beforeDeletion=JSON.stringify(ctx.snapshot.bills);
+ await p.locator('#deactivatedUsers [data-login-id="deleteqa"] button').filter({hasText:'Delete ID'}).click();
+ await p.locator('#deleteTeamDialog button[value="cancel"]').click();
+ assert.equal(req('staff.list',owner).ids.includes(target),true);
+ await p.locator('#deactivatedUsers [data-login-id="deleteqa"] button').filter({hasText:'Delete ID'}).click();
+ await p.locator('#deleteTeamDialog button[value="delete"]').click();
+ await p.waitForFunction(()=>!document.querySelector('#deactivatedUsers [data-login-id="deleteqa"]'));
+ assert.equal(req('staff.list',owner).ids.includes(target),false);
+ assert.equal(JSON.stringify(ctx.snapshot.bills),beforeDeletion);
+ console.log('PASS deactivate list, cancel/confirm permanent deletion, bills preserved');
+
  // Check the real computed notification palette in both themes and mobile/desktop.
  fs.mkdirSync('prototype-ui-qa',{recursive:true});
  const contrast=(fg,bg)=>{
@@ -122,7 +139,7 @@ const server=http.createServer((r,s)=>{
   for(const mode of ['day','dark']){
    await p.evaluate(mode=>setAppTheme(mode),mode);
    const logo=await p.locator('.r-logo-badge').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));
-   assert.equal(logo.color,'rgb(110, 231, 183)');
+   assert.equal(logo.color,'rgb(255, 180, 84)');
    assert.ok(contrast(logo.color,logo.background)>=4.5);
    for(const [message,tone] of [['Bill TC-QA (₹20) Saved!','success'],['Sync pending. Changes are saved on this device.','warning'],['Invalid PIN. Try again.','danger'],['Team update received.','info']]){
     await p.evaluate(message=>showToast(message),message);
@@ -180,7 +197,8 @@ const server=http.createServer((r,s)=>{
  await p.locator('#deactivateTeamDialog button[value="cancel"]').click();
  console.log('UI_AUDIT PASS deactivate confirmation cancellation');
  await p.evaluate(()=>logoutApp());
- assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
+ assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'dark');
+ assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 177, 92)');
  assert.ok(calls>4);
  console.log('PASS mobile Staff PIN -> Manager, permission change sync, direct navigation guard, original login theme');
  }finally{await browser.close();server.close();}

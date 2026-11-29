@@ -19,7 +19,7 @@ const RaviCloud = (() => {
     "}",
     "",
     "function doGet(e) {",
-    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true });",
+    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true });",
     "}",
     "",
     "function raviEqual(left, right) {",
@@ -454,7 +454,7 @@ const RaviCloud = (() => {
     "          const pin = JSON.parse(props.getProperty(\"staff-pin:\" + id) || \"null\");",
     "          return [\"staff\", \"manager\"].includes(roles[id]) && pin && !pin.approved;",
     "        }) : [];",
-    "        return raviReply({ ok: true, ids, roles, canManageOwners: role === \"primary\", pendingPins, revokedIds, managerPermissions: raviManagerPermissions(JSON.parse(props.getProperty(\"RAVI_MANAGER_PERMISSIONS\") || \"{}\")), activeCount: raviActiveMemberCount(props), memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true });",
+    "        return raviReply({ ok: true, ids, roles, canManageOwners: role === \"primary\", pendingPins, revokedIds, managerPermissions: raviManagerPermissions(JSON.parse(props.getProperty(\"RAVI_MANAGER_PERMISSIONS\") || \"{}\")), activeCount: raviActiveMemberCount(props), memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true });",
     "      }",
     "      if (req.action === \"backup.write\" && req.data && typeof req.data === \"object\" && !Array.isArray(req.data)) {",
     "        const data = req.data;",
@@ -520,6 +520,16 @@ const RaviCloud = (() => {
     "      const key = \"staff:\" + target;",
     "      const targetRole = raviRole(props, target);",
     "      const revokedKey = \"revoked:\" + target;",
+    "      if (req.action === \"staff.delete\") {",
+    "        if (![\"staff\", \"manager\"].includes(targetRole) || !props.getProperty(key) || !props.getProperty(revokedKey)) return raviReply(bad);",
+    "        // Keep a reservation under revokedKey so old clients cannot recreate this ID.",
+    "        // Remove only credentials and role markers, never bills, attendance, or historical activity.",
+    "        raviResetDevices(props, target);",
+    "        props.deleteProperty(\"staff-pin:\" + target);",
+    "        props.deleteProperty(\"manager:\" + target);",
+    "        props.deleteProperty(key);",
+    "        return raviReply({ ok: true });",
+    "      }",
     "      if (req.action === \"staff.restore\" && [\"staff\", \"manager\"].includes(targetRole) && props.getProperty(key)) {",
     "        if (props.getProperty(revokedKey) && raviActiveMemberCount(props) >= RAVI_MEMBER_LIMIT) {",
     "          return raviReply({ ok: false, reason: \"member-limit\" });",
@@ -1157,7 +1167,7 @@ const RaviCloud = (() => {
     }
 
     async function refreshList(endpoint) {
-      const { ids, roles, canManageOwners, pendingPins, revokedIds, activeCount, memberLimit, managerPermissions } = await owner(endpoint, "staff.list");
+      const { ids, roles, canManageOwners, pendingPins, revokedIds, activeCount, memberLimit, managerPermissions, staffDelete } = await owner(endpoint, "staff.list");
       if (!isOwner() || endpoint !== shopLink()) return;
       if (managerPermissions) {
         settings.managerPermissions = normalizedManagerPermissions(managerPermissions);
@@ -1226,9 +1236,14 @@ const RaviCloud = (() => {
           button.type = "button";
           button.className = "mini-btn";
           button.textContent = label;
+          if (action === "staff.delete") button.classList.add("delete-login-id");
           run(button, async () => {
             if (shopLink() !== endpoint) throw Error("Refresh the staff list for this shop first.");
             if (action === "staff.revoke" && !(await confirmDeactivation(id))) return;
+            if (action === "staff.delete") {
+              if (!staffDelete) throw Error("Update Google Apps Script to the latest version before deleting a login ID.");
+              if (!(await confirmTeamDeletion(id))) return;
+            }
             await owner(endpoint, action, { id });
             logMajorAction(label + ": " + id);
             if (!isOwner()) return;
@@ -1245,6 +1260,7 @@ const RaviCloud = (() => {
         };
         if (blocked) {
           addAction("Online sign-in", "Restore access", "staff.restore", id + " can sign in again.");
+          if (["staff","manager"].includes(role)) addAction("Permanent removal", "Delete ID", "staff.delete", id + " deleted. Past bills and activity history are retained.");
           byId("deactivatedUsers").append(row);
           continue;
         }

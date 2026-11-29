@@ -189,7 +189,7 @@ function raviReply(data) {
 }
 
 function doGet(e) {
-  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true });
+  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true });
 }
 
 function raviEqual(left, right) {
@@ -624,7 +624,7 @@ function doPost(e) {
           const pin = JSON.parse(props.getProperty("staff-pin:" + id) || "null");
           return ["staff", "manager"].includes(roles[id]) && pin && !pin.approved;
         }) : [];
-        return raviReply({ ok: true, ids, roles, canManageOwners: role === "primary", pendingPins, revokedIds, managerPermissions: raviManagerPermissions(JSON.parse(props.getProperty("RAVI_MANAGER_PERMISSIONS") || "{}")), activeCount: raviActiveMemberCount(props), memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true });
+        return raviReply({ ok: true, ids, roles, canManageOwners: role === "primary", pendingPins, revokedIds, managerPermissions: raviManagerPermissions(JSON.parse(props.getProperty("RAVI_MANAGER_PERMISSIONS") || "{}")), activeCount: raviActiveMemberCount(props), memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true });
       }
       if (req.action === "backup.write" && req.data && typeof req.data === "object" && !Array.isArray(req.data)) {
         const data = req.data;
@@ -690,6 +690,16 @@ function doPost(e) {
       const key = "staff:" + target;
       const targetRole = raviRole(props, target);
       const revokedKey = "revoked:" + target;
+      if (req.action === "staff.delete") {
+        if (!["staff", "manager"].includes(targetRole) || !props.getProperty(key) || !props.getProperty(revokedKey)) return raviReply(bad);
+        // Keep a reservation under revokedKey so old clients cannot recreate this ID.
+        // Remove only credentials and role markers, never bills, attendance, or historical activity.
+        raviResetDevices(props, target);
+        props.deleteProperty("staff-pin:" + target);
+        props.deleteProperty("manager:" + target);
+        props.deleteProperty(key);
+        return raviReply({ ok: true });
+      }
       if (req.action === "staff.restore" && ["staff", "manager"].includes(targetRole) && props.getProperty(key)) {
         if (props.getProperty(revokedKey) && raviActiveMemberCount(props) >= RAVI_MEMBER_LIMIT) {
           return raviReply({ ok: false, reason: "member-limit" });

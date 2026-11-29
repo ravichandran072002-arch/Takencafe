@@ -22,3 +22,6 @@ Back up device and cloud records first; install the new version over the existin
 
 ## Verification
 Tested 80 rendered combinations (5 viewport sizes, 2 themes, 8 screen paths) with mock shop data. No horizontal overflow; fixed bottom navigation and desktop checkout fit verified. Co-owner promotion retained the primary owner and old bill totals; manager permission updates, legacy migration, PIN/password rotation, deactivation and checkout passed mock tests. Original sign-in markup was compared byte-for-byte. The app matches the prototype's requested navigation and card flows with existing production functionality; this is a responsive adaptation, not a literal pixel copy of the mobile demo frame. Actual device in-place installation, production Google Apps Script sync, physical printer and complete large-history stress testing still require a safe real-device test. No live shop data was touched.
+
+## 1.1.3
+Unified navy/orange login, app UI and all launcher icons. Deactivate then Delete ID removes online account credentials only, keeps a reserved ID to prevent historical attribution collisions, and preserves all shop records. Update the existing Apps Script deployment using Code.gs (do not reset properties or create a replacement spreadsheet). Android applicationId and signing workflow unchanged; versionCode 5.

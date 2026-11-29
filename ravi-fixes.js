@@ -322,14 +322,40 @@
           showToast(user.username + " is now " + nextRole + ".");
         });
       }
-      if (user.uid !== current.uid && (role !== "Owner" || current.role === "Owner")) {
+      if (current.role === "Owner" && user.uid !== current.uid && role !== "Owner") {
         action("Deactivate", async () => {
-          if (getLoggedAccount().role !== "Owner" || !(await confirmDeactivation(user.username))) return;
+          if (getLoggedAccount().role !== "Owner" || !(await confirmDeactivation(user.username)) || sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return;
           const updated = authUsers.map(account => account.uid === user.uid ? {...account, deactivated: true, updatedAt: Date.now()} : account);
           if (safeStorageSet("tc_auth_users",updated)) { authUsers=updated; renderLoginUsersTable(); logMajorAction("Deactivated "+user.username); }
         });
       }
       list.append(row);
+    }
+    const inactive = $r("deactivatedLocalUsers");
+    inactive.replaceChildren();
+    if (current.role !== "Owner") return;
+    for (const user of authUsers.filter(u => u.deactivated && u.role !== "Owner")) {
+      const {row, actions} = createUserAccountRow(user.username, user.role, "Sign-in blocked", false);
+      for (const [label, remove] of [["Restore access",false],["Delete ID",true]]) {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "mini-btn"; button.textContent = label;
+        if (remove) button.classList.add("delete-login-id");
+        button.onclick = async () => {
+          if (sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return;
+          if (remove && !(await confirmTeamDeletion(user.username))) return;
+          if (sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner" || !authUsers.some(u => u.uid === user.uid && u.deactivated && u.role !== "Owner")) return;
+          const next = remove ? authUsers.filter(u => u.uid !== user.uid) : authUsers.map(u => u.uid === user.uid ? {...u, deactivated:false, updatedAt:Date.now()} : u);
+          if (remove) {
+            const tombstones = [...new Set([...deletedUserIds,user.uid])];
+            if (!safeStorageSet("tc_deleted_user_ids",tombstones)) return;
+            deletedUserIds = tombstones;
+          }
+          if (!safeStorageSet("tc_auth_users",next)) return;
+          authUsers=next; renderLoginUsersTable(); logMajorAction(label+": "+user.username); showToast(remove ? "Login ID deleted. Past records retained." : "Access restored.");
+        };
+        actions.append(button);
+      }
+      inactive.append(row);
     }
   };
 

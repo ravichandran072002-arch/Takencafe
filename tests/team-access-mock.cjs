@@ -29,3 +29,22 @@ assert.equal(req('staff.revoke',{id:'owner',password:'Z'.repeat(24),target:'work
 assert.equal(req('staff.login',worker).ok,false);assert.equal(ctx.snapshot.bills[0].total,10);
 assert.equal(ctx.snapshot.menu[0].price,15);
 console.log('PASS: staff PIN promotion; deny/allow manager edit; cash and attendance; owner PIN/password rotation; deactivate; historical data unchanged');
+
+const rotated={id:'owner',password:'Z'.repeat(24)};
+const before=JSON.stringify(ctx.snapshot);
+const activityBefore=JSON.stringify(m.get('RAVI_STAFF_ACTIVITY'));
+assert.equal(req('staff.delete',{...rotated,target:'owner'}).ok,false);
+assert.equal(req('staff.delete',{...worker,target:'worker'}).ok,false);
+assert.equal(req('staff.delete',{...rotated,target:'worker'}).ok,true);
+assert.equal(req('staff.list',rotated).ids.includes('worker'),false);
+assert.equal(req('staff.login',worker).ok,false);
+assert.equal(req('staff.login',{id:'worker',password:'Y'.repeat(24)}).ok,false);
+assert.equal(req('staff.restore',{...rotated,target:'worker'}).ok,false);
+assert.equal(req('staff.create',{...rotated,target:'worker',newPassword:'Q'.repeat(24)}).ok,false);
+assert.equal(JSON.stringify(ctx.snapshot),before);
+assert.equal(JSON.stringify(m.get('RAVI_STAFF_ACTIVITY')),activityBefore);
+assert.equal(m.has('staff-pin:worker'),false);
+assert.equal(m.has('staff:worker'),false);
+assert.equal(req('staff.create',{...rotated,target:'active',newPassword:'V'.repeat(24)}).ok,true);
+assert.equal(req('staff.delete',{...rotated,target:'active'}).ok,false);
+console.log('PASS permanent deactivated ID deletion; old PIN/password blocked; ID reserved; all backup and activity records unchanged; active and Owner deletion denied');

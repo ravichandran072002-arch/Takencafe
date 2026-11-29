@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1e110a" />
+  <meta name="theme-color" content="#111827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="RAVI POS" />
@@ -656,7 +656,7 @@
   <div class="login-screen" id="appLoginScreen">
     <form class="login-box" id="appLoginForm" onsubmit="event.preventDefault()">
       <div style="text-align:center;margin-bottom:14px;">
-        <div class="r-monogram-lg" role="img" aria-label="RAVI POS">R</div>
+        <img class="r-monogram-lg" src="./icons/icon-192.png" alt="RAVI POS" width="64" height="64" />
         <h1 id="loginAppTitle">RAVI POS</h1>
         <p id="loginShopSub">Sign in</p>
       </div>
@@ -720,7 +720,7 @@
 
   <header>
     <div class="brand-box" onclick="goHome()" title="Return to Home">
-      <div class="r-logo-badge">R</div>
+      <img class="r-logo-badge" src="./icons/icon-192.png" alt="RAVI POS" width="35" height="35" />
       <div style="min-width:0;">
         <h1 id="headerCafeTitle">RAVI POS</h1>
         <span id="loginGreeting" hidden></span><div id="teamOwnerTag" class="team-owner-tag"></div>
@@ -749,6 +749,7 @@
     </div>
   </dialog>
 
+  <dialog id="deleteTeamDialog" class="team-dialog"><h3>Delete Login ID?</h3><p></p><form method="dialog" class="team-actions"><button class="btn btn-outline" value="cancel" autofocus>Cancel</button><button class="btn btn-red" value="delete">Delete ID</button></form></dialog>
   <dialog id="deactivateTeamDialog" class="team-dialog"><h3>Deactivate User?</h3><p></p><form method="dialog" class="team-actions"><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-red" value="deactivate">Deactivate</button></form></dialog>
   <nav class="nav-tabs" id="mainNav" aria-label="Main navigation">
     <button id="nav-home" onclick="switchTab('home', this)"><span aria-hidden="true">⌂</span>Home</button>
@@ -1217,7 +1218,7 @@
           <section class="team-card staff-management-panel" aria-labelledby="staff-accounts-title">
             <h3 id="staff-accounts-title">Manage existing users</h3>
             <section class="user-account-list" id="localAccounts">
-              <ul id="loginUsersTable" class="user-list"></ul>
+              <ul id="loginUsersTable" class="user-list"></ul><details><summary>Deactivated local users</summary><ul id="deactivatedLocalUsers" class="user-list"></ul></details>
             </section>
             <section class="user-account-list" id="cloudStaffPanel" hidden>
               <div class="cloud-settings-heading">
@@ -2012,6 +2013,15 @@
         dialog.showModal();
       });
     }
+    function confirmTeamDeletion(name) {
+      const dialog = document.getElementById("deleteTeamDialog");
+      dialog.querySelector("p").textContent = "Permanently delete login ID " + name + "? It cannot sign in or be restored. All past bills, attendance, and activity history remain untouched.";
+      dialog.returnValue = "";
+      return new Promise(resolve => {
+        dialog.addEventListener("close", () => resolve(dialog.returnValue === "delete"), {once:true});
+        dialog.showModal();
+      });
+    }
     function logMajorAction(action) {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       const log = safeStorageGet("tc_major_actions", []);
@@ -2309,6 +2319,10 @@
       const selected = shared || (sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role !== "Owner" ? { mode: "dark", palette: "premium-black" } : appearance);
       const owner = sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role === "Owner";
       const locked = !owner;
+      if (sessionStorage.getItem("tc_session_logged") === "1") {
+        Object.assign(loginAppearance, selected);
+        safeStorageSet("tc_login_appearance", loginAppearance);
+      }
       applyAppearance(sessionStorage.getItem("tc_session_logged") === "1" ? selected : loginAppearance);
       const palette = document.getElementById("paletteSelect");
       palette.value = selected.palette;
