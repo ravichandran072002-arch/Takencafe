@@ -1,0 +1,97 @@
+const fs=require('fs'),vm=require('vm'),crypto=require('crypto'),assert=require('node:assert/strict'),http=require('http'),path=require('path');
+const {chromium}=require('playwright');
+const m=new Map(),props={getProperty:k=>m.get(k),setProperty:(k,v)=>m.set(k,v),deleteProperty:k=>m.delete(k),getKeys:()=>[...m.keys()],getProperties:()=>Object.fromEntries(m),setProperties:o=>Object.entries(o).forEach(([k,v])=>m.set(k,v))};
+const ctx=vm.createContext({console,PropertiesService:{getScriptProperties:()=>props},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},ContentService:{MimeType:{JSON:'json'},createTextOutput:x=>({setMimeType:()=>JSON.parse(x)})},Utilities:{computeHmacSha256Signature:(x,k)=>crypto.createHmac('sha256',k).update(x).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),formatDate:()=> '29/11/2026',getUuid:()=>crypto.randomUUID()}});
+vm.runInContext(fs.readFileSync('google-apps-script/Code.gs','utf8'),ctx);
+const endpoint='https://script.google.com/macros/s/QA_TEST/exec';
+const bill={uid:'legacy',billNo:101,total:10,sub:10,packing:0,discount:0,gst:0,items:[{id:1,name:'Tea',cat:'Drinks',price:10,qty:1}],staff:'Alice',date:'29/11/2026',time:'12:00 PM',timestamp:1795933800000,mode:'Cash',customer:'Walk-in',type:'Dine In'};
+const seed={settings:{name:'QA shop',phone:'42',updatedAt:3,gdriveUrl:endpoint,paperSize:'80mm',theme:'day'},menu:[{id:1,name:'Tea',cat:'Drinks',price:10,updatedAt:1}],bills:[bill],attendance:[],expenses:[],shopEntries:[]};
+ctx.snapshot=structuredClone(seed);
+vm.runInContext('readBackup = () => snapshot; writeBackup = value => { snapshot = value; };',ctx);
+const digest=(id,p)=>ctx.raviStaffDigest('b'.repeat(64),id,p);
+m.set('RAVI_OWNER_KEY','a'.repeat(64));m.set('RAVI_STAFF_PEPPER','b'.repeat(64));m.set('RAVI_PRIMARY_ID','owner');m.set('staff:owner',digest('owner','X'.repeat(24)));m.set('staff:worker',digest('worker','Y'.repeat(24)));m.set('staff-pin:worker',JSON.stringify({approved:true,digest:digest('staff-pin:worker','1234')}));
+const req=(action,fields)=>ctx.doPost({postData:{contents:JSON.stringify({protocol:'ravi-cloud-v2',action,...fields})}});
+const owner={id:'owner',password:'X'.repeat(24)};
+const server=http.createServer((r,s)=>{
+  const name=path.resolve('.'+new URL(r.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
+  if(!name.startsWith(process.cwd()+path.sep)||!fs.existsSync(name)||!fs.statSync(name).isFile()){s.writeHead(404);return s.end();}
+  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+  s.setHeader('Content-Type',types[path.extname(name)]||'application/octet-stream');fs.createReadStream(name).pipe(s);
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true});let calls=0;
+ try {
+ const newPage=async(viewport,legacy)=>{
+  const c=await browser.newContext({viewport,serviceWorkers:'block'});
+  await c.route('**/*',async route=>{
+   const r=route.request(),u=r.url();
+   if(u.startsWith(origin+'/')) return route.continue();
+   if(u.startsWith(endpoint)){
+    calls++;let data;
+    try{data=r.method()==='GET'?ctx.doGet({parameter:{raviProtocol:1}}):ctx.doPost({postData:{contents:r.postData()}});}
+    catch(e){console.error('MOCK exception',e.message);data={ok:false,reason:'mock-exception'};}
+    return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(data)});
+   }
+   return route.abort();
+  });
+  if(legacy) await c.addInitScript(({seed,endpoint})=>{
+   if(localStorage.getItem('qa-initialized'))return;
+   localStorage.setItem('qa-initialized','1');localStorage.setItem('tc_settings',JSON.stringify(seed.settings));localStorage.setItem('tc_menu',JSON.stringify(seed.menu));localStorage.setItem('tc_bills',JSON.stringify(seed.bills));localStorage.setItem('tc_staff_shop',JSON.stringify(endpoint));
+  },{seed,endpoint});
+  else await c.addInitScript(endpoint=>localStorage.setItem('tc_staff_shop',JSON.stringify(endpoint)),endpoint);
+  const p=await c.newPage();p.on('pageerror',e=>console.error('PAGE ERROR',e.message));
+  await p.goto(origin);return p;
+ };
+ const login=async(p,mode,id,password,role)=>{
+  await p.locator('#loginMode').selectOption(mode);
+  await p.locator('#loginUserIdInput').fill(id);
+  await p.locator('#loginPassInput').fill(password);
+  await p.locator('#appLoginButton').click();
+  try{await p.waitForFunction(role=>sessionStorage.getItem('tc_session_logged')==='1'&&sessionStorage.getItem('tc_logged_role')===role,role,{timeout:20000});}
+  catch(e){console.error('Login failed:',await p.locator('#loginSyncHint').textContent());throw e;}
+ };
+ const p=await newPage({width:1280,height:850},true);
+ const loginTheme=await p.evaluate(()=>document.documentElement.dataset.theme);
+ await login(p,'owner','owner','X'.repeat(24),'Owner');
+ assert.match(await p.locator('#teamOwnerTag').textContent(),/Owner Name: owner/);
+ const legacy=await p.evaluate(()=>({settings,bills,menu}));
+ assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
+ assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
+ console.log('PASS owner login, legacy shop/menu/bill migration');
+ await p.evaluate(()=>switchTab('pos',document.getElementById('nav-pos')));
+ await p.locator('.menu-item[data-id="1"]').click();
+ assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹10.00');
+ await p.locator('.menu-item[data-id="1"]').click();
+ assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹20.00');
+ await p.evaluate(()=>setReceiptPrinter(true));
+ assert.ok((await p.locator('[data-primary-checkout]').allTextContents()).every(s=>s.trim()==='Print & Save'));
+ await p.evaluate(()=>setReceiptPrinter(false));
+ assert.ok((await p.locator('[data-primary-checkout]').allTextContents()).every(s=>s.trim()==='Save'));
+ await p.locator('[data-primary-checkout]:visible').first().click();
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('tc_bills')));
+ assert.equal(saved.find(b=>b.uid!=='legacy').total,20);assert.equal(saved.find(b=>b.uid!=='legacy').billedBy,'owner');assert.equal(saved.find(b=>b.uid==='legacy').total,10);
+ console.log('PASS live cart, printer button, checkout attribution and old bill retained');
+ await p.evaluate(()=>setAppTheme('dark'));
+ assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'dark');
+ await p.evaluate(()=>setAppTheme('day'));
+ assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'day');
+ assert.equal(await p.locator('button').filter({hasText:'Export Items (.xlsx)'}).count(),1);
+ await p.evaluate(()=>updateManagerPermissions('all',true));
+ assert.equal(req('manager.promote',{...owner,target:'worker'}).ok,true);
+ console.log('PASS post-login modes, reports export, owner manager control');
+ const mobile=await newPage({width:400,height:850},false);
+ await login(mobile,'staff','worker','1234','Manager');
+ await mobile.waitForFunction(()=>!document.getElementById('nav-menu').hidden);
+ assert.equal(await mobile.locator('#nav-shift-box').getAttribute('hidden'),null);
+ await p.evaluate(()=>updateManagerPermissions('all',false));
+ await mobile.evaluate(()=>RaviCloud.syncStaff());
+ await mobile.waitForFunction(()=>document.getElementById('nav-menu').hidden&&document.getElementById('nav-shift-box').hidden);
+ await mobile.evaluate(()=>switchTab('menu',document.getElementById('nav-menu')));
+ assert.notEqual(await mobile.evaluate(()=>activeTabName),'menu');
+ await p.evaluate(()=>logoutApp());
+ assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
+ assert.ok(calls>4);
+ console.log('PASS mobile Staff PIN -> Manager, permission change sync, direct navigation guard, original login theme');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
