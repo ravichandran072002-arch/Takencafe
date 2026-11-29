@@ -134,7 +134,7 @@
     let verifiedHash;
     const savedOwner = safeStorageGet("tc_recent_online_owner", null);
     for (const account of authUsers) {
-      if (account.firstOwnerSetup && savedOwner) continue;
+      if (account.deactivated || (account.firstOwnerSetup && savedOwner) || (ownerLogin && savedOwner?.id === id && /^\d{4}$|^[A-Za-z0-9_-]{24}$/.test(pw))) continue;
       if ((account.role === "Owner") !== ownerLogin || String(account.username).trim().toLowerCase() !== id) continue;
       const hash = account.passHash;
       if (await verifyPw(pw, hash, account.uid)) {
@@ -174,8 +174,8 @@
           RaviCloud.startOnlineOwner(endpoint, id, result.credentials, result.role);
           openSession({ uid: "cloud-owner:" + result.staffId, username: result.staffId, role: "Owner" });
         } else {
-          RaviCloud.startStaffSession(endpoint, id, result.credentials);
-          openSession({ uid: "cloud-staff:" + result.staffId, username: result.staffId, role: "Staff" });
+          RaviCloud.startStaffSession(endpoint, id, result.credentials, result.role);
+          openSession({ uid: "cloud-staff:" + result.staffId, username: result.staffId, role: result.role === "manager" ? "Manager" : "Staff" });
         }
       } catch (error) {
         if (sameLogin()) loginHint.textContent = error.message;
@@ -249,6 +249,7 @@
     $r("loginPassInput").value = "";
     $r("loginPassInput").dispatchEvent(new Event("input"));
     applyRolePermissionsUI();
+    logMajorAction("Session started");
     switchTab("pos", $r("nav-pos"));
     updateStaffUIState();
     const greeting = $r("loginGreeting");
@@ -278,7 +279,7 @@
   loginButton.disabled = false;
 
   window.resetUserPass = async function (uid) {
-    if (sessionStorage.getItem("tc_session_logged") !== "1" || !getLoggedAccount().isOwnerOrMgr) return showToast("Owner / Manager mattum dhaan!");
+    if (sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return showToast("Owner / Manager mattum dhaan!");
     const u = authUsers.find(x => x.uid === uid); if (!u) return;
     if (u.role === "Owner" && getLoggedAccount().role !== "Owner") return showToast("Owner password Owner mattum dhaan maatha mudiyum");
     const np = prompt(`New password for ${u.username} (min 8 chars):`);
@@ -292,7 +293,7 @@
     const expanded = new Set([...list.querySelectorAll("details[open]")].map(row => row.dataset.account));
     list.replaceChildren();
     const current = getLoggedAccount();
-    for (const user of authUsers) {
+    for (const user of authUsers.filter(u => !u.deactivated)) {
       const role = ["Owner", "Manager", "Admin", "Staff"].includes(user.role) ? user.role : "Staff";
       const allowed = role !== "Staff" || user.canViewAttendance;
       const { row, details, actions } = createUserAccountRow(user.username, role, allowed ? "Attendance allowed" : "Attendance blocked", allowed);
@@ -322,7 +323,11 @@
         });
       }
       if (user.uid !== current.uid && (role !== "Owner" || current.role === "Owner")) {
-        action("Delete local account", () => promptDeleteLoginUser(user.uid));
+        action("Deactivate", async () => {
+          if (getLoggedAccount().role !== "Owner" || !(await confirmDeactivation(user.username))) return;
+          const updated = authUsers.map(account => account.uid === user.uid ? {...account, deactivated: true, updatedAt: Date.now()} : account);
+          if (safeStorageSet("tc_auth_users",updated)) { authUsers=updated; renderLoginUsersTable(); logMajorAction("Deactivated "+user.username); }
+        });
       }
       list.append(row);
     }
@@ -488,7 +493,7 @@
   /* ---------- 6. Extra role guards (UI-level; real enforcement needs a server) ---------- */
   ["toggleStaffAttendanceAccess", "promptDeleteLoginUser"].forEach(n => {
     const o = window[n];
-    window[n] = function () { if (sessionStorage.getItem("tc_session_logged") !== "1" || !getLoggedAccount().isOwnerOrMgr) return showToast("Owner / Manager mattum dhaan!"); return o.apply(this, arguments); };
+    window[n] = function () { if (sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return showToast("Owner / Manager mattum dhaan!"); return o.apply(this, arguments); };
   });
 
   /* ---------- Startup ---------- */

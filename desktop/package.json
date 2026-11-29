@@ -1,7 +1,7 @@
 {
   "name": "takencafe",
-  "version": "1.0.0",
-  "description": "TakenCafe POS",
+  "version": "1.1.0",
+  "description": "RAVI POS",
   "main": "main.cjs",
   "author": "TakenCafe",
   "devDependencies": {
@@ -10,7 +10,7 @@
   },
   "build": {
     "appId": "com.takencafe.pos",
-    "productName": "TakenCafe",
+    "productName": "RAVI POS",
     "files": [
       "main.cjs",
       "index.html",

@@ -14,7 +14,7 @@ node --check desktop/sw.js
 cd desktop
 npm install
 npx electron-builder --mac --publish never
-app="$(find dist -maxdepth 2 -type d -name 'TakenCafe.app' -print -quit)"
+app="$(find dist -maxdepth 2 -type d -name 'RAVI POS.app' -print -quit)"
 test -n "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 echo "Built DMG: $(pwd)/dist"

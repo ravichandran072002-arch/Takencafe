@@ -19,7 +19,7 @@ const RaviCloud = (() => {
     "}",
     "",
     "function doGet(e) {",
-    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT });",
+    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true });",
     "}",
     "",
     "function raviEqual(left, right) {",
@@ -67,7 +67,8 @@ const RaviCloud = (() => {
     "    }",
     "    merged[field] = [...rows.values()];",
     "  }",
-    "  if ((saved.settings?.updatedAt || 0) > (incoming.settings?.updatedAt || 0)) merged.settings = saved.settings;",
+    "  if (saved.settings || incoming.settings) merged.settings = (saved.settings?.updatedAt || 0) > (incoming.settings?.updatedAt || 0)",
+    "    ? {...incoming.settings, ...saved.settings} : {...saved.settings, ...incoming.settings};",
     "  return merged;",
     "}",
     "",
@@ -81,7 +82,7 @@ const RaviCloud = (() => {
     "  const date = value => number(value, 9007199254740991);",
     "  return rows.map(row => {",
     "    if (typeof row.uid !== \"string\" || !/^s:[a-z0-9._-]+:[a-f0-9-]{36}$/.test(row.uid) || !row.uid.startsWith(\"s:\" + id + \":\")) throw Error(\"Invalid record ID\");",
-    "    const base = { uid: row.uid, date: text(row.date, 16), device: text(row.device, 32), updatedAt: date(row.updatedAt || 0) };",
+    "    const base = { actorName: id, uid: row.uid, date: text(row.date, 16), device: text(row.device, 32), updatedAt: date(row.updatedAt || 0) };",
     "    if (kind === \"expenses\") return {",
     "      ...base, timestamp: date(row.timestamp), cat: text(row.cat), note: text(row.note), amount: number(row.amount), staff: id",
     "    };",
@@ -96,7 +97,7 @@ const RaviCloud = (() => {
     "    const cashPaid = row.mode === \"Split\" && row.cashPaid !== undefined ? number(row.cashPaid, row.total) : undefined;",
     "    if (!Array.isArray(row.items) || !row.items.length || row.items.length > 200) throw Error(\"Invalid bill items\");",
     "    return {",
-    "      ...base, ...(cashPaid === undefined ? {} : { cashPaid }), timestamp: date(row.timestamp), time: text(row.time, 24), billNo: text(row.billNo, 48), staff: id,",
+    "      ...base, ...(cashPaid === undefined ? {} : { cashPaid }), timestamp: date(row.timestamp), time: text(row.time, 24), billNo: text(row.billNo, 48), staff: id, billedBy: id,",
     "      type: text(row.type, 32), mode: text(row.mode, 32), customer: text(row.customer),",
     "      ...(typeof row.customerPhone === \"string\" && /^\\+[1-9]\\d{7,14}$/.test(row.customerPhone) ? { customerPhone: row.customerPhone } : {}),",
     "      items: row.items.map(item => ({ id: text(item.id, 48), name: text(item.name), cat: text(item.cat), price: number(item.price), qty: number(item.qty, 100000) })),",
@@ -167,13 +168,17 @@ const RaviCloud = (() => {
     "}",
     "",
     "function raviStaffSync(req) {",
+    "  const props = PropertiesService.getScriptProperties();",
+    "  const role = raviRole(props, req.id);",
+    "  const permissions = role === \"manager\" ? raviManagerPermissions(JSON.parse(props.getProperty(\"RAVI_MANAGER_PERMISSIONS\") || \"{}\")) : {};",
+    "  const canMessages = role !== \"manager\" || permissions.shiftMessages;",
     "  const bills = raviStaffRows(req.bills, req.id, \"bills\");",
     "  const attendance = raviStaffRows(req.attendance, req.id, \"attendance\");",
     "  const expenses = raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, \"expenses\");",
     "  const stock = raviStaffRows(req.stock === undefined ? [] : req.stock, req.id, \"stock\");",
     "  let current = readBackup();",
     "  const today = raviMessageDay();",
-    "  const receipts = new Set(Array.isArray(req.messageSeen) ? req.messageSeen.slice(0, 50) : []);",
+    "  const receipts = new Set(canMessages && Array.isArray(req.messageSeen) ? req.messageSeen.slice(0, 50) : []);",
     "  const acknowledged = (current.shopEntries || []).filter(row => receipts.has(row.uid) && row.recipient === req.id",
     "    && raviMessageToday(row, today) && !row.seenAt).map(row => ({ ...row, seenAt: Date.now() }));",
     "  if (bills.length || attendance.length || expenses.length || stock.length || acknowledged.length) {",
@@ -189,12 +194,53 @@ const RaviCloud = (() => {
     "    }",
     "    current = merged;",
     "  }",
-    "  const whatsAppPdf = current.billingPreferences?.whatsAppPdf === true;",
+    "  const whatsAppPdf = false;",
     "  const shop = current.settings;",
     "  const receiptShop = shop ? { name: shop.name, ...(whatsAppPdf ? { address: shop.address, phone: shop.phone, gstin: shop.gstin, upi: shop.upi } : {}) } : undefined;",
     "  const shopEntries = (current.shopEntries || []).filter(row => row.kind === \"stock\"",
-    "    || (raviMessageToday(row, today) && row.recipient === req.id));",
-    "  return raviReply({ ok: true, menu: current.menu, whatsAppPdf, receiptShop, shopAppearance: current.shopAppearance, stockAlerts: current.stockAlerts, shopEntries, stockBalances: stockBalances(current.shopEntries || [], current.bills || []), messageLifecycle: true, shopOperations: true });",
+    "    || (canMessages && raviMessageToday(row, today) && row.recipient === req.id));",
+    "  return raviReply({ ok: true, role, managerPermissions: permissions,",
+    "    ...(permissions.staffAttendance ? { managerAttendance: current.attendance || [] } : {}),",
+    "    ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current) } : {}),",
+    "    ...((permissions.shiftMessages || permissions.staffAttendance) ? { managerRecipients: props.getKeys().filter(k => k.startsWith(\"staff:\")).map(k => k.slice(6)).filter(id => [\"staff\",\"manager\"].includes(raviRole(props,id)) && !props.getProperty(\"revoked:\"+id)) } : {}),",
+    "    menu: current.menu, whatsAppPdf, receiptShop, shopAppearance: current.shopAppearance, stockAlerts: current.stockAlerts, shopEntries, stockBalances: stockBalances(current.shopEntries || [], current.bills || []), messageLifecycle: true, shopOperations: true });",
+    "}",
+    "",
+    "function raviManagerPermissions(value) {",
+    "  return Object.fromEntries([\"menuEdit\", \"shiftBox\", \"staffAttendance\", \"shiftMessages\"].map(key => [key, value?.[key] === true]));",
+    "}",
+    "function raviDrawerCash(current) {",
+    "  const today = raviMessageDay();",
+    "  return (current.bills || []).filter(b => b.date === today).reduce((sum,b) => sum + (b.mode === \"Cash\" ? Number(b.total) : b.mode === \"Split\" ? Number(b.cashPaid || 0) : 0), 0)",
+    "    + (current.shopEntries || []).filter(e => e.kind === \"cash\" && e.date === today).reduce((sum,e) => sum + Number(e.amount), 0)",
+    "    - (current.expenses || []).filter(e => e.date === today).reduce((sum,e) => sum + Number(e.amount), 0);",
+    "}",
+    "function raviManagerAction(req, props) {",
+    "  const permissions = raviManagerPermissions(JSON.parse(props.getProperty(\"RAVI_MANAGER_PERMISSIONS\") || \"{}\"));",
+    "  const current = readBackup();",
+    "  const now = Date.now();",
+    "  let incoming;",
+    "  if (req.action === \"manager.menu.write\" && permissions.menuEdit && Array.isArray(req.menu) && req.menu.length <= 500) {",
+    "    const rows = req.menu.filter(row => Number.isSafeInteger(row.id) && row.id > 0 && typeof row.name === \"string\" && row.name.trim() && row.name.length <= 120 && typeof row.cat === \"string\" && row.cat.length <= 120 && Number.isFinite(row.price) && row.price > 0 && row.price <= 100000000);",
+    "    if (rows.length !== req.menu.length) return raviReply({ok:false});",
+    "    incoming = {menu: rows.map(row => ({id:row.id,name:row.name,cat:row.cat,price:row.price,updatedAt:now,actorName:req.id}))};",
+    "  } else if (req.action === \"manager.cash\" && permissions.shiftBox || req.action === \"manager.message\" && permissions.shiftMessages) {",
+    "    const row = req.entry || {};",
+    "    if (typeof row.uid !== \"string\" || !/^s:[a-z0-9._-]+:[a-f0-9-]{36}$/.test(row.uid) || !row.uid.startsWith(\"s:\"+req.id+\":\") || typeof row.note !== \"string\" || !row.note.trim() || row.note.length > 300) return raviReply({ok:false});",
+    "    const kind = req.action === \"manager.cash\" ? \"cash\" : \"message\";",
+    "    if (kind === \"cash\" && (!Number.isFinite(row.amount) || row.amount <= 0 || row.amount > 100000000)) return raviReply({ok:false});",
+    "    if (kind === \"message\" && (!props.getProperty(\"staff:\"+row.recipient) || props.getProperty(\"revoked:\"+row.recipient))) return raviReply({ok:false});",
+    "    incoming = {shopEntries: [{uid: row.uid, kind, note: row.note, amount: kind === \"cash\" ? row.amount : 0, recipient: kind === \"message\" ? row.recipient : \"\", date: raviMessageDay(), updatedAt: now, by: req.id, actorName: req.id}]};",
+    "    if ((current.shopEntries || []).some(e => e.uid === row.uid)) return raviReply({ok:true});",
+    "  } else if (req.action === \"manager.attendance\" && permissions.staffAttendance) {",
+    "    const id = req.target;",
+    "    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(id || \"\") || !props.getProperty(\"staff:\"+id) || props.getProperty(\"revoked:\"+id) || ![\"staff\",\"manager\"].includes(raviRole(props,id))) return raviReply({ok:false});",
+    "    const today = raviMessageDay();",
+    "    if ((current.attendance || []).some(row => row.date === today && (row.userId === id || row.name === id))) return raviReply({ok:true});",
+    "    incoming = {attendance:[{uid:Utilities.getUuid(),name:id,userId:id,role:raviRole(props,id)===\"manager\"?\"Manager\":\"Staff\",date:today,inTimestamp:now,outTimestamp:0,inTime:Utilities.formatDate(new Date(now),\"Asia/Kolkata\",\"hh:mm a\"),outTime:\"\",duration:\"\",updatedAt:now,device:\"Manager\",actorName:req.id}]};",
+    "  } else return raviReply({ok:false,reason:\"permission-denied\"});",
+    "  writeBackup(raviMergeBackup(current, incoming), true);",
+    "  return raviReply({ok:true});",
     "}",
     "",
     "function raviActiveMemberCount(props) {",
@@ -211,7 +257,7 @@ const RaviCloud = (() => {
     "",
     "function raviRole(props, id) {",
     "  if (props.getProperty(\"RAVI_PRIMARY_ID\") === id) return \"primary\";",
-    "  return props.getProperty(\"co-owner:\" + id) ? \"co-owner\" : \"staff\";",
+    "  return props.getProperty(\"co-owner:\" + id) ? \"co-owner\" : props.getProperty(\"manager:\" + id) ? \"manager\" : \"staff\";",
     "}",
     "",
     "function raviVerifyAccount(props, pepper, req) {",
@@ -244,10 +290,10 @@ const RaviCloud = (() => {
     "  const account = props.getProperty(\"staff:\" + req.id);",
     "  if (props.getProperty(\"revoked:\" + req.id)) return { reason: \"revoked\" };",
     "  if (!account) return { reason: req.action === \"staff.login\" ? \"pin-invalid\" : \"revoked\" };",
-    "  const managedKey = (raviRole(props, req.id) === \"staff\" ? \"staff-pin:\" : \"owner-pin:\") + req.id;",
+    "  const managedKey = ([\"staff\", \"manager\"].includes(raviRole(props, req.id)) ? \"staff-pin:\" : \"owner-pin:\") + req.id;",
     "  const managed = JSON.parse(props.getProperty(managedKey) || \"null\");",
     "  if (managed) {",
-    "    if (raviRole(props, req.id) !== \"staff\" && !raviEqual(managed.account, account)) return { reason: \"pin-reset\" };",
+    "    if (![\"staff\", \"manager\"].includes(raviRole(props, req.id)) && !raviEqual(managed.account, account)) return { reason: \"pin-reset\" };",
     "    if (!managed.approved) return { reason: \"pending-approval\" };",
     "    if (managed.retryAfter > now) return { reason: \"pin-locked\" };",
     "    if (raviEqual(managed.digest, raviStaffDigest(pepper, managedKey, req.pin))) return null;",
@@ -303,8 +349,9 @@ const RaviCloud = (() => {
     "    try {",
     "      if (req.action === \"device.enroll\") {",
     "        if (!raviDeviceShape(req) || !raviVerifyAccount(props, staffPepper, req)) return raviReply(bad);",
-    "        if (raviRole(props, req.id) === \"staff\") return raviReply({ ok: false, reason: \"owner-sets-pin\" });",
+    "        if ([\"staff\", \"manager\"].includes(raviRole(props, req.id))) return raviReply({ ok: false, reason: \"owner-sets-pin\" });",
     "        const key = raviPinDeviceKey(staffPepper, req.id, req.deviceToken);",
+    "        raviResetDevices(props, req.id);",
     "        const managedKey = \"owner-pin:\" + req.id;",
     "        props.setProperty(managedKey, JSON.stringify({ approved: true, account: props.getProperty(\"staff:\" + req.id), digest: raviStaffDigest(staffPepper, managedKey, req.pin), failures: 0, retryAfter: 0, windowEnd: 0 }));",
     "        props.setProperty(key, JSON.stringify({",
@@ -323,9 +370,25 @@ const RaviCloud = (() => {
     "      if (req.action === \"staff.login\") return raviReply(verified",
     "        ? { ok: true, staffId: req.id, role: raviRole(props, req.id) } : bad);",
     "      if (req.action === \"staff.activity\") {",
-    "        return raviReply(verified && raviRole(props, req.id) === \"staff\" && raviSaveStaffActivity(props, req) ? { ok: true } : bad);",
+    "        return raviReply(verified && [\"staff\", \"manager\", \"primary\", \"co-owner\"].includes(raviRole(props, req.id)) && raviSaveStaffActivity(props, req) ? { ok: true } : bad);",
     "      }",
     "      if (req.action === \"staff.sync\") return verified ? raviStaffSync(req) : raviReply({ ok: false, reason: \"revoked\" });",
+    "      if (req.action.startsWith(\"manager.\") && req.action !== \"manager.permissions\" && req.action !== \"manager.promote\" && req.action !== \"manager.demote\") {",
+    "        if (!verified || raviRole(props, req.id) !== \"manager\") return raviReply(bad);",
+    "        return raviManagerAction(req, props);",
+    "      }",
+    "      if (req.action === \"owner.credential.change\") {",
+    "        if (!verified || ![\"primary\", \"co-owner\"].includes(raviRole(props, req.id))) return raviReply(bad);",
+    "        if (req.kind === \"pin\" && /^\\d{4}$/.test(req.newPin || \"\")) {",
+    "          raviResetDevices(props, req.id);",
+    "          const key = \"owner-pin:\" + req.id;",
+    "          props.setProperty(key, JSON.stringify({ approved: true, account: props.getProperty(\"staff:\" + req.id), digest: raviStaffDigest(staffPepper, key, req.newPin), failures: 0, retryAfter: 0, windowEnd: 0 }));",
+    "        } else if (req.kind === \"password\" && /^[A-Za-z0-9_-]{24}$/.test(req.newPassword || \"\")) {",
+    "          props.setProperty(\"staff:\" + req.id, raviStaffDigest(staffPepper, req.id, req.newPassword));",
+    "          raviResetDevices(props, req.id);",
+    "        } else return raviReply(bad);",
+    "        return raviReply({ ok: true });",
+    "      }",
     "",
     "      const primaryId = props.getProperty(\"RAVI_PRIMARY_ID\");",
     "      if (req.action === \"owner.bootstrap\" && raviEqual(req.ownerKey, ownerKey)) {",
@@ -341,8 +404,13 @@ const RaviCloud = (() => {
     "      const role = accountLogin",
     "        ? (verified ? raviRole(props, req.id) : \"staff\")",
     "        : (!primaryId && raviEqual(req.ownerKey, ownerKey) ? \"primary\" : \"staff\");",
-    "      if (role === \"staff\") return raviReply(accountLogin || (primaryId && raviEqual(req.ownerKey, ownerKey))",
+    "      if (role === \"staff\" || role === \"manager\") return raviReply(accountLogin || (primaryId && raviEqual(req.ownerKey, ownerKey))",
     "        ? { ok: false, reason: \"revoked\" } : bad);",
+    "      if (req.action === \"manager.permissions\") {",
+    "        const permissions = raviManagerPermissions(req.permissions);",
+    "        props.setProperty(\"RAVI_MANAGER_PERMISSIONS\", JSON.stringify(permissions));",
+    "        return raviReply({ ok: true, permissions });",
+    "      }",
     "      if (req.action === \"owner.check\") return raviReply({ ok: true, role, canBootstrap: !accountLogin });",
     "      if (req.action === \"exports.xlsx\") {",
     "        if (role !== \"primary\") return raviReply(bad);",
@@ -384,12 +452,15 @@ const RaviCloud = (() => {
     "        const revokedIds = ids.filter(id => props.getProperty(\"revoked:\" + id));",
     "        const pendingPins = role === \"primary\" ? ids.filter(id => {",
     "          const pin = JSON.parse(props.getProperty(\"staff-pin:\" + id) || \"null\");",
-    "          return roles[id] === \"staff\" && pin && !pin.approved;",
+    "          return [\"staff\", \"manager\"].includes(roles[id]) && pin && !pin.approved;",
     "        }) : [];",
-    "        return raviReply({ ok: true, ids, roles, canManageOwners: role === \"primary\", pendingPins, revokedIds, activeCount: raviActiveMemberCount(props), memberLimit: RAVI_MEMBER_LIMIT });",
+    "        return raviReply({ ok: true, ids, roles, canManageOwners: role === \"primary\", pendingPins, revokedIds, managerPermissions: raviManagerPermissions(JSON.parse(props.getProperty(\"RAVI_MANAGER_PERMISSIONS\") || \"{}\")), activeCount: raviActiveMemberCount(props), memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true });",
     "      }",
     "      if (req.action === \"backup.write\" && req.data && typeof req.data === \"object\" && !Array.isArray(req.data)) {",
     "        const data = req.data;",
+    "        if (accountLogin) {",
+    "          for (const row of data.bills || []) { if (row.actorName === req.id || row.billedBy === req.id) { row.actorName = req.id; row.billedBy = req.id; } }",
+    "        }",
     "        const clearedMessages = new Set(role === \"primary\" && Array.isArray(data.clearMessages) ? data.clearMessages.slice(0, 100) : []);",
     "        delete data.clearMessages;",
     "        delete data.authUsers;",
@@ -427,7 +498,7 @@ const RaviCloud = (() => {
     "            && (row.kind === \"stock\" ? raviValidStockDates(row) && Number.isSafeInteger(row.amount) && row.amount <= 1000000 && Boolean(row.note.trim())",
     "              : row.kind === \"cash\" ? Boolean(row.note.trim())",
     "              : [\"message\", \"advance\"].includes(row.kind) && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(row.recipient || \"\")",
-    "                && props.getProperty(\"staff:\" + row.recipient) && raviRole(props, row.recipient) === \"staff\" && !props.getProperty(\"revoked:\" + row.recipient)));",
+    "                && props.getProperty(\"staff:\" + row.recipient) && [\"staff\", \"manager\"].includes(raviRole(props, row.recipient)) && !props.getProperty(\"revoked:\" + row.recipient)));",
     "          data.shopEntries = data.shopEntries.map(row => {",
     "            const { seenAt, clearedAt, ...entry } = row;",
     "            return entry;",
@@ -436,7 +507,6 @@ const RaviCloud = (() => {
     "        const merged = raviMergeBackup(current, data);",
     "        const today = raviMessageDay();",
     "        if (merged.shopEntries) merged.shopEntries = merged.shopEntries",
-    "          .filter(row => row.kind !== \"message\" || row.date === today)",
     "          .map(row => raviMessageToday(row, today) && clearedMessages.has(row.uid) ? { ...row, clearedAt: Date.now() } : row);",
     "        const fields = new Set([...Object.keys(current), ...Object.keys(merged)]);",
     "        fields.delete(\"syncedAt\");",
@@ -450,7 +520,7 @@ const RaviCloud = (() => {
     "      const key = \"staff:\" + target;",
     "      const targetRole = raviRole(props, target);",
     "      const revokedKey = \"revoked:\" + target;",
-    "      if (req.action === \"staff.restore\" && targetRole === \"staff\" && props.getProperty(key)) {",
+    "      if (req.action === \"staff.restore\" && [\"staff\", \"manager\"].includes(targetRole) && props.getProperty(key)) {",
     "        if (props.getProperty(revokedKey) && raviActiveMemberCount(props) >= RAVI_MEMBER_LIMIT) {",
     "          return raviReply({ ok: false, reason: \"member-limit\" });",
     "        }",
@@ -459,7 +529,7 @@ const RaviCloud = (() => {
     "      }",
     "      if (props.getProperty(revokedKey)) return raviReply(bad);",
     "      if (req.action === \"staff.pin.set\") {",
-    "        if (role !== \"primary\" || targetRole !== \"staff\" || !/^\\d{4}$/.test(req.assignedPin || \"\")) return raviReply(bad);",
+    "        if (role !== \"primary\" || ![\"staff\", \"manager\"].includes(targetRole) || !/^\\d{4}$/.test(req.assignedPin || \"\")) return raviReply(bad);",
     "        const created = !props.getProperty(key);",
     "        if (created) {",
     "          if (raviActiveMemberCount(props) >= RAVI_MEMBER_LIMIT) return raviReply({ ok: false, reason: \"member-limit\" });",
@@ -476,14 +546,14 @@ const RaviCloud = (() => {
     "        return raviReply({ ok: true, installed: changed, created });",
     "      }",
     "      if (req.action === \"staff.pin.approve\") {",
-    "        if (role !== \"primary\" || targetRole !== \"staff\" || !props.getProperty(key)) return raviReply(bad);",
+    "        if (role !== \"primary\" || ![\"staff\", \"manager\"].includes(targetRole) || !props.getProperty(key)) return raviReply(bad);",
     "        const pinKey = \"staff-pin:\" + target;",
     "        const pin = JSON.parse(props.getProperty(pinKey) || \"null\");",
     "        if (!pin) return raviReply(bad);",
     "        props.setProperty(pinKey, JSON.stringify({ ...pin, approved: true }));",
     "        return raviReply({ ok: true });",
     "      }",
-    "      if (req.action === \"staff.revoke\" && targetRole === \"staff\" && props.getProperty(key)) {",
+    "      if (req.action === \"staff.revoke\" && [\"staff\", \"manager\"].includes(targetRole) && props.getProperty(key)) {",
     "        props.setProperty(revokedKey, \"1\");",
     "        raviResetDevices(props, target);",
     "        return raviReply({ ok: true });",
@@ -504,7 +574,16 @@ const RaviCloud = (() => {
     "        raviResetDevices(props, target);",
     "        return raviReply({ ok: true });",
     "      }",
+    "      if (req.action === \"manager.promote\" && targetRole === \"staff\") {",
+    "        props.setProperty(\"manager:\" + target, \"1\");",
+    "        return raviReply({ ok: true });",
+    "      }",
+    "      if (req.action === \"manager.demote\" && targetRole === \"manager\") {",
+    "        props.deleteProperty(\"manager:\" + target);",
+    "        return raviReply({ ok: true });",
+    "      }",
     "      if (req.action === \"owner.promote\") {",
+    "        props.deleteProperty(\"manager:\" + target);",
     "        props.setProperty(\"co-owner:\" + target, \"1\");",
     "        return raviReply({ ok: true });",
     "      }",
@@ -514,6 +593,8 @@ const RaviCloud = (() => {
     "      }",
     "      if (req.action === \"owner.transfer\") {",
     "        props.deleteProperty(\"co-owner:\" + target);",
+    "        if (primaryId && primaryId !== target) props.setProperty(\"co-owner:\" + primaryId, \"1\");",
+    "        props.deleteProperty(\"manager:\" + target);",
     "        props.setProperty(\"RAVI_PRIMARY_ID\", target);",
     "        return raviReply({ ok: true });",
     "      }",
@@ -524,7 +605,7 @@ const RaviCloud = (() => {
     "  } catch (_) {",
     "    return raviReply(bad);",
     "  }",
-    "}",
+    "}"
   ].join("\n");
 
   const validEndpoint = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
@@ -572,6 +653,7 @@ const RaviCloud = (() => {
     if ((action === "device.enroll" || fields.deviceToken) && info.devicePin !== true) {
       throw Error("The shop owner must deploy the PIN update before you can use a PIN.");
     }
+    if ((action.startsWith("manager.") || action === "owner.credential.change") && !info.teamAccess) throw Error("Deploy the updated Team Access Apps Script first.");
     const options = {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -586,7 +668,7 @@ const RaviCloud = (() => {
       if (result?.reason !== "busy") break;
     }
     if (!response.ok || result?.ok !== true) {
-      if (result?.reason === "exists") throw Error("That Staff ID already exists. Revoke it before replacing the password.");
+      if (result?.reason === "exists") throw Error("That Staff ID already exists. Deactivate it before replacing the password.");
       if (result?.reason === "revoked") {
         const error = Error("Online access changed. Sign in again.");
         error.revoked = true;
@@ -601,7 +683,8 @@ const RaviCloud = (() => {
         error.revoked = true;
         throw error;
       }
-      if (result?.reason === "member-limit") throw Error("This shop has reached its active member limit. Revoke a staff account to free a slot.");
+      if (result?.reason === "member-limit") throw Error("This shop has reached its active member limit. Deactivate a staff account to free a slot.");
+      if (result?.reason === "permission-denied") throw Error("Manager access is disabled.");
       if (result?.reason === "busy") throw Error("The shop server is busy. Please try again.");
       throw Error(action === "staff.login" ? "Invalid Staff ID or password." : "Owner access was rejected. Check your owner key.");
     }
@@ -768,8 +851,8 @@ const RaviCloud = (() => {
     }
   }
 
-  function startStaffSession(endpoint, id, credentials) {
-    staffConnection = { endpoint, id, credentials };
+  function startStaffSession(endpoint, id, credentials, role) {
+    staffConnection = { endpoint, id, credentials, role, permissions: {}, menuBaseline: new Map() };
     safeStorageSet("tc_login_role", "staff");
     localMenu = menu;
     clearCart();
@@ -779,6 +862,42 @@ const RaviCloud = (() => {
     syncStaff();
   }
 
+  function managerPermission(key) { return staffConnection?.role === "manager" && staffConnection.permissions?.[key] === true; }
+  async function managerAction(action, payload) {
+    const connection = staffConnection;
+    if (!connection || connection.role !== "manager") throw Error("Manager sign-in required.");
+    return request(connection.endpoint, action, { id: connection.id, ...connection.credentials, ...payload });
+  }
+  let menuWrite = Promise.resolve();
+  function saveManagerMenu() {
+    const connection = staffConnection;
+    if (!managerPermission("menuEdit")) return;
+    const delta = menu.filter(row => connection.menuBaseline.get(row.id) !== JSON.stringify(row)).map(row => ({...row}));
+    if (!delta.length) return;
+    menuWrite = menuWrite.catch(()=>{}).then(async () => {
+      if (staffConnection !== connection) return;
+      try { await managerAction("manager.menu.write", {menu:delta}); await syncStaff(); logMajorAction("Menu edited"); }
+      catch (error) { showToast(error.message); await syncStaff(); }
+    });
+  }
+  async function changeOwnerCredential(kind) {
+    if (!isOnlineOwner() || !isOwner()) return showToast("Connect your online Owner account first.");
+    const connection = ownerConnection;
+    const next = kind === "pin" ? prompt("New 4-digit Owner PIN") : createPassword();
+    if (!next || (kind === "pin" && !/^\d{4}$/.test(next))) return;
+    if (kind === "pin" && prompt("Confirm new PIN") !== next) return showToast("PINs do not match.");
+    if (kind === "password" && !confirm("Generate a new online password? Your old password and PIN will stop working.")) return;
+    try {
+      await request(connection.endpoint, "owner.credential.change", {id:connection.id,...connection.credentials,kind,...(kind === "pin" ? {newPin:next} : {newPassword:next})});
+      if (ownerConnection !== connection) return;
+      const credentials = kind === "pin" ? {deviceToken:deviceTokenFor(connection.endpoint,connection.id) || newPinToken(connection.endpoint,connection.id),pin:next} : {password:next};
+      connection.credentials = credentials;
+      if (staffConnection) staffConnection.credentials = credentials;
+      if (kind === "password") prompt("Save the new online password securely. It will not be displayed again.",next);
+      showToast("Owner credentials changed. Old credentials invalidated.");
+      logMajorAction("Owner credential changed");
+    } catch(error) { showToast(error.message); }
+  }
   function staffActive() {
     return Boolean(staffConnection) && !isOnlineOwner();
   }
@@ -800,7 +919,7 @@ const RaviCloud = (() => {
   }
 
   function updateMessageAlertButton() {
-    byId("enableMessageAlerts").hidden = !staffActive() || !phoneNotifications();
+    byId("enableMessageAlerts").hidden = true;
   }
 
   async function notifyStaffMessages(connection, entries) {
@@ -835,7 +954,7 @@ const RaviCloud = (() => {
       const attendanceBatch = batch(attendance);
       const expenseBatch = batch(expenses);
       const stockBatch = batch(shopEntries);
-      if (isOnlineOwner() && !billBatch.length && !attendanceBatch.length && !expenseBatch.length && !stockBatch.length) return;
+
       const snapshots = [...billBatch, ...attendanceBatch].map(row => [row, row.updatedAt || 0]);
       const outgoing = records => records.map(({ cloud, ...row }) => row);
       const messageSeen = pendingMessageActions("seen", connection.endpoint, connection.id);
@@ -844,7 +963,23 @@ const RaviCloud = (() => {
       });
       if (staffConnection !== connection) return;
       for (const [record, revision] of snapshots) record.cloud.uploadedAt = revision;
+      if (isOnlineOwner() && remote.role && !["primary","co-owner"].includes(remote.role)) { logoutApp(); return; }
       if (!isOnlineOwner()) {
+        if (remote.role) {
+          if (remote.role === "primary" || remote.role === "co-owner") { logoutApp(); showToast("Account role changed. Sign in again."); return; }
+          connection.role = remote.role;
+          sessionStorage.setItem("tc_logged_role", remote.role === "manager" ? "Manager" : "Staff");
+        }
+        connection.permissions = normalizedManagerPermissions(remote.managerPermissions);
+        connection.managerCash = remote.managerCash;
+        connection.managerAttendance = remote.managerAttendance || [];
+        connection.managerRecipients = remote.managerRecipients || [];
+        for (const select of document.querySelectorAll("[data-staff-recipient], #managerAttendanceId")) {
+          if (connection.role !== "manager") continue;
+          const value = select.value;
+          select.replaceChildren(new Option("Select staff", ""), ...connection.managerRecipients.map(id => new Option(id,id)));
+          select.value = value;
+        }
         connection.stockBalances = remote.stockBalances;
         connection.whatsAppPdf = remote.whatsAppPdf === true;
         connection.receiptShop = remote.receiptShop;
@@ -869,11 +1004,14 @@ const RaviCloud = (() => {
       if (!isOnlineOwner() && Array.isArray(remote.menu)) {
         const clean = value => String(value ?? "").replace(/[<>&"'`\\]/g, "");
         menu = remote.menu.filter(row => Number.isFinite(Number(row.id))).map(row => ({
-          id: Number(row.id), name: clean(row.name), cat: clean(row.cat), price: Number(row.price) || 0
+          id: Number(row.id), name: clean(row.name), cat: clean(row.cat), price: Number(row.price) || 0, updatedAt: row.updatedAt || 0
         }));
+        connection.menuBaseline = new Map(menu.map(row => [row.id,JSON.stringify(row)]));
         renderCategories();
         renderMenu();
+        if (activeTabName === "menu") renderMenuManager();
       }
+      if (!isOnlineOwner()) { applyRolePermissionsUI(); if (activeTabName === "staff") renderAttendance(); if (activeTabName === "shift-box") renderShiftBox(); }
       if (staffConnection !== connection) return;
       const pending = batch(bills).length || batch(attendance).length || batch(expenses).length || batch(shopEntries).length;
       badge.textContent = pending ? "☁️ Pending" : "☁️ Synced";
@@ -1013,20 +1151,26 @@ const RaviCloud = (() => {
     }
 
     async function refreshList(endpoint) {
-      const { ids, roles, canManageOwners, pendingPins, revokedIds, activeCount, memberLimit } = await owner(endpoint, "staff.list");
+      const { ids, roles, canManageOwners, pendingPins, revokedIds, activeCount, memberLimit, managerPermissions } = await owner(endpoint, "staff.list");
       if (!isOwner() || endpoint !== shopLink()) return;
+      if (managerPermissions) {
+        settings.managerPermissions = normalizedManagerPermissions(managerPermissions);
+        safeStorageSet("tc_settings",settings); renderManagerControls();
+      }
+      byId("teamOwners").replaceChildren(...ids.filter(id => ["primary","co-owner"].includes(roles?.[id])).map(id => {const tag=document.createElement("span");tag.className="team-owner-tag";tag.textContent=id+" • "+(roles[id]==="primary"?"Owner":"Co-Owner");return tag;}));
       const count = byId("shopMemberCount");
       count.hidden = !Number.isInteger(activeCount) || !Number.isInteger(memberLimit);
       count.textContent = count.hidden ? "" : activeCount + " of " + memberLimit + " active members, including the owner";
       const list = byId("cloudStaffList");
       const expanded = list.querySelector("details[open]")?.dataset.account || pendingPins?.find(id => !revokedIds?.includes(id));
       list.replaceChildren();
+      byId("deactivatedUsers").replaceChildren();
       if (ownerConnection) ownerConnection.role = canManageOwners ? "primary" : "co-owner";
       updateUserAccountForm();
       byId("cloudOwnershipNote").hidden = !canManageOwners || !ids.length;
       for (const id of ids.filter(id => staffId.test(id))) {
         const role = roles?.[id] || "staff";
-        const roleLabel = { primary: "Primary owner", "co-owner": "Manager / Co-owner", staff: "Staff" }[role];
+        const roleLabel = { primary: "Primary owner", "co-owner": "Co-owner", manager: "Manager", staff: "Staff" }[role];
         const blocked = revokedIds?.includes(id);
         const { row, details, actions } = createUserAccountRow(id, roleLabel, blocked ? "Sign-in blocked" : "Sign-in allowed", !blocked);
         row.classList.add("online-account-row");
@@ -1058,15 +1202,15 @@ const RaviCloud = (() => {
           button.textContent = label;
           run(button, async () => {
             if (shopLink() !== endpoint) throw Error("Refresh the staff list for this shop first.");
+            if (action === "staff.revoke" && !(await confirmDeactivation(id))) return;
             await owner(endpoint, action, { id });
+            logMajorAction(label + ": " + id);
             if (!isOwner()) return;
             passwordField.value = "";
             passwordField.hidden = true;
             if (pendingStaff?.id === id) pendingStaff = undefined;
             if (action === "owner.transfer") {
-              logoutApp();
               showToast(message);
-              return;
             }
             await refreshList(endpoint);
             result.textContent = message;
@@ -1075,10 +1219,10 @@ const RaviCloud = (() => {
         };
         if (blocked) {
           addAction("Online sign-in", "Restore access", "staff.restore", id + " can sign in again.");
-          list.append(row);
+          byId("deactivatedUsers").append(row);
           continue;
         }
-        if (canManageOwners && role === "staff") {
+        if (canManageOwners && ["staff","manager"].includes(role)) {
           const reset = document.createElement("button");
           reset.type = "button";
           reset.className = "mini-btn";
@@ -1110,11 +1254,12 @@ const RaviCloud = (() => {
           });
           group("Password and PIN").append(resetPassword);
         }
-        if (role === "staff") addAction("Online sign-in", "Revoke", "staff.revoke", id + " revoked. Their next sign-in will be denied.");
+        if (["staff","manager"].includes(role)) addAction("Online sign-in", "Deactivate", "staff.revoke", id + " deactivated. Past records are retained.");
         if (canManageOwners && role !== "primary") {
-          if (role === "staff") addAction("Account role", "Grant Manager / Co-owner access", "owner.promote", id + " is now a co-owner. Use their online password for Owner access, or reset it here.");
-          else addAction("Account role", "Remove Co-owner access", "owner.demote", id + " is now Staff.");
-          addAction("Account role", "Transfer ownership to " + id, "owner.transfer", "Ownership transferred to " + id + ". Your online owner session has ended.");
+          if (role === "staff") addAction("Account role", "Set Manager", "manager.promote", id + " is now Manager. Continue Staff Login with existing ID and PIN.");
+          if (role === "manager") addAction("Account role", "Set Staff", "manager.demote", id + " is now Staff.");
+          if (role === "staff" || role === "manager") addAction("Ownership", "Add as Co-Owner", "owner.promote", id + " is now Co-Owner. Existing Owners retain access.");
+          if (role === "co-owner") addAction("Ownership", "Make primary Owner", "owner.transfer", id + " is the primary Owner. Existing owners retain access.");
         }
         if (pendingPins?.includes(id)) {
           const approve = document.createElement("button");
@@ -1310,5 +1455,5 @@ const RaviCloud = (() => {
     refreshOwnerPanel();
   }
 
-  return { init, owner, staff, staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
+  return { init, owner, staff, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
 })();

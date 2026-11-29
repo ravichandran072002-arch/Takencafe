@@ -41,10 +41,10 @@ jobs:
         if: runner.os == 'macOS'
         working-directory: desktop
         run: |
-          app="$(find dist -maxdepth 2 -type d -name 'TakenCafe.app' -print -quit)"
+          app="$(find dist -maxdepth 2 -type d -name 'RAVI POS.app' -print -quit)"
           test -n "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
-          lipo "$app/Contents/MacOS/TakenCafe" -verify_arch x86_64 arm64
+          lipo "$app/Contents/MacOS/RAVI POS" -verify_arch x86_64 arm64
           for image in dist/*.dmg; do hdiutil verify "$image"; done
       - uses: actions/upload-artifact@v5
         with:
