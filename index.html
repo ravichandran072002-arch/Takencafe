@@ -733,7 +733,7 @@
       <button class="sync-badge" id="activityAlert" type="button" hidden aria-haspopup="dialog" onclick="viewStaffActivity()"></button>
       <button class="sync-badge" id="stockAlert" type="button" hidden onclick="switchTab('stock', document.getElementById('nav-stock'))"></button>
       <button class="install-btn" id="installAppBtn" onclick="triggerInstallApp()">⬇ App</button>
-      <button class="sync-badge" id="syncStatusBadge" onclick="syncNowBothWays(true)">☁️ Sync</button>
+      <button class="sync-badge" id="syncStatusBadge" data-tone="neutral" onclick="syncNowBothWays(true)">Sync</button>
     </div>
   </header>
 
@@ -1382,7 +1382,7 @@
 
   <div class="live-bill-bar" id="liveBillBar">
     <div class="live-chips" id="liveChipsRow">
-      <span style="font-size:11px;color:#e7d8ce;">Tap items above — live bill updates right here</span>
+      <span style="font-size:11px;color:#cbd5e1;">Tap items above — live bill updates right here</span>
     </div>
     <div class="quick-pay" aria-label="Payment method">
       <button type="button" onclick="selectBillPayment('Cash')">Cash</button>
@@ -1392,7 +1392,7 @@
     <label data-split-payment hidden>Cash in split<input id="splitCashMob" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="document.getElementById('splitCashDesk').value=this.value" /></label>
     <div class="live-bar-main">
       <div onclick="openBillDrawer()" style="cursor:pointer;min-width:0;">
-        <div style="font-size:11px;color:#fde68a;" id="barItemCount">0 Items ▲</div>
+        <div style="font-size:11px;color:#cbd5e1;" id="barItemCount">0 Items ▲</div>
         <div style="font-size:17px;font-weight:800;" id="barGrandTotal">₹0.00</div>
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0;">
@@ -1550,7 +1550,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script>
     const ADMIN_DELETE_PIN = null; // Legacy PIN fallback disabled; owner configures a secure PIN.
@@ -2189,9 +2189,33 @@
       }
     }
 
-    function showToast(msg) {
+    // One semantic palette for all post-login notices; keep login appearance untouched.
+    function noticeTone(message) {
+      const text = String(message || "").trim();
+      if (/^(?:❌|🔴)|\b(?:error|failed|invalid|incorrect|denied|revoked|blocked|unauthorized|thappana|could not|cannot|can't|unable)\b/i.test(text)) return "danger";
+      if (/^(?:⚠️?|🔒)|\b(?:pending|offline|queued|expired|expir(?:es|ing)|low stock|warning|not connected|unavailable|restricted|disabled|cancelled|confirm|required|no active|no attendance|no items|choose|enter|select|ask the owner|fill in|first|minimum|full)\b/i.test(text)) return "warning";
+      if (/^(?:✅|🟢|✓)|\b(?:saved|synced|success(?:ful|fully)?|connected|approved|updated|added|restored|created|copied|printed|enabled|deactivated|removed|deleted|punched in|punched out)\b/i.test(text)) return "success";
+      return "info";
+    }
+
+    function setSyncBadge(state) {
+      const badge = document.getElementById("syncStatusBadge");
+      const status = {
+        ready:["Sync","neutral"], syncing:["Syncing","info"], synced:["Synced","success"],
+        pending:["Pending","warning"], queued:["Queued","info"], offlineQueued:["Offline · Queued","warning"],
+        offline:["Offline","warning"], setup:["Not connected","neutral"]
+      }[state] || ["Sync","neutral"];
+      badge.textContent = status[0];
+      badge.dataset.tone = status[1];
+      badge.setAttribute("aria-label","Cloud sync: " + status[0]);
+    }
+
+    function showToast(msg, tone) {
       const t = document.getElementById("toast");
-      t.textContent = msg;
+      const message = String(msg ?? "");
+      const signedIn = document.documentElement.classList.contains("ravi-post-login");
+      t.dataset.tone = ["info","success","warning","danger","neutral"].includes(tone) ? tone : noticeTone(message);
+      t.textContent = signedIn ? message.replace(/^(?:✅|❌|⚠️?|🔒|🔴|🟢|🗑️?|✓|☁️?)\s*/u, "") : message;
       t.classList.add("show");
       clearTimeout(t._timer);
       t._timer = setTimeout(() => t.classList.remove("show"), 2300);
@@ -2483,13 +2507,17 @@
       const modalBox = document.getElementById("activeShiftModalBox");
       const modalText = document.getElementById("modalCurrentStaffText");
       if (shift) {
-        headerBtn.textContent = `👤 ${shift.name}`;
+        headerBtn.textContent = shift.name;
+        headerBtn.dataset.tone = "success";
+        headerBtn.setAttribute("aria-label", "Active shift: " + shift.name);
         headerBtn.classList.remove("logged-out");
         if (banner) banner.innerHTML = `Active Shift: <b>${shift.name}</b> • Logged IN at <b>${shift.inTime}</b> (${shift.date} • ${shift.device})`;
         if (outBtn) outBtn.style.display = "inline-block";
         if (modalBox) { modalBox.style.display = "block"; modalText.textContent = `Active: ${shift.name} (IN: ${shift.inTime})`; }
       } else {
-        headerBtn.textContent = "👤 Shift In";
+        headerBtn.textContent = "Shift In";
+        headerBtn.dataset.tone = "neutral";
+        headerBtn.setAttribute("aria-label", "Start shift");
         headerBtn.classList.add("logged-out");
         if (banner) banner.textContent = "No employee logged in currently on this device.";
         if (outBtn) outBtn.style.display = "none";
@@ -2662,8 +2690,11 @@
     }
 
     function fitBillingCounter() {
+      if (!document.documentElement.classList.contains("ravi-post-login")) return;
+      const header = document.querySelector("body > header");
+      document.documentElement.style.setProperty("--ravi-toast-top", Math.ceil(header.getBoundingClientRect().height) + "px");
       const grid = document.querySelector("#tab-pos.active .grid-pos");
-      if (!grid || !document.documentElement.classList.contains("ravi-post-login")) return;
+      if (!grid) return;
       const top = Math.ceil(grid.getBoundingClientRect().top + window.scrollY);
       document.documentElement.style.setProperty("--ravi-pos-top", top + "px");
     }
@@ -2845,7 +2876,7 @@
       document.getElementById("barGrandTotal").textContent = "₹" + grand.toFixed(2);
       const chipsRow = document.getElementById("liveChipsRow");
       chipsRow.innerHTML = !cart.length
-        ? `<span style="font-size:11px;color:#e7d8ce;">Tap items above — live bill updates right here</span>`
+        ? `<span style="font-size:11px;color:#cbd5e1;">Tap items above — live bill updates right here</span>`
         : cart.map(c => `<div class="live-chip"><button onclick="updateQty(${c.id}, -1)">-</button><span><b>${c.name}</b> x${c.qty} (₹${c.price * c.qty})</span><button onclick="updateQty(${c.id}, 1)">+</button></div>`).join("");
     }
 
@@ -2945,11 +2976,11 @@
       document.getElementById("splitCashMob").value = "";
       lastBill = next[0]; clearCart();
       closeBillDrawer();
-      document.getElementById("syncStatusBadge").textContent = navigator.onLine ? "☁️ Queued" : "☁️ Offline · Queued";
+      setSyncBadge(navigator.onLine ? "queued" : "offlineQueued");
       renderStaffActivity();
       for (const id of ["custNameDesk", "custNameMob", "customerPhoneDesk", "customerPhoneMob"]) document.getElementById(id).value = "";
       triggerBackgroundSync();
-      if (openPrintAfter && settings.printerEnabled === true) openReceipt(bill); else showToast(`✅ Bill ${bill.billNo} (₹${bill.total}) Saved!`);
+      if (openPrintAfter && settings.printerEnabled === true) openReceipt(bill); else showToast(`✅ Bill ${bill.billNo} (₹${bill.total}) Saved!`, "success");
     }
 
     let myBillLimit = 50;
@@ -3490,8 +3521,10 @@
       const rows = inboxRows().filter(row => !cleared.has(row.uid));
       const seen = new Set(state.read || []);
       const unread = rows.filter(row => !seen.has(row.uid));
-      alert.textContent = unread.length ? "🔔 " + inboxTitle(unread[0])
-        + (unread.length > 1 ? " +" + (unread.length - 1) : "") : "🔔 Notifications";
+      alert.dataset.tone = unread.length ? "info" : "neutral";
+      alert.textContent = unread.length ? inboxTitle(unread[0])
+        + (unread.length > 1 ? " +" + (unread.length - 1) : "") : "Notifications";
+      alert.title = alert.textContent;
       alert.setAttribute("aria-label", "Staff notifications" + (unread.length ? ", " + unread.length + " unread" : ""));
       if (!dialog.open) return;
       list.replaceChildren();
@@ -3500,7 +3533,10 @@
         const item = document.createElement("p");
         const time = new Date(row.at);
         item.className = "staff-activity-row";
-        if (!seen.has(row.uid)) item.classList.add("staff-activity-unread");
+        if (!seen.has(row.uid)) {
+          item.classList.add("staff-activity-unread");
+          item.dataset.tone = noticeTone(inboxTitle(row));
+        }
         const label = document.createElement("strong");
         label.textContent = inboxTitle(row);
         const stamp = document.createElement("time");
@@ -3674,6 +3710,8 @@
       const alert = document.getElementById("stockAlert");
       alert.hidden = !owner || !stockAlertPreferences().expiry || !expiring.length;
       alert.textContent = expiring.length + " expiring tomorrow";
+      alert.dataset.tone = "warning";
+      alert.title = alert.textContent;
       const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
       const balances = Object.values(currentStockBalances()).map(row => row.name + " · " + row.quantity + " remaining");
       render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · Batch qty ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
@@ -3978,6 +4016,7 @@
     function showOwnerSyncStatus(state, message) {
       const status = document.getElementById("gdriveSyncLog");
       status.dataset.state = state;
+      status.dataset.tone = ({synced:"success",pending:"warning",syncing:"info",setup:"neutral"})[state] || "info";
       status.textContent = message;
       document.getElementById("syncCloudNow").disabled = state === "syncing";
     }
@@ -4011,7 +4050,7 @@
       if (RaviCloud.staffActive()) return RaviCloud.syncStaff();
       if (getLoggedAccount().role !== "Owner" || sessionStorage.getItem("tc_session_logged") !== "1") return;
       if (!RaviCloud.ownerConnected()) {
-        document.getElementById("syncStatusBadge").textContent = "☁️ Not connected";
+        setSyncBadge("setup");
         showOwnerSyncStatus("setup", "Connect your online Owner account to start automatic sync.");
         if (notify) document.getElementById("connectOnlineOwner").open = true;
         return;
@@ -4020,7 +4059,7 @@
       const stillConnected = RaviCloud.ownerSyncSession();
       isSyncing = true;
       showOwnerSyncStatus("syncing", "Syncing with Google Drive and Sheets…");
-      document.getElementById("syncStatusBadge").textContent = "☁️ Syncing";
+      setSyncBadge("syncing");
       try {
         if (!ownerRecordBaselines.has(settings.gdriveUrl)) {
           const read = await RaviCloud.owner(settings.gdriveUrl, "backup.read");
@@ -4063,14 +4102,14 @@
         }
         if (saved.data) await mergeTwoWayData(saved.data);
         if (!stillConnected()) return;
-        document.getElementById("syncStatusBadge").textContent = "☁️ Synced";
+        setSyncBadge("synced");
         showOwnerSyncStatus("synced", saved.data?.exportSettings?.backgroundReports
           ? `Data synced at ${getNowTimeIST()}. Reports refresh in the background.`
           : `Synced at ${getNowTimeIST()}. Google Sheet updated.`);
         if (notify) showToast("Cloud backup synced ✓");
       } catch (err) {
         if (!stillConnected()) return;
-        document.getElementById("syncStatusBadge").textContent = "☁️ Pending";
+        setSyncBadge("pending");
         const message = err.revoked ? err.message : "Sync pending. Your changes are saved on this device.";
         showOwnerSyncStatus("pending", message);
         if (notify || err.revoked) showToast(message);

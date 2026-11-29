@@ -952,7 +952,7 @@ const RaviCloud = (() => {
     if (!connection || syncingStaff || !navigator.onLine) return;
     syncingStaff = true;
     if (staffActive()) void flushStaffActivity(connection);
-    const badge = byId("syncStatusBadge");
+    setSyncBadge("syncing");
     try {
       const batch = records => records.filter(record => record.cloud?.id === connection.id && record.cloud.endpoint === connection.endpoint
         && record.cloud.uploadedAt !== (record.updatedAt || 0)).slice(0, 25);
@@ -1020,12 +1020,12 @@ const RaviCloud = (() => {
       if (!isOnlineOwner()) { applyRolePermissionsUI(); if (activeTabName === "staff") renderAttendance(); if (activeTabName === "shift-box") renderShiftBox(); }
       if (staffConnection !== connection) return;
       const pending = batch(bills).length || batch(attendance).length || batch(expenses).length || batch(shopEntries).length;
-      badge.textContent = pending ? "☁️ Pending" : "☁️ Synced";
+      setSyncBadge(pending ? "pending" : "synced");
       if (pending && (remote.shopOperations || batch(bills).length || batch(attendance).length)) setTimeout(syncStaff, 300);
-      if (!remote.shopOperations && (expenseBatch.length || stockBatch.length)) badge.title = "The Owner must update the Apps Script to sync expenses and stock.";
+      if (!remote.shopOperations && (expenseBatch.length || stockBatch.length)) byId("syncStatusBadge").title = "The Owner must update the Apps Script to sync expenses and stock.";
     } catch (error) {
       if (staffConnection !== connection) return;
-      badge.textContent = "☁️ Pending";
+      setSyncBadge("pending");
       if (error.revoked) {
         logoutApp();
         showToast(error.message);
@@ -1476,7 +1476,7 @@ const RaviCloud = (() => {
     window.addEventListener("online", triggerBackgroundSync);
     window.addEventListener("offline", () => {
       if (!staffConnection && !ownerConnection) return;
-      byId("syncStatusBadge").textContent = "☁️ Offline";
+      setSyncBadge("offline");
     });
     refreshOwnerPanel();
   }

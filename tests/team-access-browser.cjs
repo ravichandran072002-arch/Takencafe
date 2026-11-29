@@ -106,6 +106,43 @@ const server=http.createServer((r,s)=>{
  assert.equal(req('staff.login',owner).role,'primary');
  assert.equal(req('backup.read',owner).ok,true);
  console.log('PASS dedicated Ownership Transfer control preserves original owner');
+ // Check the real computed notification palette in both themes and mobile/desktop.
+ fs.mkdirSync('prototype-ui-qa',{recursive:true});
+ const contrast=(fg,bg)=>{
+  const luminance=color=>{
+   const rgb=color.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);
+   return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+  };
+  const a=luminance(fg),b=luminance(bg);
+  return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+ };
+ for(const width of [360,800,1280]){
+  await p.setViewportSize({width,height:850});
+  await p.evaluate(()=>switchTab('home',document.getElementById('nav-home')));
+  for(const mode of ['day','dark']){
+   await p.evaluate(mode=>setAppTheme(mode),mode);
+   const logo=await p.locator('.r-logo-badge').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));
+   assert.equal(logo.color,'rgb(110, 231, 183)');
+   assert.ok(contrast(logo.color,logo.background)>=4.5);
+   for(const [message,tone] of [['Bill TC-QA (₹20) Saved!','success'],['Sync pending. Changes are saved on this device.','warning'],['Invalid PIN. Try again.','danger'],['Team update received.','info']]){
+    await p.evaluate(message=>showToast(message),message);
+    const v=await p.locator('#toast').evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {tone:e.dataset.tone,color:c.color,bg:c.backgroundColor,left:r.left,right:r.right,top:r.top,header:document.querySelector('body > header').getBoundingClientRect().bottom}});
+    assert.equal(v.tone,tone);
+    assert.ok(contrast(v.color,v.bg)>=4.5,'Toast contrast '+JSON.stringify(v));
+    assert.ok(v.left>=0&&v.right<=width&&v.top>=v.header,'Toast viewport '+JSON.stringify(v));
+    if(width===360||width===1280){await p.waitForTimeout(200);await p.screenshot({path:'prototype-ui-qa/notice-'+width+'-'+mode+'-'+tone+'.png'});}
+   }
+   for(const [state,tone] of [['synced','success'],['syncing','info'],['queued','info'],['offline','warning'],['pending','warning'],['setup','neutral']]){
+    const v=await p.evaluate(state=>{setSyncBadge(state);const e=document.getElementById('syncStatusBadge'),c=getComputedStyle(e);return {tone:e.dataset.tone,color:c.color,bg:c.backgroundColor}},state);
+    assert.equal(v.tone,tone);assert.ok(contrast(v.color,v.bg)>=4.5);
+   }
+   await p.evaluate(()=>{setSyncBadge('synced');renderStaffActivity();document.getElementById('toast').classList.remove('show')});
+   const all=await p.evaluate(()=>Array.from(document.querySelectorAll('#headerStaffBtn,#activityAlert,#syncStatusBadge')).filter(e=>!e.hidden).map(e=>({id:e.id,color:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor})));
+   assert.ok(all.every(v=>contrast(v.color,v.bg)>=4.5));
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+   console.log('PASS NOTIFICATION_PALETTE',width,mode,'all semantic states and header contrast');
+  }
+ }
  // Compare real rendered app geometry with the supplied prototype's layout requirements.
  fs.mkdirSync('prototype-ui-qa',{recursive:true});
  const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu']];
