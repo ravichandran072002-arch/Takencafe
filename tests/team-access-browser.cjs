@@ -1,10 +1,10 @@
 const fs=require('fs'),vm=require('vm'),crypto=require('crypto'),assert=require('node:assert/strict'),http=require('http'),path=require('path');
 const {chromium}=require('playwright');
 const m=new Map(),props={getProperty:k=>m.get(k),setProperty:(k,v)=>m.set(k,v),deleteProperty:k=>m.delete(k),getKeys:()=>[...m.keys()],getProperties:()=>Object.fromEntries(m),setProperties:o=>Object.entries(o).forEach(([k,v])=>m.set(k,v))};
-const ctx=vm.createContext({console,PropertiesService:{getScriptProperties:()=>props},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},ContentService:{MimeType:{JSON:'json'},createTextOutput:x=>({setMimeType:()=>JSON.parse(x)})},Utilities:{computeHmacSha256Signature:(x,k)=>crypto.createHmac('sha256',k).update(x).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),formatDate:()=> '29/11/2026',getUuid:()=>crypto.randomUUID()}});
+const ctx=vm.createContext({console,PropertiesService:{getScriptProperties:()=>props},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},ContentService:{MimeType:{JSON:'json'},createTextOutput:x=>({setMimeType:()=>JSON.parse(x)})},Utilities:{computeHmacSha256Signature:(x,k)=>crypto.createHmac('sha256',k).update(x).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),formatDate:d=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric'}).format(d),getUuid:()=>crypto.randomUUID()}});
 vm.runInContext(fs.readFileSync('google-apps-script/Code.gs','utf8'),ctx);
 const endpoint='https://script.google.com/macros/s/QA_TEST/exec';
-const bill={uid:'legacy',billNo:101,total:10,sub:10,packing:0,discount:0,gst:0,items:[{id:1,name:'Tea',cat:'Drinks',price:10,qty:1}],staff:'Alice',date:'29/11/2026',time:'12:00 PM',timestamp:1795933800000,mode:'Cash',customer:'Walk-in',type:'Dine In'};
+const bill={uid:'legacy',billNo:101,total:10,sub:10,packing:0,discount:0,gst:0,items:[{id:1,name:'Tea',cat:'Drinks',price:10,qty:1}],staff:'Alice',date:new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(Date.now()-86400000)),time:'12:00 PM',timestamp:1795933800000,mode:'Cash',customer:'Walk-in',type:'Dine In'};
 const seed={settings:{name:'QA shop',phone:'42',updatedAt:3,gdriveUrl:endpoint,paperSize:'80mm',theme:'day'},menu:[{id:1,name:'Tea',cat:'Drinks',price:10,updatedAt:1}],bills:[bill],attendance:[],expenses:[],shopEntries:[]};
 ctx.snapshot=structuredClone(seed);
 vm.runInContext('readBackup = () => snapshot; writeBackup = value => { snapshot = value; };',ctx);
@@ -53,6 +53,8 @@ const server=http.createServer((r,s)=>{
  };
  const p=await newPage({width:1280,height:850},true);
  const loginTheme=await p.evaluate(()=>document.documentElement.dataset.theme);
+ assert.equal(await p.locator('#shopAccountLoginHelp').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+ assert.match(await p.locator('#shopAccountLoginHelp').textContent(),/Full shop/);
  await login(p,'owner','owner','X'.repeat(24),'Owner');
  assert.match(await p.locator('#teamOwnerTag').textContent(),/Owner Name: owner/);
  assert.equal(await p.evaluate(()=>activeTabName),'home');
@@ -64,6 +66,15 @@ const server=http.createServer((r,s)=>{
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
  console.log('PASS owner login, legacy shop/menu/bill migration');
+ assert.equal(await p.evaluate(()=>attendance.length),0);
+ await p.locator('#headerStaffBtn').click();
+ await p.locator('#staffNameInput').fill('owner');
+ await p.locator('#shiftModalPunchIn').click();
+ assert.equal(await p.evaluate(()=>attendance.length),1);
+ await p.locator('#headerStaffBtn').click();
+ await p.locator('#activeShiftModalBox button').click();
+ assert.equal(await p.evaluate(()=>attendance.length===1&&attendance[0].outTimestamp>0),true);
+ console.log('PASS owner login no auto-punch; explicit punch in and out');
  await p.evaluate(()=>switchTab('pos',document.getElementById('nav-pos')));
  await p.locator('.menu-item[data-id="1"]').click();
  assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹10.00');
@@ -73,10 +84,36 @@ const server=http.createServer((r,s)=>{
  assert.ok((await p.locator('[data-primary-checkout]').allTextContents()).every(s=>s.trim()==='Print & Save'));
  await p.evaluate(()=>setReceiptPrinter(false));
  assert.ok((await p.locator('[data-primary-checkout]').allTextContents()).every(s=>s.trim()==='Save'));
+ await p.evaluate(()=>selectBillPayment('UPI'));
  await p.locator('[data-primary-checkout]:visible').first().click();
  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('tc_bills')));
  assert.equal(saved.find(b=>b.uid!=='legacy').total,20);assert.equal(saved.find(b=>b.uid!=='legacy').billedBy,'owner');assert.equal(saved.find(b=>b.uid==='legacy').total,10);
  console.log('PASS live cart, printer button, checkout attribution and old bill retained');
+ await p.evaluate(()=>switchTab('summary',document.getElementById('nav-summary')));
+ await p.locator('.report-kpi').filter({hasText:"Today's Total Sales"}).click();
+ assert.match(await p.locator('#reportDetailRows').textContent(),/Tea/);
+ await p.locator('#reportDrilldown button').filter({hasText:'Back'}).click();
+ await p.locator('.report-kpi').filter({hasText:'UPI / Online Sales'}).click();
+ assert.match(await p.locator('#reportDetailRows').textContent(),/Tea/);
+ await p.locator('#reportDrilldown button').filter({hasText:'Back'}).click();
+ await p.locator('.report-kpi').filter({hasText:"Today's Expenses"}).click();
+ await p.locator('#reportExpenseForm [name=amount]').fill('75');
+ await p.locator('#reportExpenseForm [name=note]').fill('QA expense');
+ await p.locator('#reportExpenseForm button').click();
+ assert.match(await p.locator('#reportDetailRows').textContent(),/QA expense/);
+ await p.locator('#reportDrilldown button').filter({hasText:'Back'}).click();
+ assert.match(await p.locator('#kpiCashDrawer').textContent(),/^₹0(?:[.]00)?$/);
+ assert.match(await p.locator('#kpiCashShortfall').textContent(),/75/);
+ await p.locator('#cashEntryCard [name=amount]').fill('100');
+ await p.locator('#cashEntryCard [name=note]').fill('QA opening float');
+ await p.locator('#cashEntryCard button').click();
+ assert.match(await p.locator('#cashEntryList').textContent(),/QA opening float/);
+ assert.match(await p.locator('#kpiCashDrawer').textContent(),/^₹25(?:[.]00)?$/);
+ assert.match(await p.locator('#kpiCashSub').textContent(),/Added ₹100/);
+ assert.equal(await p.locator('#kpiCashShortfall').isVisible(),false);
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('tc_shop_entries')).some(e=>e.note==='QA opening float')),true);
+ assert.equal(await p.locator('#paletteSelect,#btnThemeAuto').count(),0);
+ console.log('PASS clickable reports, quick expense, shortfall, persistent cash float, no palette controls');
  await p.evaluate(()=>setAppTheme('dark'));
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'dark');
  await p.evaluate(()=>setAppTheme('day'));
@@ -88,6 +125,14 @@ const server=http.createServer((r,s)=>{
  const mobile=await newPage({width:400,height:850},false);
  await login(mobile,'staff','worker','1234','Manager');
  await mobile.waitForFunction(()=>!document.getElementById('nav-menu').hidden);
+ assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).length),0);
+ await mobile.locator('#headerStaffBtn').click();
+ await mobile.locator('#shiftModalPunchIn').click();
+ assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).length),1);
+ await mobile.locator('#headerStaffBtn').click();
+ await mobile.locator('#activeShiftModalBox button').click();
+ assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).every(a=>a.outTimestamp>0)),true);
+ console.log('PASS Manager Staff PIN login does not punch in; explicit manual punch in/out');
  assert.equal(await mobile.locator('#nav-shift-box').getAttribute('hidden'),null);
  await p.evaluate(()=>updateManagerPermissions('all',false));
  await mobile.evaluate(()=>RaviCloud.syncStaff());
@@ -160,6 +205,21 @@ const server=http.createServer((r,s)=>{
    console.log('PASS NOTIFICATION_PALETTE',width,mode,'all semantic states and header contrast');
   }
  }
+ for(const [width,height] of [[800,600],[1024,600],[1200,800]]){
+  await p.setViewportSize({width,height});
+  const layout=await p.evaluate(()=>{
+   const brand=document.querySelector('header .brand-box'),actions=document.querySelector('header .header-actions');
+   const alerts=['stockAlert','activityAlert'].map(id=>document.getElementById(id));
+   const previous=alerts.map(e=>({hidden:e.hidden,text:e.textContent}));
+   alerts.forEach((e,i)=>{e.hidden=false;e.textContent=i?'Staff punched in +2':'2 expiry alerts';});
+   const a=actions.getBoundingClientRect(),b=brand.getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect();
+   const ok=a.left>=b.right-1&&[...actions.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width).every(e=>{const r=e.getBoundingClientRect();return r.left>=a.left-1&&r.right<=innerWidth&&r.top>=h.top&&r.bottom<=h.bottom+1});
+   alerts.forEach((e,i)=>{e.hidden=previous[i].hidden;e.textContent=previous[i].text;});
+   return ok;
+  });
+  assert.equal(layout,true,'tablet header overflow at '+width);
+ }
+ console.log('PASS crowded tablet header fits all pills');
  // Compare real rendered app geometry with the supplied prototype's layout requirements.
  fs.mkdirSync('prototype-ui-qa',{recursive:true});
  const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu']];
@@ -245,7 +305,7 @@ const server=http.createServer((r,s)=>{
  await p.locator('#deactivateTeamDialog button[value="cancel"]').click();
  console.log('UI_AUDIT PASS deactivate confirmation cancellation');
  await p.evaluate(()=>logoutApp());
- assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'dark');
+ assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
  assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 177, 92)');
  assert.ok(calls>4);
  console.log('PASS mobile Staff PIN -> Manager, permission change sync, direct navigation guard, original login theme');

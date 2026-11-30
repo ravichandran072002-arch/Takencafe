@@ -25,3 +25,11 @@ Tested 80 rendered combinations (5 viewport sizes, 2 themes, 8 screen paths) wit
 
 ## 1.1.3
 Unified navy/orange login, app UI and all launcher icons. Deactivate then Delete ID removes online account credentials only, keeps a reserved ID to prevent historical attribution collisions, and preserves all shop records. Update the existing Apps Script deployment using Code.gs (do not reset properties or create a replacement spreadsheet). Android applicationId and signing workflow unchanged; versionCode 5.
+
+## 1.1.5 — manual shifts, drawer and reports
+- Sign-in help is borderless; login presentation is independent of the post-login Light/Dark setting. No demo quick-fill controls.
+- Login never creates attendance. Explicit Punch In / Punch Out only; existing attendance remains untouched.
+- Drawer balance is clamped to zero, with a separate positive shortfall badge. Cash deposits use the existing shop-entry array and sync, not an extra database.
+- Today's total sales, digital sales, and expenses open drill-down cards; expenses can be added directly.
+- Only Light/Dark remains in Appearance; legacy palette metadata is discarded without changing shop records. Tablet header status badges wrap.
+- Android versionCode 7, desktop 1.1.5; unchanged application ID and signing configuration. Use the updated Code.gs in the existing Apps Script project, deploy a new version of the existing web app, and keep the existing endpoint and data. Install over the existing app; never uninstall or clear storage.

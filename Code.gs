@@ -46,7 +46,7 @@ function updateLiveSheetFromBody(folder, body, changes, targetSheet) {
     dayMap[k].count += 1; dayMap[k].sales += amt;
     const cash = b.mode === "Cash" ? amt : b.mode === "Split" ? Math.max(0, Math.min(amt, Number(b.cashPaid) || 0)) : 0;
     dayMap[k].cash += cash;
-    dayMap[k].digital += amt - cash;
+    dayMap[k].digital += ["upi","card","online","split"].includes(String(b.mode||"").toLowerCase()) ? Math.max(0,amt-cash) : 0;
   });
   expenses.forEach(e => {
     const k = e.date || "Unknown";
@@ -59,10 +59,10 @@ function updateLiveSheetFromBody(folder, body, changes, targetSheet) {
       dayMap[entry.date] = { date: entry.date, count: 0, cash: 0, digital: 0, sales: 0, exp: 0 };
     }
     const day = dayMap[entry.date];
-    day.drawerAdded = (day.drawerAdded || 0) + entry.amount;
+    day.drawerAdded = (day.drawerAdded || 0) + Number(entry.amount || 0);
   }
-  const dayRows = [["Date", "Total Bills", "Cash Sales", "UPI/Card Sales", "Total Sales", "Expenses", "Cash in Drawer", "Net Profit"]];
-  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, d.cash + (d.drawerAdded || 0) - d.exp, d.sales - d.exp]));
+  const dayRows = [["Date", "Total Bills", "Cash Sales", "UPI/Card Sales", "Total Sales", "Expenses", "Cash in Drawer", "Drawer Shortfall", "Net Profit"]];
+  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, Math.max(0,d.cash + (d.drawerAdded || 0) - d.exp), Math.max(0,d.exp-d.cash-(d.drawerAdded||0)), d.sales - d.exp]));
   const billRows = [["Bill No", "Date", "Time", "Staff", "Type", "Customer", "Mode", "Items", "Subtotal", "Packing", "Discount", "GST", "Grand Total"]];
   bills.forEach(b => billRows.push([b.billNo, b.date, b.time || (b.timestamp > 0 ? Utilities.formatDate(new Date(b.timestamp), "Asia/Kolkata", "hh:mm a") : ""), b.staff || "", b.type || "", b.customer || "", b.mode || "", (b.items || []).map(i => i.name + " x" + i.qty).join("; "), Number(b.sub || 0), Number(b.packing || 0), Number(b.discount || 0), Number(b.gst || 0), Number(b.total || 0)]));
   const expRows = [["Date", "Category", "Note", "Amount"]];
@@ -203,6 +203,10 @@ function raviStaffDigest(secret, id, password) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id + ":" + password, secret));
 }
 
+function raviAppearancePreset(preset) {
+  if (!["day","dark","auto"].includes(preset?.mode) || !Number.isSafeInteger(preset.updatedAt) || preset.updatedAt <= 0) return undefined;
+  return { mode:preset.mode === "auto" ? (preset.manual === "dark" ? "dark" : "day") : preset.mode, updatedAt:preset.updatedAt };
+}
 function raviMergeBackup(saved, incoming) {
   const merged = { ...saved, ...incoming };
   for (const field of ["billingPreferences", "shopAppearance", "stockAlerts"]) {
@@ -210,6 +214,7 @@ function raviMergeBackup(saved, incoming) {
       merged[field] = saved[field];
     }
   }
+  if (merged.shopAppearance) merged.shopAppearance = raviAppearancePreset(merged.shopAppearance);
   delete merged.authUsers;
   delete merged.deletedUserIds;
   delete merged.empty;
@@ -239,6 +244,7 @@ function raviMergeBackup(saved, incoming) {
   }
   if (saved.settings || incoming.settings) merged.settings = (saved.settings?.updatedAt || 0) > (incoming.settings?.updatedAt || 0)
     ? {...incoming.settings, ...saved.settings} : {...saved.settings, ...incoming.settings};
+  if (merged.settings) delete merged.settings.palette;
   return merged;
 }
 
@@ -325,8 +331,11 @@ function stockBalances(entries, bills) {
 }
 
 function raviOwnerData(data, role) {
-  if (role === "primary" || !data.shopEntries) return data;
-  return { ...data, shopEntries: data.shopEntries.filter(row => row.kind !== "advance") };
+  const output = {...data};
+  if (output.shopAppearance) output.shopAppearance = raviAppearancePreset(output.shopAppearance);
+  if (output.settings) { output.settings={...output.settings}; delete output.settings.palette; }
+  if (role !== "primary" && output.shopEntries) output.shopEntries = output.shopEntries.filter(row => row.kind !== "advance");
+  return output;
 }
 
 function raviMessageToday(row, today) {
@@ -371,20 +380,28 @@ function raviStaffSync(req) {
     || (canMessages && raviMessageToday(row, today) && row.recipient === req.id));
   return raviReply({ ok: true, role, managerPermissions: permissions,
     ...(permissions.staffAttendance ? { managerAttendance: current.attendance || [] } : {}),
-    ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current) } : {}),
+    ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current), managerDrawer: raviDrawerSummary(current) } : {}),
     ...((permissions.shiftMessages || permissions.staffAttendance) ? { managerRecipients: props.getKeys().filter(k => k.startsWith("staff:")).map(k => k.slice(6)).filter(id => ["staff","manager"].includes(raviRole(props,id)) && !props.getProperty("revoked:"+id)) } : {}),
-    menu: current.menu, whatsAppPdf, receiptShop, shopAppearance: current.shopAppearance, stockAlerts: current.stockAlerts, shopEntries, stockBalances: stockBalances(current.shopEntries || [], current.bills || []), messageLifecycle: true, shopOperations: true });
+    menu: current.menu, whatsAppPdf, receiptShop, shopAppearance: raviAppearancePreset(current.shopAppearance), stockAlerts: current.stockAlerts, shopEntries, stockBalances: stockBalances(current.shopEntries || [], current.bills || []), messageLifecycle: true, shopOperations: true });
 }
 
 function raviManagerPermissions(value) {
   return Object.fromEntries(["menuEdit", "shiftBox", "staffAttendance", "shiftMessages"].map(key => [key, value?.[key] === true]));
 }
-function raviDrawerCash(current) {
+function raviDrawerSummary(current) {
   const today = raviMessageDay();
-  return (current.bills || []).filter(b => b.date === today).reduce((sum,b) => sum + (b.mode === "Cash" ? Number(b.total) : b.mode === "Split" ? Number(b.cashPaid || 0) : 0), 0)
-    + (current.shopEntries || []).filter(e => e.kind === "cash" && e.date === today).reduce((sum,e) => sum + Number(e.amount), 0)
-    - (current.expenses || []).filter(e => e.date === today).reduce((sum,e) => sum + Number(e.amount), 0);
+  const sameDay = date => String(date||"") === today || String(date||"") === today.split("/").reverse().join("-");
+  const cashSales = (current.bills||[]).filter(b=>sameDay(b.date)).reduce((sum,b)=>{
+    const total=Number(b.total||0);
+    return sum+(b.mode==="Cash"?total:b.mode==="Split"?Math.max(0,Math.min(total,Number(b.cashPaid)||0)):0);
+  },0);
+  const entries = (current.shopEntries||[]).filter(e=>e.kind==="cash" && sameDay(e.date));
+  const addedCash=entries.reduce((sum,e)=>sum+Number(e.amount||0),0);
+  const expenseTotal=(current.expenses||[]).filter(e=>sameDay(e.date)).reduce((sum,e)=>sum+Number(e.amount||0),0);
+  const net=cashSales+addedCash-expenseTotal;
+  return {cashSales,addedCash,expenseTotal,available:Math.max(0,net),shortfall:Math.max(0,-net),entries:entries.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100)};
 }
+function raviDrawerCash(current) {return raviDrawerSummary(current).available;}
 function raviManagerAction(req, props) {
   const permissions = raviManagerPermissions(JSON.parse(props.getProperty("RAVI_MANAGER_PERMISSIONS") || "{}"));
   const current = readBackup();
@@ -401,7 +418,7 @@ function raviManagerAction(req, props) {
     if (kind === "cash" && (!Number.isFinite(row.amount) || row.amount <= 0 || row.amount > 100000000)) return raviReply({ok:false});
     if (kind === "message" && (!props.getProperty("staff:"+row.recipient) || props.getProperty("revoked:"+row.recipient))) return raviReply({ok:false});
     incoming = {shopEntries: [{uid: row.uid, kind, note: row.note, amount: kind === "cash" ? row.amount : 0, recipient: kind === "message" ? row.recipient : "", date: raviMessageDay(), updatedAt: now, by: req.id, actorName: req.id}]};
-    if ((current.shopEntries || []).some(e => e.uid === row.uid)) return raviReply({ok:true});
+    if ((current.shopEntries || []).some(e => e.uid === row.uid)) return raviReply({ok:true,...(kind==="cash"?{managerDrawer:raviDrawerSummary(current)}:{})});
   } else if (req.action === "manager.attendance" && permissions.staffAttendance) {
     const id = req.target;
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(id || "") || !props.getProperty("staff:"+id) || props.getProperty("revoked:"+id) || !["staff","manager"].includes(raviRole(props,id))) return raviReply({ok:false});
@@ -409,8 +426,9 @@ function raviManagerAction(req, props) {
     if ((current.attendance || []).some(row => row.date === today && (row.userId === id || row.name === id))) return raviReply({ok:true});
     incoming = {attendance:[{uid:Utilities.getUuid(),name:id,userId:id,role:raviRole(props,id)==="manager"?"Manager":"Staff",date:today,inTimestamp:now,outTimestamp:0,inTime:Utilities.formatDate(new Date(now),"Asia/Kolkata","hh:mm a"),outTime:"",duration:"",updatedAt:now,device:"Manager",actorName:req.id}]};
   } else return raviReply({ok:false,reason:"permission-denied"});
-  writeBackup(raviMergeBackup(current, incoming), true);
-  return raviReply({ok:true});
+  const merged = raviMergeBackup(current, incoming);
+  writeBackup(merged, true);
+  return raviReply({ok:true,...(req.action==="manager.cash"?{managerDrawer:raviDrawerSummary(merged)}:{})});
 }
 
 function raviActiveMemberCount(props) {
@@ -647,14 +665,8 @@ function doPost(e) {
         } else {
           data.billingPreferences = { whatsAppPdf: preferences.whatsAppPdf, updatedAt: preferences.updatedAt };
         }
-        const preset = data.shopAppearance;
-        if (!["day", "dark", "auto"].includes(preset?.mode)
-          || typeof preset.palette !== "string" || !/^[a-z-]{1,32}$/.test(preset.palette)
-          || !Number.isSafeInteger(preset.updatedAt) || preset.updatedAt <= 0) {
-          delete data.shopAppearance;
-        } else {
-          data.shopAppearance = { mode: preset.mode, palette: preset.palette, updatedAt: preset.updatedAt };
-        }
+        const preset = raviAppearancePreset(data.shopAppearance);
+        if (preset) data.shopAppearance=preset; else delete data.shopAppearance;
         if (!/^TakenCafe_AutoBackup_\d{4}-\d{2}-\d{2}\.json$/.test(data.backupFileName || "")) delete data.backupFileName;
         const current = readBackup();
         if (Array.isArray(data.shopEntries)) {

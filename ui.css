@@ -147,15 +147,7 @@ tbody tr:hover { background: var(--amber-soft); }
   .settings-nav { flex-direction: column; }
 }
 
-[data-palette="premium-black"] .btn-primary {
-  background: #ff890b;
-  color: #111214;
-}
 
-[data-theme="dark"][data-palette="premium-black"] {
-  --green: #22a06b;
-  --red: #ef4444;
-}
 
 #mainNavToggle { display: none; }
 body:not(:has(#tab-pos.active)) .live-bill-bar { display: none; }
@@ -804,3 +796,28 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .bill-drawer #grandTotalMob{color:var(--brand-accent,var(--amber));font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .bill-drawer .mobile-checkout-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px;}
 @media(max-height:470px){.ravi-post-login .bill-drawer{overflow-y:auto;} .bill-drawer #cartListMob{flex:1 0 80px;}}
+
+/* Login is deliberately isolated from the signed-in theme. */
+#appLoginScreen #shopAccountLoginHelp:not(:empty){background:none;border:0;border-radius:0;padding:0;margin:-3px 0 12px;font-size:12px;line-height:1.35;color:var(--muted);}
+.ravi-post-login .report-kpi{text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:flex-start;}
+.ravi-post-login .report-kpi:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px;}
+.ravi-post-login .kpi-link{color:var(--brand-accent);font-weight:700;margin-top:8px;}
+.ravi-post-login .cash-shortfall{display:inline-block;background:var(--notice-warning-bg);color:var(--notice-warning-fg);border:1px solid var(--notice-warning-border);border-radius:7px;padding:4px 7px;margin-top:5px;font-weight:700;}
+.ravi-post-login .cash-shortfall[hidden],.ravi-post-login #reportOverview[hidden],.ravi-post-login #reportDrilldown[hidden],.ravi-post-login #reportExpenseForm[hidden],.ravi-post-login #reportDetailMore[hidden]{display:none!important;}
+.report-detail-heading{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.report-detail-heading h2{font-size:17px;margin:0;}
+.report-detail-total{font-size:20px;font-weight:800;color:var(--brand-accent);margin:8px 0;}
+.report-detail-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:12px 8px;border-bottom:1px solid var(--border);}
+.report-detail-row>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;}
+.report-detail-row small{font-size:11px;color:var(--muted);}
+.report-detail-row>strong{white-space:nowrap;}
+@media(min-width:700px){
+ .ravi-post-login body>header{display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,3fr);column-gap:18px;align-items:center;padding-inline:16px;}
+ .ravi-post-login body>header .brand-box{min-width:0;}
+ .ravi-post-login .header-actions{max-width:none;min-width:0;display:flex;flex-wrap:wrap;gap:7px 8px;justify-content:flex-end;align-items:center;}
+ .ravi-post-login .header-actions>button{flex:0 1 auto;max-width:100%;min-height:32px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;}
+}
+@media(min-width:700px) and (max-width:980px){
+ .ravi-post-login body>header{grid-template-columns:minmax(135px,1fr) minmax(0,2.7fr);gap:12px;}
+ .ravi-post-login .header-actions{gap:5px 6px;}
+}

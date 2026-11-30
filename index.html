@@ -12,29 +12,26 @@
   <link rel="manifest" href="./manifest.json" />
   <title>RAVI POS</title>
   <script>
-    const appearancePalettes = new Set(['classic', 'forest', 'ocean', 'plum', 'premium-black', 'midnight-royal', 'emerald-luxe', 'midnight-blue', 'royal-purple', 'coffee-brown', 'carbon-black', 'ocean-teal', 'rose-gold']);
-    const appearanceMedia = matchMedia("(prefers-color-scheme: dark)");
-    const appearance = (() => {
-      let saved;
-      try {
-        saved = JSON.parse(localStorage.getItem("tc_appearance")) || JSON.parse(localStorage.getItem("tc_settings"));
-      } catch (_) {}
-      const manual = saved?.manual === "dark" || saved?.theme === "dark" ? "dark" : "day";
-      const mode = ["day", "dark", "auto"].includes(saved?.mode) ? saved.mode : saved ? manual : "dark";
-      const palette = appearancePalettes.has(saved?.palette) ? saved.palette : saved ? "classic" : "premium-black";
-      return { mode, manual, palette };
-    })();
-
+    function normalizeThemeMode(value, fallback = "dark") {
+      if (value?.mode === "day" || value?.mode === "dark") return value.mode;
+      if (value?.mode === "auto") return value.manual === "dark" || value.manual === "day" ? value.manual : fallback;
+      return value?.themeMode === "day" || value?.themeMode === "dark" ? value.themeMode
+        : value?.theme === "day" || value?.theme === "dark" ? value.theme : fallback;
+    }
+    function readAppearance(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
+    }
+    const appearance = { mode: normalizeThemeMode(readAppearance("tc_appearance") || readAppearance("tc_settings")) };
+    const loginAppearance = { mode: normalizeThemeMode(readAppearance("tc_login_appearance"), appearance.mode) };
+    try {
+      localStorage.setItem("tc_appearance", JSON.stringify(appearance));
+      localStorage.setItem("tc_login_appearance", JSON.stringify(loginAppearance));
+    } catch (_) {}
     function applyAppearance(selected = appearance) {
-      const dark = selected.mode === "auto" ? appearanceMedia.matches : selected.mode === "dark";
+      const dark = selected.mode === "dark";
       document.documentElement.dataset.theme = dark ? "dark" : "day";
-      document.documentElement.dataset.palette = selected.palette;
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
     }
-    const loginAppearance = (() => {
-      try { const saved = JSON.parse(localStorage.getItem("tc_login_appearance")); if (saved) return saved; localStorage.setItem("tc_login_appearance", JSON.stringify(appearance)); } catch (_) {}
-      return {...appearance};
-    })();
     applyAppearance(loginAppearance);
   </script>
   <style>
@@ -80,255 +77,9 @@
       --shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
     }
 
-    [data-palette="forest"] {
-      --espresso: #153b2a;
-      --roast: #24543e;
-      --accent-fill: #166447;
-    }
-    [data-theme="day"][data-palette="forest"] {
-      --bg: #f1f7f2;
-      --th-bg: #dcf3e5;
-      --card: #f8fcf9;
-      --amber: #166447;
-      --amber-soft: #dcf3e5;
-    }
-    [data-theme="dark"][data-palette="forest"] {
-      --amber: #85d9b2;
-      --amber-soft: #173b2c;
-    }
 
-    [data-palette="ocean"] {
-      --espresso: #132e4a;
-      --roast: #244966;
-      --accent-fill: #215d91;
-    }
-    [data-theme="day"][data-palette="ocean"] {
-      --bg: #edf6fb;
-      --th-bg: #deedfc;
-      --card: #f7fbfe;
-      --amber: #215d91;
-      --amber-soft: #deedfc;
-    }
-    [data-theme="dark"][data-palette="ocean"] {
-      --amber: #9bcfff;
-      --amber-soft: #1b3651;
-    }
 
-    [data-palette="plum"] {
-      --espresso: #3d224d;
-      --roast: #583469;
-      --accent-fill: #783e89;
-    }
-    [data-theme="day"][data-palette="plum"] {
-      --bg: #f8f1fa;
-      --th-bg: #f3e3f8;
-      --card: #fdf9fe;
-      --amber: #783e89;
-      --amber-soft: #f3e3f8;
-    }
-    [data-theme="dark"][data-palette="plum"] {
-      --amber: #e5a9f0;
-      --amber-soft: #43274c;
-    }
 
-    [data-palette="premium-black"] {
-      --espresso: #111214;
-      --roast: #202124;
-      --accent-fill: #a74b00;
-    }
-    [data-theme="day"][data-palette="premium-black"] {
-      --bg: #fff0de;
-      --th-bg: #fff0de;
-      --amber: #a74b00;
-      --amber-soft: #fff0de;
-    }
-    [data-theme="dark"][data-palette="premium-black"] {
-      --bg: #111214;
-      --card: #202124;
-      --input-bg: #202124;
-      --th-bg: #202124;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #FF890B;
-      --amber-soft: #202124;
-    }
-    [data-palette="midnight-royal"] {
-      --espresso: #101725;
-      --roast: #1E293C;
-      --accent-fill: #2357a7;
-    }
-    [data-theme="day"][data-palette="midnight-royal"] {
-      --bg: #e6efff;
-      --th-bg: #e6efff;
-      --amber: #2357a7;
-      --amber-soft: #e6efff;
-    }
-    [data-theme="dark"][data-palette="midnight-royal"] {
-      --bg: #101725;
-      --card: #1E293C;
-      --input-bg: #1E293C;
-      --th-bg: #1E293C;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #5789EF;
-      --amber-soft: #1E293C;
-    }
-    [data-palette="emerald-luxe"] {
-      --espresso: #101B17;
-      --roast: #1D3028;
-      --accent-fill: #126b4b;
-    }
-    [data-theme="day"][data-palette="emerald-luxe"] {
-      --bg: #e3f5ec;
-      --th-bg: #e3f5ec;
-      --amber: #126b4b;
-      --amber-soft: #e3f5ec;
-    }
-    [data-theme="dark"][data-palette="emerald-luxe"] {
-      --bg: #101B17;
-      --card: #1D3028;
-      --input-bg: #1D3028;
-      --th-bg: #1D3028;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #27A878;
-      --amber-soft: #1D3028;
-    }
-    [data-palette="midnight-blue"] {
-      --espresso: #111c29;
-      --roast: #202e43;
-      --accent-fill: #225b9a;
-    }
-    [data-theme="day"][data-palette="midnight-blue"] {
-      --bg: #e5f2ff;
-      --th-bg: #e5f2ff;
-      --amber: #225b9a;
-      --amber-soft: #e5f2ff;
-    }
-    [data-theme="dark"][data-palette="midnight-blue"] {
-      --bg: #111c29;
-      --card: #202e43;
-      --input-bg: #202e43;
-      --th-bg: #202e43;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #79afff;
-      --amber-soft: #202e43;
-    }
-    [data-palette="royal-purple"] {
-      --espresso: #1d1626;
-      --roast: #322440;
-      --accent-fill: #6841a2;
-    }
-    [data-theme="day"][data-palette="royal-purple"] {
-      --bg: #f2eafc;
-      --th-bg: #f2eafc;
-      --amber: #6841a2;
-      --amber-soft: #f2eafc;
-    }
-    [data-theme="dark"][data-palette="royal-purple"] {
-      --bg: #1d1626;
-      --card: #322440;
-      --input-bg: #322440;
-      --th-bg: #322440;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #c6a3ff;
-      --amber-soft: #322440;
-    }
-    [data-palette="coffee-brown"] {
-      --espresso: #201710;
-      --roast: #34271e;
-      --accent-fill: #875328;
-    }
-    [data-theme="day"][data-palette="coffee-brown"] {
-      --bg: #fff0e4;
-      --th-bg: #fff0e4;
-      --amber: #875328;
-      --amber-soft: #fff0e4;
-    }
-    [data-theme="dark"][data-palette="coffee-brown"] {
-      --bg: #201710;
-      --card: #34271e;
-      --input-bg: #34271e;
-      --th-bg: #34271e;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #eeb984;
-      --amber-soft: #34271e;
-    }
-    [data-palette="carbon-black"] {
-      --espresso: #111315;
-      --roast: #24282c;
-      --accent-fill: #475666;
-    }
-    [data-theme="day"][data-palette="carbon-black"] {
-      --bg: #eef3f8;
-      --th-bg: #eef3f8;
-      --amber: #475666;
-      --amber-soft: #eef3f8;
-    }
-    [data-theme="dark"][data-palette="carbon-black"] {
-      --bg: #111315;
-      --card: #24282c;
-      --input-bg: #24282c;
-      --th-bg: #24282c;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #bdcad6;
-      --amber-soft: #24282c;
-    }
-    [data-palette="ocean-teal"] {
-      --espresso: #0c2225;
-      --roast: #1b3539;
-      --accent-fill: #146966;
-    }
-    [data-theme="day"][data-palette="ocean-teal"] {
-      --bg: #dff6f2;
-      --th-bg: #dff6f2;
-      --amber: #146966;
-      --amber-soft: #dff6f2;
-    }
-    [data-theme="dark"][data-palette="ocean-teal"] {
-      --bg: #0c2225;
-      --card: #1b3539;
-      --input-bg: #1b3539;
-      --th-bg: #1b3539;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #59d4cc;
-      --amber-soft: #1b3539;
-    }
-    [data-palette="rose-gold"] {
-      --espresso: #25191c;
-      --roast: #3c292f;
-      --accent-fill: #9a414f;
-    }
-    [data-theme="day"][data-palette="rose-gold"] {
-      --bg: #fcebee;
-      --th-bg: #fcebee;
-      --amber: #9a414f;
-      --amber-soft: #fcebee;
-    }
-    [data-theme="dark"][data-palette="rose-gold"] {
-      --bg: #25191c;
-      --card: #3c292f;
-      --input-bg: #3c292f;
-      --th-bg: #3c292f;
-      --text: #f5f5f5;
-      --muted: #a8abb2;
-      --border: #52565d;
-      --amber: #f4a9ae;
-      --amber-soft: #3c292f;
-    }
 
     * {
       box-sizing: border-box;
@@ -901,7 +652,7 @@
       </div>
 
       <div class="card" id="attendanceRegisterCard">
-        <form id="managerAttendanceForm" class="shop-entry-form" hidden onsubmit="markManagerAttendance(event)"><label>Staff ID<select id="managerAttendanceId" required><option value="">Select staff</option></select></label><button class="btn btn-primary">Mark present</button></form>
+        <form id="managerAttendanceForm" class="shop-entry-form" hidden onsubmit="markManagerAttendance(event)"><label>Staff ID<select id="managerAttendanceId" required><option value="">Select staff</option></select></label><button class="btn btn-primary">Punch In selected staff</button></form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <span class="card-title">Staff Attendance</span>
           <span style="font-size:11px;color:var(--muted);" id="attendanceCountBadge">0 entries</span>
@@ -957,10 +708,11 @@
     </section>
 
     <section id="tab-shift-box" class="section">
-      <div class="card"><h2>Shift Box</h2><p>Current drawer cash</p><strong id="shiftCashTotal">₹0</strong>
-      <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')"><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Cash tally note<input name="note" required maxlength="120"></label><button class="btn btn-primary">Add cash tally</button></form></div>
+      <div class="card"><h2>Shift Box</h2><p>Current drawer cash</p><strong id="shiftCashTotal">₹0</strong><p id="shiftCashBreakdown"></p><p class="cash-shortfall" id="shiftCashShortfall" hidden></p><div id="shiftDrawerEntries" class="shop-entry-list"></div>
+      <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')"><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Add cash</button></form></div>
     </section>
     <div id="tab-summary" class="section">
+      <div id="reportOverview">
       <section class="card" id="cashEntryCard" hidden>
         <h2 class="card-title">Add cash to drawer</h2>
         <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')">
@@ -971,10 +723,10 @@
         <div class="shop-entry-list" id="cashEntryList"></div>
       </section>
       <div class="kpi-grid">
-        <div class="kpi"><small>Today's Total Sales</small><strong id="kpiSales">₹0</strong><span id="kpiBillsSub">0 bills</span></div>
-        <div class="kpi green"><small>💵 Cash in Drawer</small><strong id="kpiCashDrawer">₹0</strong><span id="kpiCashSub">Cash - Exp</span></div>
-        <div class="kpi blue"><small>📱 UPI / Online Sales</small><strong id="kpiUpiSales">₹0</strong><span id="kpiUpiSub">Digital payments</span></div>
-        <div class="kpi red"><small>Today's Expenses</small><strong id="kpiExp">₹0</strong><span id="kpiProfitSub">Net Profit: ₹0</span></div>
+        <button type="button" class="kpi report-kpi" onclick="openReportDetail('sales')"><small>Today's Total Sales</small><strong id="kpiSales">₹0</strong><span id="kpiBillsSub">0 bills</span><span class="kpi-link">View bills →</span></button>
+        <div class="kpi green"><small>💵 Cash in Drawer</small><strong id="kpiCashDrawer">₹0</strong><span id="kpiCashSub">Cash - Exp</span><span id="kpiCashShortfall" class="cash-shortfall" hidden></span></div>
+        <button type="button" class="kpi blue report-kpi" onclick="openReportDetail('online')"><small>📱 UPI / Online Sales</small><strong id="kpiUpiSales">₹0</strong><span id="kpiUpiSub">Digital payments</span><span class="kpi-link">View bills →</span></button>
+        <button type="button" class="kpi red report-kpi" onclick="openReportDetail('expenses')"><small>Today's Expenses</small><strong id="kpiExp">₹0</strong><span id="kpiProfitSub">Net Profit: ₹0</span><span class="kpi-link">View / add →</span></button>
       </div>
 
       <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button></div>
@@ -1025,6 +777,18 @@
         </div>
         <button class="btn btn-outline" id="loadMoreBillsBtn" style="display:none;margin-top:8px;" onclick="billsLimit+=60;renderSummary();">Load Older Bills</button>
       </div>
+      </div>
+      <section class="card" id="reportDrilldown" hidden>
+        <div class="report-detail-heading"><button class="mini-btn" type="button" onclick="closeReportDetail()">← Back</button><h2 id="reportDetailTitle"></h2></div>
+        <p id="reportDetailTotal" class="report-detail-total" role="status"></p>
+        <form id="reportExpenseForm" class="shop-entry-form" hidden onsubmit="addReportExpense(event)">
+          <label>Category<select name="category"><option>Milk &amp; Dairy</option><option>Bakery &amp; Buns</option><option>Vegetables &amp; Grocery</option><option>Packaging</option><option>Gas / EB</option><option>Staff / Other</option></select></label>
+          <label>Amount (₹)<input name="amount" type="number" min="0.01" max="100000000" step="0.01" required></label>
+          <label>Note<input name="note" maxlength="120"></label><button type="submit" class="btn btn-primary">Add expense</button>
+        </form>
+        <div class="shop-entry-list" id="reportDetailRows"></div>
+        <button class="btn btn-outline" id="reportDetailMore" type="button" hidden onclick="reportDetailLimit+=60;renderReportDetail()">Show more</button>
+      </section>
     </div>
 
     <div id="tab-stock" class="section">
@@ -1187,26 +951,7 @@
         <div class="theme-toggle-row">
           <button class="theme-btn active" id="btnThemeDay" onclick="setAppTheme('day')">☀️ Light</button>
           <button class="theme-btn" id="btnThemeDark" onclick="setAppTheme('dark')">🌙 Dark</button>
-          <button class="theme-btn" id="btnThemeAuto" hidden onclick="setAppTheme('auto')">Auto</button>
         </div>
-        <label class="appearance-style" for="paletteSelect">
-          Colour theme
-          <select id="paletteSelect" onchange="setAppPalette(this.value)">
-            <option value="premium-black">Premium Black</option>
-            <option value="midnight-royal">Midnight Royal</option>
-            <option value="emerald-luxe">Emerald Luxe</option>
-            <option value="midnight-blue">Midnight Blue</option>
-            <option value="royal-purple">Royal Purple</option>
-            <option value="coffee-brown">Coffee Brown</option>
-            <option value="carbon-black">Carbon Black</option>
-            <option value="ocean-teal">Ocean Teal</option>
-            <option value="rose-gold">Rose Gold</option>
-            <option value="classic">Classic Amber</option>
-            <option value="forest">Forest Green</option>
-            <option value="ocean">Ocean Blue</option>
-            <option value="plum">Plum</option>
-          </select>
-        </label>
         </div>
       </div>
 
@@ -1752,7 +1497,7 @@
       "    dayMap[k].count += 1; dayMap[k].sales += amt;",
       "    const cash = b.mode === \"Cash\" ? amt : b.mode === \"Split\" ? Math.max(0, Math.min(amt, Number(b.cashPaid) || 0)) : 0;",
       "    dayMap[k].cash += cash;",
-      "    dayMap[k].digital += amt - cash;",
+      "    dayMap[k].digital += [\"upi\",\"card\",\"online\",\"split\"].includes(String(b.mode||\"\").toLowerCase()) ? Math.max(0,amt-cash) : 0;",
       "  });",
       "  expenses.forEach(e => {",
       "    const k = e.date || \"Unknown\";",
@@ -1765,10 +1510,10 @@
       "      dayMap[entry.date] = { date: entry.date, count: 0, cash: 0, digital: 0, sales: 0, exp: 0 };",
       "    }",
       "    const day = dayMap[entry.date];",
-      "    day.drawerAdded = (day.drawerAdded || 0) + entry.amount;",
+      "    day.drawerAdded = (day.drawerAdded || 0) + Number(entry.amount || 0);",
       "  }",
-      "  const dayRows = [[\"Date\", \"Total Bills\", \"Cash Sales\", \"UPI/Card Sales\", \"Total Sales\", \"Expenses\", \"Cash in Drawer\", \"Net Profit\"]];",
-      "  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, d.cash + (d.drawerAdded || 0) - d.exp, d.sales - d.exp]));",
+      "  const dayRows = [[\"Date\", \"Total Bills\", \"Cash Sales\", \"UPI/Card Sales\", \"Total Sales\", \"Expenses\", \"Cash in Drawer\", \"Drawer Shortfall\", \"Net Profit\"]];",
+      "  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, Math.max(0,d.cash + (d.drawerAdded || 0) - d.exp), Math.max(0,d.exp-d.cash-(d.drawerAdded||0)), d.sales - d.exp]));",
       "  const billRows = [[\"Bill No\", \"Date\", \"Time\", \"Staff\", \"Type\", \"Customer\", \"Mode\", \"Items\", \"Subtotal\", \"Packing\", \"Discount\", \"GST\", \"Grand Total\"]];",
       "  bills.forEach(b => billRows.push([b.billNo, b.date, b.time || (b.timestamp > 0 ? Utilities.formatDate(new Date(b.timestamp), \"Asia/Kolkata\", \"hh:mm a\") : \"\"), b.staff || \"\", b.type || \"\", b.customer || \"\", b.mode || \"\", (b.items || []).map(i => i.name + \" x\" + i.qty).join(\"; \"), Number(b.sub || 0), Number(b.packing || 0), Number(b.discount || 0), Number(b.gst || 0), Number(b.total || 0)]));",
       "  const expRows = [[\"Date\", \"Category\", \"Note\", \"Amount\"]];",
@@ -1988,6 +1733,7 @@
     function normalizedManagerPermissions(value) {
       return Object.fromEntries(managerKeys.map(k => [k, value?.[k] === true]));
     }
+    if (Object.prototype.hasOwnProperty.call(settings,"palette")) { delete settings.palette; safeStorageSet("tc_settings",settings); }
     settings.themeMode ??= (settings.theme === "dark" || appearance.mode === "dark") ? "dark" : "day";
     settings.printerEnabled ??= safeStorageGet("tc_receipt_printer", false) === true;
     settings.managerPermissions = normalizedManagerPermissions(settings.managerPermissions);
@@ -2155,7 +1901,7 @@
       document.getElementById("resetMenuBtn").hidden = cloudStaff;
       document.getElementById("staffEntryList").closest(".card").hidden = manager && !managerPerm("shiftMessages");
       document.getElementById("activeShiftBanner").closest(".card").hidden = manager && !managerPerm("shiftMessages");
-      document.getElementById("headerStaffBtn").hidden = manager && !managerPerm("shiftMessages");
+      document.getElementById("headerStaffBtn").hidden = sessionStorage.getItem("tc_session_logged") !== "1";
       document.getElementById("teamOwnerTag").textContent = sessionStorage.getItem("tc_session_logged") !== "1" ? "" : (getLoggedAccount().role === "Owner" ? "Owner Name: " : getLoggedAccount().role + ": ") + getLoggedAccount().username;
       document.documentElement.classList.toggle("ravi-post-login", sessionStorage.getItem("tc_session_logged") === "1");
       renderManagerControls();
@@ -2259,7 +2005,12 @@
       }
     }
 
-    const shopAppearances = safeStorageGet("tc_shop_appearances", {});
+    const shopAppearances = safeStorageGet("tc_shop_appearances", {}) || {};
+    for (const [endpoint, preset] of Object.entries(shopAppearances)) {
+      if (!preset || !Number.isSafeInteger(preset.updatedAt)) continue;
+      shopAppearances[endpoint] = { mode: normalizeThemeMode(preset, appearance.mode), updatedAt: preset.updatedAt };
+    }
+    safeStorageSet("tc_shop_appearances", shopAppearances);
 
     function appearanceShopEndpoint() {
       if (isCloudStaff() && typeof RaviCloud !== "undefined") return RaviCloud.staffShopLink();
@@ -2272,67 +2023,44 @@
     }
 
     function receiveShopAppearance(preset, endpoint = appearanceShopEndpoint()) {
-      if (!endpoint || !appearancePalettes.has(preset?.palette) || !["day", "dark", "auto"].includes(preset.mode)
+      if (!endpoint || !["day", "dark", "auto"].includes(preset?.mode)
         || !Number.isSafeInteger(preset.updatedAt) || preset.updatedAt <= (shopAppearances[endpoint]?.updatedAt || 0)) return;
-      shopAppearances[endpoint] = { palette: preset.palette, mode: preset.mode, updatedAt: preset.updatedAt };
+      shopAppearances[endpoint] = { mode: normalizeThemeMode(preset, appearance.mode), updatedAt: preset.updatedAt };
       safeStorageSet("tc_shop_appearances", shopAppearances);
       applyThemeUI();
     }
 
-    function changeAppearance(value) {
-      const shared = currentShopAppearance();
-      const signedIn = sessionStorage.getItem("tc_session_logged") === "1";
-      const owner = signedIn && getLoggedAccount().role === "Owner";
-      if (!owner) return;
-      const selected = { ...(shared || appearance), ...value };
-      appearance.palette = selected.palette;
-      appearance.mode = selected.mode;
-      settings.themeMode = selected.mode === "dark" ? "dark" : "day";
-      safeStorageSet("tc_settings", settings);
-      if (selected.mode !== "auto") appearance.manual = selected.mode;
-      safeStorageSet("tc_appearance", appearance);
-      if (owner) {
-        receiveShopAppearance({ ...selected, updatedAt: Math.max(Date.now(), (shared?.updatedAt || 0) + 1) });
-        triggerBackgroundSync();
-      } else {
-        applyThemeUI();
-      }
-    }
-
     function setAppTheme(mode) {
-      if (["day", "dark", "auto"].includes(mode)) changeAppearance({ mode });
-    }
-
-    function setAppPalette(palette) {
-      if (appearancePalettes.has(palette)) changeAppearance({ palette });
+      if (!["day","dark"].includes(mode) || sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return;
+      appearance.mode = mode;
+      settings.themeMode = mode;
+      safeStorageSet("tc_settings", settings);
+      safeStorageSet("tc_appearance", appearance);
+      receiveShopAppearance({ mode, updatedAt: Math.max(Date.now(), (currentShopAppearance()?.updatedAt || 0) + 1) });
+      triggerBackgroundSync();
     }
 
     function applyThemeUI() {
+      const signedIn = sessionStorage.getItem("tc_session_logged") === "1";
       const shared = currentShopAppearance();
-      if (shared && ["day","dark"].includes(shared.mode)) settings.themeMode = shared.mode;
-      const selected = shared || (sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role !== "Owner" ? { mode: "dark", palette: "premium-black" } : appearance);
-      const owner = sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role === "Owner";
-      const locked = !owner;
-      if (sessionStorage.getItem("tc_session_logged") === "1") {
-        Object.assign(loginAppearance, selected);
-        safeStorageSet("tc_login_appearance", loginAppearance);
+      const selected = shared || appearance;
+      if (shared && settings.themeMode !== shared.mode) {
+        settings.themeMode = shared.mode;
+        safeStorageSet("tc_settings",settings);
       }
-      applyAppearance(sessionStorage.getItem("tc_session_logged") === "1" ? selected : loginAppearance);
-      const palette = document.getElementById("paletteSelect");
-      palette.value = selected.palette;
-      palette.disabled = locked;
+      const owner = signedIn && getLoggedAccount().role === "Owner";
+      applyAppearance(signedIn ? selected : loginAppearance);
       const notice = document.getElementById("shopAppearanceNotice");
-      notice.hidden = !owner && !locked;
+      notice.hidden = !signedIn;
       notice.textContent = owner ? "Appearance changes sync to all shop devices." : "Appearance is set by the shop Owner.";
-      for (const [id, mode] of [["btnThemeDay", "day"], ["btnThemeDark", "dark"], ["btnThemeAuto", "auto"]]) {
+      for (const [id, mode] of [["btnThemeDay", "day"], ["btnThemeDark", "dark"]]) {
         const button = document.getElementById(id);
         const active = selected.mode === mode;
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
-        button.disabled = locked;
+        button.disabled = !owner;
       }
     }
-    appearanceMedia.addEventListener("change", applyThemeUI);
 
     function toggleLoginPassword() {
       const input = document.getElementById("loginPassInput");
@@ -2511,7 +2239,7 @@
       const headerBtn = document.getElementById("headerStaffBtn");
       const banner = document.getElementById("activeShiftBanner");
       const outBtn = document.getElementById("punchOutBtn");
-      document.getElementById("punchInBtn").hidden = isCloudStaff() && Boolean(shift);
+      document.getElementById("punchInBtn").hidden = Boolean(shift);
       const modalBox = document.getElementById("activeShiftModalBox");
       const modalText = document.getElementById("modalCurrentStaffText");
       if (shift) {
@@ -2534,7 +2262,7 @@
     }
 
     function openStaffLoginModal() {
-      if (getLoggedAccount().role === "Manager" && !managerPerm("shiftMessages")) return;
+      if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       updateStaffUIState();
       const cloudStaff = isCloudStaff();
       const activeShift = getCurrentActiveShift();
@@ -2542,7 +2270,7 @@
       const punchIn = document.getElementById("shiftModalPunchIn");
       document.getElementById("shiftNameLabel").hidden = cloudStaff;
       input.hidden = cloudStaff;
-      punchIn.hidden = cloudStaff && Boolean(activeShift);
+      punchIn.hidden = Boolean(activeShift);
       document.getElementById("shiftModalHelp").textContent = cloudStaff
         ? (activeShift ? "End your current shift." : "Start a shift as " + getLoggedAccount().username + ".")
         : "Enter the employee name to start a shift, or end the current shift.";
@@ -2561,50 +2289,25 @@
 
     function closeStaffLoginModal() { document.getElementById("staffLoginModal").classList.remove("open"); }
 
-    function punchInStaff(loginAccount, dailyId) {
-      const name = loginAccount?.username || (isCloudStaff() ? getLoggedAccount().username : document.getElementById("staffNameInput").value.trim());
-      if (!name) return showToast("Employee name enter pannunga!");
-      const prevShift = getCurrentActiveShift();
-      if (prevShift && isCloudStaff() && (!loginAccount || prevShift.date === getTodayDDMMYYYY())) return prevShift;
-      if (prevShift) {
-        const outNow = Date.now();
-        prevShift.outTimestamp = outNow;
-        prevShift.outTime = getNowTimeIST(new Date(outNow));
-        prevShift.duration = formatDuration(outNow - prevShift.inTimestamp);
-        prevShift.updatedAt = outNow;
-      }
+    function punchInStaff() {
+      if (sessionStorage.getItem("tc_session_logged") !== "1") return;
+      const name = isCloudStaff() ? getLoggedAccount().username : document.getElementById("staffNameInput").value.trim();
+      if (!name) return showToast("Enter employee name.");
+      if (getCurrentActiveShift()) return showToast("Punch OUT the active shift before starting another.");
       const now = Date.now();
-      const record = { uid: now + "-" + Math.floor(Math.random() * 10000), name, date: getTodayDDMMYYYY(new Date(now)), inTime: getNowTimeIST(new Date(now)), inTimestamp: now, outTime: "", outTimestamp: 0, duration: "", device: DEVICE_LABEL, updatedAt: now };
-      if (loginAccount) {
-        record.loginPunch = true;
-        record.userId = loginAccount.username;
-        record.role = loginAccount.role;
-        record.uid = dailyId;
-      }
-      RaviCloud.tagRecord(record, dailyId);
+      const record = { uid: crypto.randomUUID(), name, date: getTodayDDMMYYYY(new Date(now)), inTime: getNowTimeIST(new Date(now)), inTimestamp: now, outTime: "", outTimestamp: 0, duration: "", device: DEVICE_LABEL, updatedAt: now };
+      RaviCloud.tagRecord(record);
+      if (!safeStorageSet("tc_attendance", [record, ...attendance])) return;
       attendance.unshift(record);
-      safeStorageSet("tc_attendance", attendance);
       if (!isCloudStaff()) {
         activeShiftUid = record.uid;
         localStorage.setItem("tc_active_shift_uid", activeShiftUid);
       }
       updateStaffUIState(); closeStaffLoginModal();
       if (activeTabName === "staff") renderAttendance();
-      renderStaffActivity();
-      triggerBackgroundSync();
-      if (!loginAccount) showToast(`🟢 ${name} Punched IN (${record.inTime})`);
+      renderStaffActivity(); triggerBackgroundSync();
+      showToast(`🟢 ${name} Punched IN (${record.inTime})`);
       return record;
-    }
-
-    async function punchInOnLogin(account) {
-      const day = getTodayDDMMYYYY();
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.username + ":" + day));
-      if (sessionStorage.getItem("tc_logged_uid") !== account.uid) return "";
-      const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
-      const uid = hex.slice(0,8) + "-" + hex.slice(8,12) + "-" + hex.slice(12,16) + "-" + hex.slice(16,20) + "-" + hex.slice(20,32);
-      const existing = attendance.find(row => (row.uid === uid || row.uid === "s:" + account.username + ":" + uid)
-        && RaviCloud.ownsRecord(row));
-      return (existing || punchInStaff(account, uid))?.inTime || "";
     }
 
     function punchOutCurrentStaff() {
@@ -2614,6 +2317,7 @@
     }
 
     function punchOutByUid(uid) {
+      if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       const record = attendance.find(a => a.uid === uid);
       if (!record || record.outTimestamp || !RaviCloud.ownsRecord(record)) return;
       const now = Date.now();
@@ -2738,7 +2442,7 @@
         field.value = menu.some(item => String(item.id) === selection) ? selection : "";
         renderShopEntries();
       }
-      if (tab === "summary") { renderSummary(); renderShopEntries(); }
+      if (tab === "summary") { closeReportDetail(); renderSummary(); renderShopEntries(); }
       if (tab === "expenses") renderExpenses();
       if (tab === "menu") renderMenuManager();
       if (tab === "settings") {
@@ -3323,6 +3027,34 @@
       return bill.mode === "Cash" ? total : bill.mode === "Split" ? Math.max(0, Math.min(total, Number(bill.cashPaid) || 0)) : 0;
     }
 
+    function billOnlineAmount(bill) {
+      const mode = String(bill.mode || "").toLowerCase();
+      return ["upi","card","online","split"].includes(mode) ? Math.max(0, Number(bill.total || 0) - billCashAmount(bill)) : 0;
+    }
+    function drawerBalance(cashSales, addedCash, expenseTotal) {
+      const net = cashSales + addedCash - expenseTotal;
+      return { cashSales, addedCash, expenseTotal, available: Math.max(0, net), shortfall: Math.max(0, -net) };
+    }
+    function moneyLabel(value) {return "₹" + Number(Number(value || 0).toFixed(2)).toLocaleString("en-IN");}
+    // Existing canonical cash records are shopEntries(kind=cash); no separate database.
+    function drawerEntries(dayISO) {
+      return shopEntries.filter(row => row.kind === "cash" && (!dayISO || parseAnyDateToISO(row.date) === dayISO));
+    }
+    function showDrawerShortfall(id, amount) {
+      const element = document.getElementById(id);
+      element.hidden = !(amount > 0);
+      element.textContent = amount > 0 ? "Shortfall " + moneyLabel(amount) : "";
+    }
+    function renderDrawerEntries(target, entries) {
+      const list = document.getElementById(target);
+      list.replaceChildren();
+      for (const row of entries.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100)) {
+        const line = document.createElement("p");
+        line.textContent = moneyLabel(row.amount) + " · " + (row.note || "Cash added") + " · " + row.date + (row.by ? " · " + row.by : "");
+        list.append(line);
+      }
+      if (!list.childElementCount) list.textContent = "No entries yet.";
+    }
     function buildDayWiseMap(fBills, fExpenses, cashEntries = []) {
       const map = {};
       fBills.forEach(b => {
@@ -3331,7 +3063,7 @@
         const amt = Number(b.total || 0);
         map[key].count += 1; map[key].sales += amt;
         map[key].cash += billCashAmount(b);
-        map[key].digital += amt - billCashAmount(b);
+        map[key].digital += billOnlineAmount(b);
       });
       fExpenses.forEach(e => {
         const key = e.date || "Unknown";
@@ -3340,7 +3072,7 @@
       });
       for (const row of cashEntries) {
         const day = map[row.date] ||= { date: row.date, iso: parseAnyDateToISO(row.date), count: 0, cash: 0, digital: 0, sales: 0, exp: 0, drawerAdded: 0 };
-        day.drawerAdded += row.amount;
+        day.drawerAdded += Number(row.amount || 0);
       }
       return Object.values(map).sort((a, b) => b.iso.localeCompare(a.iso));
     }
@@ -3351,16 +3083,18 @@
       const todayExp = expenses.filter(e => parseAnyDateToISO(e.date) === todayISO);
       const salesSum = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
       const cashSum = todayBills.reduce((sum, bill) => sum + billCashAmount(bill), 0);
-      const upiCardSum = salesSum - cashSum;
+      const upiCardSum = todayBills.reduce((sum,bill)=>sum+billOnlineAmount(bill),0);
       const expSum = todayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const drawerAdded = shopEntries.filter(row => row.kind === "cash" && parseAnyDateToISO(row.date) === todayISO)
-        .reduce((sum, row) => sum + row.amount, 0);
+      const drawerAdded = drawerEntries(todayISO).reduce((sum,row)=>sum+Number(row.amount||0),0);
+      const drawer = drawerBalance(cashSum,drawerAdded,expSum);
+      renderDrawerEntries("cashEntryList",drawerEntries());
       document.getElementById("kpiSales").textContent = "₹" + salesSum;
       document.getElementById("kpiBillsSub").textContent = `${todayBills.length} bills today`;
-      document.getElementById("kpiCashDrawer").textContent = "₹" + (cashSum + drawerAdded - expSum);
+      document.getElementById("kpiCashDrawer").textContent = moneyLabel(drawer.available);
+      showDrawerShortfall("kpiCashShortfall",drawer.shortfall);
       document.getElementById("kpiCashSub").textContent = `Cash ₹${cashSum} + Added ₹${drawerAdded} − Expenses ₹${expSum}`;
       document.getElementById("kpiUpiSales").textContent = "₹" + upiCardSum;
-      document.getElementById("kpiUpiSub").textContent = `UPI / Card / Khata`;
+      document.getElementById("kpiUpiSub").textContent = `UPI / Card / Split (non-cash)`;
       document.getElementById("kpiExp").textContent = "₹" + expSum;
       document.getElementById("kpiProfitSub").textContent = `Net Profit: ₹${salesSum - expSum}`;
 
@@ -3378,7 +3112,7 @@
       const dayRows = buildDayWiseMap(fBills, fExpenses, cashEntries);
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
-        ? dayRows.slice(0, 60).map(d => `<tr><td><b>${d.date}</b></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>₹${d.cash + d.drawerAdded - d.exp}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
+        ? dayRows.slice(0, 60).map(d => `<tr><td><b>${d.date}</b></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(drawerBalance(d.cash,d.drawerAdded,d.exp).available)}${drawerBalance(d.cash,d.drawerAdded,d.exp).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(drawerBalance(d.cash,d.drawerAdded,d.exp).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
         : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No records for selected dates</td></tr>`;
 
       document.getElementById("totalBillsBadge").textContent = fBills.length + " bills";
@@ -3391,6 +3125,48 @@
         : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No saved bills found</td></tr>`;
       const loadBtn = document.getElementById("loadMoreBillsBtn");
       if (loadBtn) loadBtn.style.display = fBills.length > billsLimit ? "block" : "none";
+      if (reportDetail) renderReportDetail();
+    }
+
+    let reportDetail = null, reportDetailLimit = 60;
+    function openReportDetail(kind) {
+      if (sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner" || !["sales","online","expenses"].includes(kind)) return;
+      reportDetail = kind; reportDetailLimit=60;
+      document.getElementById("reportOverview").hidden=true;
+      document.getElementById("reportDrilldown").hidden=false;
+      document.getElementById("reportExpenseForm").reset();
+      renderReportDetail(); window.scrollTo(0,0);
+    }
+    function closeReportDetail() {
+      reportDetail=null; document.getElementById("reportOverview").hidden=false;
+      document.getElementById("reportDrilldown").hidden=true; window.scrollTo(0,0);
+    }
+    function renderReportDetail() {
+      if (!reportDetail || sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return;
+      const today = parseAnyDateToISO(getTodayDDMMYYYY()), exp = reportDetail === "expenses", online = reportDetail === "online";
+      const records = (exp ? expenses : bills).filter(r=>parseAnyDateToISO(r.date)===today && (!online || billOnlineAmount(r)>0));
+      const value = r=>exp ? Number(r.amount||0) : online ? billOnlineAmount(r) : Number(r.total||0);
+      document.getElementById("reportDetailTitle").textContent = exp ? "Today's Expenses" : online ? "Today's Online Sales" : "Today's Sales";
+      document.getElementById("reportDetailTotal").textContent = moneyLabel(records.reduce((sum,r)=>sum+value(r),0))+" · "+records.length+(exp?" expenses":" bills");
+      document.getElementById("reportExpenseForm").hidden=!exp;
+      const list=document.getElementById("reportDetailRows"); list.replaceChildren();
+      for (const r of records.slice(0,reportDetailLimit)) {
+        const line=document.createElement("div"); line.className="report-detail-row";
+        const main=document.createElement("div"), title=document.createElement("strong"), note=document.createElement("small"), amount=document.createElement("strong");
+        title.textContent=exp?(r.cat||"Expense"):"Bill "+(r.billNo||"");
+        note.textContent=exp?(r.note||"-")+(r.staff?" · "+r.staff:""):[r.time,r.staff,r.mode,(r.items||[]).map(i=>i.name+" ×"+i.qty).join(", ")].filter(Boolean).join(" · ");
+        main.append(title,note); amount.textContent=moneyLabel(value(r)); line.append(main,amount);
+        if (!exp) {const button=document.createElement("button");button.type="button";button.className="mini-btn";button.textContent="View";button.onclick=()=>openReceiptByUid(r.uid||r.billNo);line.append(button);}
+        list.append(line);
+      }
+      if (!list.childElementCount) list.textContent=exp?"No expenses today.":"No bills today.";
+      document.getElementById("reportDetailMore").hidden=records.length<=reportDetailLimit;
+    }
+    function addReportExpense(event) {
+      event.preventDefault();
+      if (getLoggedAccount().role!=="Owner" || sessionStorage.getItem("tc_session_logged")!=="1" || reportDetail!=="expenses") return;
+      const form=event.currentTarget, data=new FormData(form);
+      if (saveExpenseRecord(data.get("amount"),data.get("category"),data.get("note"))) {form.reset();renderSummary(); }
     }
 
     function stockBalances(entries, bills) {
@@ -3462,8 +3238,17 @@
 
     function renderShiftBox() {
       if (!managerPerm("shiftBox")) return;
-      const cash = isCloudStaff() ? RaviCloud.managerCash() : bills.filter(b => b.date === getTodayDDMMYYYY()).reduce((sum,b) => sum + (b.mode === "Cash" ? b.total : b.mode === "Split" ? Number(b.cashPaid || 0) : 0), 0) + shopEntries.filter(e => e.kind === "cash" && e.date === getTodayDDMMYYYY()).reduce((sum,e) => sum + Number(e.amount), 0) - expenses.filter(e=>e.date===getTodayDDMMYYYY()).reduce((sum,e)=>sum+Number(e.amount),0);
-      document.getElementById("shiftCashTotal").textContent = "₹" + Number(cash || 0).toFixed(2);
+      const todayISO = parseAnyDateToISO(getTodayDDMMYYYY());
+      const entries = isCloudStaff() ? RaviCloud.managerDrawer()?.entries || [] : drawerEntries(todayISO);
+      const cloudDrawer = isCloudStaff() ? RaviCloud.managerDrawer() : null;
+      const localDrawer = drawerBalance(bills.filter(b=>parseAnyDateToISO(b.date)===todayISO).reduce((sum,b)=>sum+billCashAmount(b),0),
+        entries.reduce((sum,row)=>sum+Number(row.amount||0),0),expenses.filter(e=>parseAnyDateToISO(e.date)===todayISO).reduce((sum,e)=>sum+Number(e.amount||0),0));
+      const raw = Number(RaviCloud.managerCash() || 0);
+      const drawer = isCloudStaff() ? cloudDrawer || {available:Math.max(0,raw),shortfall:Math.max(0,-raw)} : localDrawer;
+      document.getElementById("shiftCashTotal").textContent = moneyLabel(drawer.available);
+      document.getElementById("shiftCashBreakdown").textContent = drawer.addedCash === undefined ? "Drawer breakdown available after Apps Script update." : "Cash "+moneyLabel(drawer.cashSales)+" · Added "+moneyLabel(drawer.addedCash)+" · Expenses "+moneyLabel(drawer.expenseTotal);
+      showDrawerShortfall("shiftCashShortfall",drawer.shortfall);
+      renderDrawerEntries("shiftDrawerEntries",entries);
     }
     async function saveShopEntry(event, kind) {
       event.preventDefault();
@@ -3760,25 +3545,26 @@
         entries.append(line);
       }
       if (!entries.childElementCount) entries.textContent = "No entries yet.";
-      render("cashEntryList", owner ? rows.filter(row => row.kind === "cash").map(row => `${row.date} · ₹${row.amount} · ${row.note}`) : []);
+      if (owner) renderDrawerEntries("cashEntryList",drawerEntries()); else document.getElementById("cashEntryList").replaceChildren();
     }
 
-    function addExpense() {
-      if (sessionStorage.getItem("tc_session_logged") !== "1") return;
-      const amt = Number(document.getElementById("expAmt").value);
-      if (!Number.isFinite(amt) || amt <= 0 || amt > 100000000) return showToast("Enter a valid positive expense amount.");
-      const now = Date.now();
-      const expense = {
-        uid: crypto.randomUUID(), timestamp: now, updatedAt: now, date: getTodayDDMMYYYY(new Date(now)),
-        cat: document.getElementById("expCat").value, note: document.getElementById("expNote").value.trim().slice(0, 120) || "-",
-        amount: amt, staff: getLoggedAccount().username, actorName: actorName()
-      };
+    function saveExpenseRecord(amount, category, note) {
+      if (sessionStorage.getItem("tc_session_logged") !== "1") return false;
+      const amt = Number(amount);
+      if (!Number.isFinite(amt) || amt <= 0 || amt > 100000000) {showToast("Enter a valid positive expense amount.");return false;}
+      const now = Date.now(), clean = value=>String(value||"").replace(/[<>&"'`]/g,"").slice(0,120);
+      const expense = {uid:crypto.randomUUID(),timestamp:now,updatedAt:now,date:getTodayDDMMYYYY(new Date(now)),
+        cat:clean(category)||"Staff / Other",note:clean(note).trim()||"-",amount:amt,staff:getLoggedAccount().username,actorName:actorName()};
       RaviCloud.tagRecord(expense);
-      if (!safeStorageSet("tc_expenses", [expense, ...expenses])) return;
-      expenses.unshift(expense);
-      logMajorAction("Expense saved");
-      document.getElementById("expNote").value = ""; document.getElementById("expAmt").value = "";
-      renderExpenses(); triggerBackgroundSync(); showToast("Expense saved!");
+      if (!safeStorageSet("tc_expenses",[expense,...expenses])) return false;
+      expenses.unshift(expense); logMajorAction("Expense saved");
+      renderExpenses(); if(activeTabName==="summary") renderSummary(); if(activeTabName==="shift-box") renderShiftBox();
+      triggerBackgroundSync();showToast("Expense saved!");return true;
+    }
+    function addExpense() {
+      if (saveExpenseRecord(document.getElementById("expAmt").value,document.getElementById("expCat").value,document.getElementById("expNote").value)) {
+        document.getElementById("expNote").value="";document.getElementById("expAmt").value="";
+      }
     }
 
     function renderExpenses() {
@@ -3950,13 +3736,13 @@
       const dayList = buildDayWiseMap(fBills, fExpenses, cashEntries);
 
       let totBills = 0, totCash = 0, totDigital = 0, totSales = 0, totExp = 0, totDrawerAdded = 0;
-      const daySheetRows = [["Date", "Total Bills", "Cash Sales (INR)", "UPI / Card Sales (INR)", "Total Sales (INR)", "Expenses (INR)", "Cash in Drawer (INR)", "Net Profit (INR)"]];
+      const daySheetRows = [["Date", "Total Bills", "Cash Sales (INR)", "UPI / Card Sales (INR)", "Total Sales (INR)", "Expenses (INR)", "Cash in Drawer (INR)", "Drawer Shortfall (INR)", "Net Profit (INR)"]];
       dayList.forEach(d => {
         totBills += Number(d.count || 0); totCash += Number(d.cash || 0); totDigital += Number(d.digital || 0); totSales += Number(d.sales || 0); totExp += Number(d.exp || 0);
         totDrawerAdded += d.drawerAdded;
-        daySheetRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, d.cash + d.drawerAdded - d.exp, d.sales - d.exp]);
+        daySheetRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, Math.max(0,d.cash + d.drawerAdded - d.exp), Math.max(0,d.exp-d.cash-d.drawerAdded), d.sales - d.exp]);
       });
-      daySheetRows.push(["TOTAL", totBills, totCash, totDigital, totSales, totExp, totCash + totDrawerAdded - totExp, totSales - totExp]);
+      daySheetRows.push(["TOTAL", totBills, totCash, totDigital, totSales, totExp, Math.max(0,totCash + totDrawerAdded - totExp), Math.max(0,totExp-totCash-totDrawerAdded), totSales - totExp]);
 
       let bSubSum = 0, bPackSum = 0, bDiscSum = 0, bGstSum = 0, bGrandSum = 0;
       const billRows = [["Bill No", "Date", "Time", "Staff", "Order Type", "Customer", "Pay Mode", "Items Summary", "Items Subtotal", "Packing", "Discount", "GST", "Grand Total"]];
@@ -4214,6 +4000,7 @@
       if (activeTabName === "pos") { renderCategories(); renderMenu(); }
       if (activeTabName === "staff") renderAttendance();
       if (activeTabName === "summary") renderSummary();
+      if (activeTabName === "shift-box") renderShiftBox();
       if (activeTabName === "expenses") renderExpenses();
       if (activeTabName === "menu") renderMenuManager();
       if (activeTabName === "settings") renderLoginUsersTable();

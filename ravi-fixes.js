@@ -255,11 +255,7 @@
     const greeting = $r("loginGreeting");
     greeting.hidden = false;
     greeting.textContent = "Hi, " + u.username;
-    void punchInOnLogin(u).then(time => {
-      if (sessionStorage.getItem("tc_logged_uid") !== u.uid) return;
-      const text = "Hi, " + u.username + (time ? " — Punched (" + time + ")" : "");
-      showToast(text);
-    }).catch(() => showToast("Hi, " + u.username));
+    showToast("Hi, " + u.username);
     RaviCloud.refreshOwnerPanel();
     if (u.role === "Owner" && settings.gdriveUrl) triggerBackgroundSync();
   }

@@ -48,3 +48,13 @@ assert.equal(m.has('staff:worker'),false);
 assert.equal(req('staff.create',{...rotated,target:'active',newPassword:'V'.repeat(24)}).ok,true);
 assert.equal(req('staff.delete',{...rotated,target:'active'}).ok,false);
 console.log('PASS permanent deactivated ID deletion; old PIN/password blocked; ID reserved; all backup and activity records unchanged; active and Owner deletion denied');
+
+const drawerFixture={bills:[],expenses:[{date:'29/11/2026',amount:75}],shopEntries:[]};
+assert.equal(ctx.raviDrawerSummary(drawerFixture).available,0);
+assert.equal(ctx.raviDrawerSummary(drawerFixture).shortfall,75);
+drawerFixture.shopEntries.push({kind:'cash',date:'29/11/2026',amount:100,note:'opening float'});
+assert.equal(ctx.raviDrawerSummary(drawerFixture).available,25);
+assert.equal(ctx.raviDrawerSummary(drawerFixture).shortfall,0);
+assert.equal(ctx.raviDrawerSummary(drawerFixture).entries.length,1);
+assert.equal(JSON.stringify(ctx.raviAppearancePreset({mode:'dark',palette:'purple',updatedAt:12})),JSON.stringify({mode:'dark',updatedAt:12}));
+console.log('PASS drawer clamping, shortfall, float and legacy palette removal');
