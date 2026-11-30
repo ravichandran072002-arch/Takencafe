@@ -81,3 +81,16 @@ const d={bills:[{date:'29/11/2026',mode:'Cash',total:50}],expenses:[{date:'29/11
 assert.equal(ctx.raviDrawerSummary(d).available,105);
 assert.equal(ctx.raviDrawerSummary(d).expenseTotal,20);
 console.log('PASS per-manager permissions, server-serialized cross-device attendance, session logout, inbox state, carry-forward and payment-aware cash');
+
+assert.equal(req('manager.permissions',{...rotated,target:'active',permissions:{salesReports:true,addExpenses:false}}).ok,true);
+const expense={uid:'s:active:'+crypto.randomUUID(),date:'29/11/2026',updatedAt:Date.now(),timestamp:Date.now(),cat:'Other',note:'Permission test',amount:10,payment:'UPI'};
+const denied=req('staff.sync',{...active,bills:[],attendance:[],expenses:[expense],stock:[]});
+assert.equal(denied.expensePermissionDenied,true);
+assert.ok(denied.managerReport.some(row=>row.sales===10));
+assert.ok(!ctx.snapshot.expenses.some(row=>row.uid===expense.uid));
+assert.equal(req('manager.permissions',{...rotated,target:'active',permissions:{salesReports:false,addExpenses:true}}).ok,true);
+const allowed=req('staff.sync',{...active,bills:[],attendance:[],expenses:[expense],stock:[]});
+assert.equal(allowed.expensePermissionDenied,false);
+assert.equal(allowed.managerReport,undefined);
+assert.ok(ctx.snapshot.expenses.some(row=>row.uid===expense.uid));
+console.log('PASS manager sales report scope and expense permission enforced by backend; expense retained when permission restored');

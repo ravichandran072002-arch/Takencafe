@@ -720,6 +720,7 @@
       <div class="card"><h2>Shift Box</h2><p>Current drawer cash</p><strong id="shiftCashTotal">₹0</strong><p id="shiftCashBreakdown"></p><p class="cash-shortfall" id="shiftCashShortfall" hidden></p><div id="shiftDrawerEntries" class="shop-entry-list"></div>
       <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')"><label id="shiftMovementLabel">Transaction<select name="movement"><option value="deposit">Add cash</option><option value="withdrawal">Withdraw cash</option><option value="closing">Counted closing cash</option></select></label><label>Amount (₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Add cash</button></form></div>
     </section>
+    <section id="tab-manager-report" class="section"><div class="card"><h2>Manager Sales Report</h2><p>Read-only totals · synced from shop</p><div id="managerReportRows" class="shop-entry-list"></div></div></section>
     <div id="tab-summary" class="section">
       <div id="reportOverview">
       <div class="kpi-grid">
@@ -955,7 +956,7 @@
         <fieldset class="shop-entry-form" id="stockAlertPreferences" hidden>
           <legend>Stock notifications</legend>
           <label><input type="checkbox" id="stockUpdatedNotice" onchange="setStockAlertPreferences()" checked /> Stock updates</label>
-          <label><input type="checkbox" id="stockExpiryNotice" onchange="setStockAlertPreferences()" checked /> Expiry warnings</label><label>Warn before expiry<select id="stockExpiryDays" onchange="setStockAlertPreferences()"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></label><label>Low stock threshold<input id="stockLowThreshold" type="number" min="0" max="1000" onchange="setStockAlertPreferences()"></label>
+          <label><input type="checkbox" id="stockExpiryNotice" onchange="setStockAlertPreferences()" checked /> Expiry warnings</label><label>Warn before expiry<select id="stockExpiryDays" onchange="setStockAlertPreferences()"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></label><label>Low stock threshold<input id="stockLowThreshold" type="number" min="0" max="1000" onchange="setStockAlertPreferences()"></label><label>Item-specific low stock threshold<select id="stockThresholdItem"></select></label><label>Quantity<input id="stockThresholdValue" type="number" min="0" max="1000" value="5"></label><button type="button" class="mini-btn" onclick="saveItemStockThreshold()">Save item threshold</button>
         </fieldset>
         <div id="appearanceControls">
         <p id="shopAppearanceNotice" hidden></p>
@@ -986,7 +987,7 @@
           </section>
         <section class="team-card" data-team-panel="permissions"><h3>Manager Access Controls</h3><p>Default access applies to managers without an individual override.</p><label>Manager<select id="managerPermissionTarget" onchange="renderManagerControls()"><option value="">Default permissions</option></select></label>
         <div class="team-actions"><button class="mini-btn" onclick="updateManagerPermissions('all',true)">All ON</button><button class="mini-btn" onclick="updateManagerPermissions('all',false)">All OFF</button></div>
-        <label class="team-toggle"><span><strong>Menu Edit (Individual)</strong><small>Allow editing items and prices</small></span><input id="manager-menuEdit" type="checkbox" role="switch" onchange="updateManagerPermissions('menuEdit',this.checked)"></label><label class="team-toggle"><span><strong>Shift Box</strong><small>View and tally cash</small></span><input id="manager-shiftBox" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftBox',this.checked)"></label><label class="team-toggle"><span><strong>Staff Attendance</strong><small>View staff attendance</small></span><input id="manager-staffAttendance" type="checkbox" role="switch" onchange="updateManagerPermissions('staffAttendance',this.checked)"></label><label class="team-toggle"><span><strong>Shift & Messages</strong><small>View shift updates</small></span><input id="manager-shiftMessages" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftMessages',this.checked)"></label></section>
+        <label class="team-toggle"><span><strong>Menu Edit (Individual)</strong><small>Allow editing items and prices</small></span><input id="manager-menuEdit" type="checkbox" role="switch" onchange="updateManagerPermissions('menuEdit',this.checked)"></label><label class="team-toggle"><span><strong>Shift Box</strong><small>View and tally cash</small></span><input id="manager-shiftBox" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftBox',this.checked)"></label><label class="team-toggle"><span><strong>Staff Attendance</strong><small>View staff attendance</small></span><input id="manager-staffAttendance" type="checkbox" role="switch" onchange="updateManagerPermissions('staffAttendance',this.checked)"></label><label class="team-toggle"><span><strong>Shift & Messages</strong><small>View shift updates</small></span><input id="manager-shiftMessages" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftMessages',this.checked)"></label><label class="team-toggle"><span><strong>Sales Reports</strong><small>Read-only sales totals</small></span><input id="manager-salesReports" type="checkbox" role="switch" onchange="updateManagerPermissions('salesReports',this.checked)"></label><label class="team-toggle"><span><strong>Add Expenses</strong><small>Record new expenses</small></span><input id="manager-addExpenses" type="checkbox" role="switch" onchange="updateManagerPermissions('addExpenses',this.checked)"></label></section>
         <section class="team-card" data-team-panel="ownership"><h3>Ownership Management</h3><p>Adding a Co-Owner retains all existing Owner access.</p><div id="teamOwners"></div><div class="ownership-add" id="coOwnerControls" hidden><label for="coOwnerCandidate">Select an existing staff or manager ID</label><div class="ownership-row"><select id="coOwnerCandidate"><option value="">Select account</option></select><button id="addCoOwnerButton" type="button" class="btn btn-primary">Add Co-Owner</button></div><p id="coOwnerFeedback" role="status"></p><button type="button" class="ownership-create" onclick="document.getElementById('onlineAccountCreate').scrollIntoView({block:'start'});document.getElementById('newLoginId').focus()">Create a new login ID first</button></div></section><section class="team-card" data-team-panel="activity"><h3>Actions by Owner Name</h3><div class="team-actions"><input id="activitySearch" placeholder="Search user or action" oninput="renderMajorActions()"><input type="date" id="activityDate" onchange="renderMajorActions()"><button class="mini-btn" onclick="exportActivityLog()">Export (.xlsx)</button></div><ul id="majorActionLog"></ul><button class="mini-btn" onclick="majorActionLimit+=60;renderMajorActions()">Show more</button></section>
         <section class="team-card" data-team-panel="devices"><h3>Active sessions</h3><p>Last seen on updated apps. Sign out a session without deleting any shop data.</p><button class="mini-btn" onclick="refreshDeviceList()">Refresh devices</button><div id="teamDeviceList"></div></section>
           <section class="team-card staff-management-panel" id="onlineAccountCreate" data-team-panel="users" aria-labelledby="staff-create-title">
@@ -1743,9 +1744,9 @@
     });
 
     let managerOverrides = {}, majorActionLimit=60, staffPanel="attendance", noticeFilter="all";
-    const managerKeys = ["menuEdit", "shiftBox", "staffAttendance", "shiftMessages"];
+    const managerKeys = ["menuEdit", "shiftBox", "staffAttendance", "shiftMessages", "salesReports", "addExpenses"];
     function normalizedManagerPermissions(value) {
-      return Object.fromEntries(managerKeys.map(k => [k, value?.[k] === true]));
+      return Object.fromEntries(managerKeys.map(k => [k, k==="addExpenses"?value?.[k]!==false:value?.[k]===true]));
     }
     if (Object.prototype.hasOwnProperty.call(settings,"palette")) { delete settings.palette; safeStorageSet("tc_settings",settings); }
     settings.themeMode ??= (settings.theme === "dark" || appearance.mode === "dark") ? "dark" : "day";
@@ -1779,12 +1780,12 @@
     function logMajorAction(action) {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       const log = safeStorageGet("tc_major_actions", []);
-      safeStorageSet("tc_major_actions", [...log, { uid: crypto.randomUUID(), action, actorName: actorName(), role: getLoggedAccount().role, device: DEVICE_LABEL, at: Date.now() }]);
+      safeStorageSet("tc_major_actions", [...log, { uid: crypto.randomUUID(), action, actorName: actorName(), role: getLoggedAccount().role, endpoint: settings.gdriveUrl||"", device: DEVICE_LABEL, at: Date.now() }]);
       renderMajorActions();
     }
     function renderMajorActions() {
       const list = document.getElementById("majorActionLog"); if (!list) return;
-      const all = safeStorageGet("tc_major_actions", []).slice().sort((a,b)=>b.at-a.at);
+      const all = safeStorageGet("tc_major_actions", []).filter(row=>!row.endpoint||row.endpoint===settings.gdriveUrl).slice().sort((a,b)=>b.at-a.at);
       const search=(document.getElementById("activitySearch")?.value||"").toLowerCase(), day=document.getElementById("activityDate")?.value;
       const rows=all.filter(row=>(!search||(row.actorName+" "+row.action).toLowerCase().includes(search))&&(!day||parseAnyDateToISO(getTodayDDMMYYYY(new Date(row.at)))===day)).slice(0,majorActionLimit);
       const makeLine = row => {
@@ -1810,7 +1811,8 @@
       const account = getLoggedAccount(), owner = account.role === "Owner", manager = account.role === "Manager";
       document.getElementById("teamHomeShop").textContent = configuredShopName(settings) || "RAVI POS";
       document.getElementById("teamHomeIdentity").textContent = (owner ? "Owner Name: " : account.role + ": ") + account.username;
-      for (const id of ["homeTeam","homeReports","homeSettings"]) document.getElementById(id).hidden = !owner;
+      for (const id of ["homeTeam","homeSettings"]) document.getElementById(id).hidden = !owner;
+      document.getElementById("homeReports").hidden=!owner&&!(manager&&managerPerm("salesReports"));
       document.getElementById("homeShift").hidden = !managerPerm("shiftBox");
       document.getElementById("homeMenu").hidden = !managerPerm("menuEdit");
       document.getElementById("homeAttendance").hidden = !account.hasAttendanceAccess;
@@ -1858,6 +1860,7 @@
       const warnings=inboxRows().filter(n=>["stock","expiry"].includes(notificationType(n)) && /low stock|out of stock|expir/i.test(inboxTitle(n)));
       const warning=document.getElementById("homeStockWarning");warning.hidden=!warnings.length;warning.textContent=warnings.length+" stock alerts · View inventory →";
     }
+    function renderManagerReport(){const host=document.getElementById("managerReportRows");host.replaceChildren();if(!managerPerm("salesReports"))return;for(const row of RaviCloud.managerReport()||[]){const line=document.createElement("p");line.textContent=row.date+" · "+row.count+" bills · "+moneyLabel(row.sales)+" · Cash "+moneyLabel(row.cash)+" · Online "+moneyLabel(row.online);host.append(line);}if(!host.childElementCount)host.textContent="No report data yet."; }
     function setReportRange(range){const date=new Date(); const today=parseAnyDateToISO(getTodayDDMMYYYY(date)); const start=new Date(today+"T00:00:00Z");let end=today;
       if(range==="yesterday"){start.setUTCDate(start.getUTCDate()-1);end=start.toISOString().slice(0,10);}
       if(range==="week")start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));if(range==="month")start.setUTCDate(1);
@@ -1868,10 +1871,10 @@
       const groups=[["Best-selling items",rows.flatMap(b=>(b.items||[]).map(i=>[i.name,Number(i.qty||0)]))],["Category revenue",rows.flatMap(b=>(b.items||[]).map(i=>[i.cat||"Other",Number(i.qty||0)*Number(i.price||0)]))],["Staff sales",rows.map(b=>[b.billedBy||b.staff||"Unknown",Number(b.total||0)])],["Peak billing hours",rows.map(b=>[String(b.time||"").replace(/:.*?(am|pm)$/i," $1")||"Unknown",1])]];
       for(const [title,data] of groups){const sums=new Map();for(const [k,v] of data)sums.set(k,(sums.get(k)||0)+v);const h=document.createElement("h3");h.textContent=title;host.append(h);for(const [name,value] of [...sums].sort((a,b)=>b[1]-a[1]).slice(0,5)){const line=document.createElement("p");line.className="analytics-line";line.textContent=name+" · "+(title.includes("revenue")||title.includes("sales")?moneyLabel(value):value);host.append(line);}}
     }
-    function exportActivityLog(){if(!canConfigureBilling())return;const rows=safeStorageGet("tc_major_actions",[]);saveOrShareFile(generateXlsxBytes([{name:"Activity",rows:[["User","Action","Device","Date"],...rows.map(r=>[r.actorName,r.action,r.device||"",new Date(r.at).toLocaleString()])]}]),"RAVI_Activity.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
+    function exportActivityLog(){if(!canConfigureBilling())return;const rows=safeStorageGet("tc_major_actions",[]).filter(row=>!row.endpoint||row.endpoint===settings.gdriveUrl);saveOrShareFile(generateXlsxBytes([{name:"Activity",rows:[["User","Action","Device","Date"],...rows.map(r=>[r.actorName,r.action,r.device||"",new Date(r.at).toLocaleString()])]}]),"RAVI_Activity.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
     async function refreshDeviceList(){const host=document.getElementById("teamDeviceList");host.textContent="Loading…";try{const result=await RaviCloud.owner(settings.gdriveUrl,"device.list");host.replaceChildren();for(const d of result.devices||[]){const line=document.createElement("div");line.className="device-row";const label=document.createElement("span");label.textContent=d.id+" · "+d.label+" · "+new Date(d.lastSeen).toLocaleString()+(d.revoked?" · Signed out":"");line.append(label);if(!d.revoked&&d.id!==getLoggedAccount().username){const b=document.createElement("button");b.className="mini-btn";b.textContent="Sign out";b.onclick=async()=>{if(!confirm("Sign out this session?"))return;try{await RaviCloud.owner(settings.gdriveUrl,"device.logout",{id:d.id,sessionDeviceTarget:d.session});await refreshDeviceList();}catch(e){showToast(e.message);}};line.append(b);}host.append(line);}if(!host.childElementCount)host.textContent="No updated app sessions yet.";}catch(e){host.textContent=e.message;}}
     function notificationType(row){const title=inboxTitle(row);return /expir/i.test(title)?"expiry":/stock/i.test(title)?"stock":"staff";}
-    function setNoticeFilter(filter){noticeFilter=filter;renderStaffActivity();}
+    function setNoticeFilter(filter){noticeFilter=filter;[...document.querySelectorAll("#noticeFilters button")].forEach((b,i)=>b.classList.toggle("selected",["all","stock","expiry","staff"][i]===filter));renderStaffActivity();}
 
     function initAuthUsers() {
       let savedUsers = safeStorageGet("tc_auth_users", null);
@@ -1957,7 +1960,11 @@
       updateWhatsAppBillingUI();
       updatePrinterControls();
       const manager = getLoggedAccount().role === "Manager";
-      document.getElementById("nav-summary").hidden = cloudStaff || manager;
+      document.getElementById("nav-summary").hidden = cloudStaff && !(manager&&managerPerm("salesReports"));
+      document.getElementById("nav-expenses").hidden = manager&&!managerPerm("addExpenses");
+      document.querySelector("#tab-home button[onclick*='nav-expenses']").hidden=manager&&!managerPerm("addExpenses");
+      if(manager&&activeTabName==="expenses"&&!managerPerm("addExpenses"))switchTab("home",document.getElementById("nav-home"));
+      if(manager&&activeTabName==="manager-report"&&!managerPerm("salesReports"))switchTab("home",document.getElementById("nav-home"));
       document.getElementById("nav-menu").hidden = (cloudStaff || manager) && !managerPerm("menuEdit");
       document.getElementById("nav-settings").hidden = cloudStaff || manager;
       document.getElementById("nav-staff").hidden = manager && !managerPerm("shiftMessages") && !managerPerm("staffAttendance");
@@ -1985,7 +1992,7 @@
       if (!cloudStaff && activeTabName === "my-bills") switchTab("pos", document.getElementById("nav-pos"));
       if (cloudStaff && activeTabName === "my-bills") renderMyBills();
       document.querySelector('[data-settings-button="appearance"]').hidden = getLoggedAccount().role !== "Owner";
-      if (cloudStaff && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : [])].includes(activeTabName)) switchTab("pos", document.getElementById("nav-pos"));
+      if (cloudStaff && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(activeTabName)) switchTab("pos", document.getElementById("nav-pos"));
       const acc = getLoggedAccount();
       const badgeText = document.getElementById("currentUserBadgeText");
       if (badgeText) {
@@ -2500,13 +2507,17 @@
     function switchTab(tab, btn) {
       if (tab === "my-bills" && !isCloudStaff()) return;
       const manager = getLoggedAccount().role === "Manager";
+      if(tab==="summary"&&manager&&managerPerm("salesReports"))tab="manager-report";
+      if(tab==="manager-report"&&(!manager||!managerPerm("salesReports")))return;
+      if(tab==="expenses"&&manager&&!managerPerm("addExpenses"))return;
       if (tab === "settings" || tab === "summary") { if (getLoggedAccount().role !== "Owner") return; }
       if (tab === "menu" && !managerPerm("menuEdit")) return;
       if (manager && (tab === "settings" || tab === "summary" || (tab === "menu" && !managerPerm("menuEdit")) || (tab === "staff" && !managerPerm("shiftMessages") && !managerPerm("staffAttendance")) || (tab === "shift-box" && !managerPerm("shiftBox")))) return;
-      if (isCloudStaff() && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : [])].includes(tab)) return;
+      if (isCloudStaff() && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(tab)) return;
       if (tab === "shift-box") { if (!managerPerm("shiftBox")) return; renderShiftBox(); }
       activeTabName = tab;
       if (tab === "home") renderTeamHome();
+      if(tab==="manager-report")renderManagerReport();
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       document.querySelectorAll(".nav-tabs button").forEach(b => b.classList.remove("active"));
       document.getElementById("tab-" + tab).classList.add("active");
@@ -3547,7 +3558,7 @@
       }
       if (prefs.updates) {
         for (const [itemId, row] of Object.entries(currentStockBalances())) {
-          if (row.quantity <= (prefs.lowThreshold??5)) rows.push({ uid: "low:" + itemId + ":" + row.quantity,
+          if (row.quantity <= (prefs.thresholds?.[itemId]??prefs.lowThreshold??5)) rows.push({ uid: "low:" + itemId + ":" + row.quantity,
             at: Date.parse(today + "T00:00:00+05:30"), text: (row.quantity===0?"Out of stock · ":"Low stock · ") + row.name + " (" + row.quantity + ")" });
         }
       }
@@ -3579,10 +3590,11 @@
       safeStorageSet("tc_settings", settings);
     }
 
+    function saveItemStockThreshold(){if(!canConfigureBilling())return;const id=document.getElementById("stockThresholdItem").value,value=Number(document.getElementById("stockThresholdValue").value);if(!id||!Number.isInteger(value)||value<0||value>1000)return showToast("Choose an item and valid quantity.");settings.stockAlerts={...stockAlertPreferences(),thresholds:{...(stockAlertPreferences().thresholds||{}),[id]:value},updatedAt:Date.now()};safeStorageSet("tc_settings",settings);renderShopEntries();triggerBackgroundSync();showToast("Item threshold saved.");}
     function setStockAlertPreferences() {
       if (!canConfigureBilling()) return;
       settings.stockAlerts = { updates: document.getElementById("stockUpdatedNotice").checked,
-        expiry: document.getElementById("stockExpiryNotice").checked, expiryDays:Number(document.getElementById("stockExpiryDays").value)||1,lowThreshold:Math.max(0,Math.min(1000,Number(document.getElementById("stockLowThreshold").value)||0)), updatedAt: Date.now() };
+        expiry: document.getElementById("stockExpiryNotice").checked, thresholds:stockAlertPreferences().thresholds||{}, expiryDays:Number(document.getElementById("stockExpiryDays").value)||1,lowThreshold:Math.max(0,Math.min(1000,Number(document.getElementById("stockLowThreshold").value)||0)), updatedAt: Date.now() };
       safeStorageSet("tc_settings", settings);
       renderShopEntries();
       triggerBackgroundSync();
@@ -3596,6 +3608,7 @@
       document.getElementById("stockUpdatedNotice").checked = stockAlertPreferences().updates;
       document.getElementById("stockExpiryNotice").checked = stockAlertPreferences().expiry;
       document.getElementById("stockExpiryDays").value=stockAlertPreferences().expiryDays||1;document.getElementById("stockLowThreshold").value=stockAlertPreferences().lowThreshold??5;
+      const target=document.getElementById("stockThresholdItem"),selected=target.value;target.replaceChildren(new Option("Select item",""),...menu.map(i=>new Option(i.name,i.id)));target.value=selected;target.onchange=()=>document.getElementById("stockThresholdValue").value=stockAlertPreferences().thresholds?.[target.value]??stockAlertPreferences().lowThreshold??5;
       const id = getLoggedAccount().username;
       const rows = shopEntries.filter(row => !staff || (row.cloud ? RaviCloud.ownsRecord(row) : row.kind === "stock" || row.recipient === id || row.by===id))
         .sort((a,b) => b.updatedAt - a.updatedAt);
@@ -3612,10 +3625,10 @@
       const stock = rows.filter(row => row.kind === "stock");
       const today = parseAnyDateToISO(getTodayDDMMYYYY());
       const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0,10);
-      const expiring = stock.filter(row => row.expiry === tomorrow);
+      const cutoff=new Date(Date.parse(today+"T00:00:00Z")+(stockAlertPreferences().expiryDays||1)*86400000).toISOString().slice(0,10);const expiring=stock.filter(row=>row.expiry&&row.expiry<=cutoff);
       const alert = document.getElementById("stockAlert");
       alert.hidden = !owner || !stockAlertPreferences().expiry || !expiring.length;
-      alert.textContent = expiring.length + " expiring tomorrow";
+      alert.textContent = expiring.length + " expiry alerts";
       alert.dataset.tone = "warning";
       alert.title = alert.textContent;
       const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
@@ -3652,7 +3665,7 @@
     }
 
     function saveExpenseRecord(amount, category, note, payment="Cash") {
-      if (sessionStorage.getItem("tc_session_logged") !== "1") return false;
+      if (sessionStorage.getItem("tc_session_logged") !== "1" || (getLoggedAccount().role==="Manager"&&!managerPerm("addExpenses"))) return false;
       const amt = Number(amount);
       if (!Number.isFinite(amt) || amt <= 0 || amt > 100000000) {showToast("Enter a valid positive expense amount.");return false;}
       const now = Date.now(), clean = value=>String(value||"").replace(/[<>&"'`]/g,"").slice(0,120);
@@ -4005,7 +4018,7 @@
         const payload = {
           version: 19, syncedAt: new Date().toISOString(), backupFileName: `TakenCafe_AutoBackup_${todayTag}.json`,
           menu, deletedMenuIds, deletedBillIds, deletedExpenseIds,
-          majorActions:safeStorageGet("tc_major_actions",[]),
+          majorActions:safeStorageGet("tc_major_actions",[]).filter(row=>row.endpoint===settings.gdriveUrl).map(({endpoint,...row})=>row),
           bills: bills.filter(row => !row.cloud),
           expenses: expenses.filter(row => !row.cloud),
           shopEntries: shopEntries.filter(row => !row.cloud),
@@ -4046,7 +4059,7 @@
     }
 
     function mergeTwoWayData(remote) {
-      if(Array.isArray(remote.majorActions)){const map=new Map(safeStorageGet("tc_major_actions",[]).map(a=>[a.uid,a]));for(const a of remote.majorActions)if(a?.uid&&!map.has(a.uid))map.set(a.uid,a);safeStorageSet("tc_major_actions",[...map.values()]);renderMajorActions();}
+      if(Array.isArray(remote.majorActions)){const map=new Map(safeStorageGet("tc_major_actions",[]).map(a=>[a.uid,a]));for(const a of remote.majorActions)if(a?.uid&&!map.has(a.uid))map.set(a.uid,{...a,endpoint:settings.gdriveUrl});safeStorageSet("tc_major_actions",[...map.values()]);renderMajorActions();}
       if (Array.isArray(remote.deletedUserIds)) { remote.deletedUserIds.forEach(uid => { if (!deletedUserIds.includes(uid)) deletedUserIds.push(uid); }); safeStorageSet("tc_deleted_user_ids", deletedUserIds); }
       if (Array.isArray(remote.authUsers) && remote.authUsers.length) {
         const userMap = new Map();

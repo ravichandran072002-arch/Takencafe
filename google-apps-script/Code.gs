@@ -355,7 +355,8 @@ function raviStaffSync(req) {
   const canMessages = role !== "manager" || permissions.shiftMessages;
   const bills = raviStaffRows(req.bills, req.id, "bills");
   const attendance = raviStaffRows(req.attendance, req.id, "attendance");
-  const expenses = raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, "expenses");
+  const expensePermissionDenied=role==="manager"&&!permissions.addExpenses;
+  const expenses = expensePermissionDenied?[]:raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, "expenses");
   const stock = raviStaffRows(req.stock === undefined ? [] : req.stock, req.id, "stock");
   let current = readBackup();
   const today = raviMessageDay();
@@ -380,7 +381,7 @@ function raviStaffSync(req) {
   const receiptShop = shop ? { name: shop.name, ...(whatsAppPdf ? { address: shop.address, phone: shop.phone, gstin: shop.gstin, upi: shop.upi } : {}) } : undefined;
   const shopEntries = (current.shopEntries || []).filter(row => row.kind === "stock"
     || (canMessages && raviMessageToday(row, today) && (row.recipient === req.id || row.by===req.id)));
-  return raviReply({ ok: true, role, managerPermissions: permissions, ownAttendance:raviOwnAttendance(current,req.id),
+  return raviReply({ ok: true, role, managerPermissions: permissions, expensePermissionDenied, ownAttendance:raviOwnAttendance(current,req.id), ...(permissions.salesReports?{managerReport:raviManagerReport(current)}:{}),
     ...(permissions.staffAttendance ? { managerAttendance: current.attendance || [] } : {}),
     ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current), managerDrawer: raviDrawerSummary(current) } : {}),
     ...((permissions.shiftMessages || permissions.staffAttendance) ? { managerRecipients: props.getKeys().filter(k => k.startsWith("staff:")).map(k => k.slice(6)).filter(id => ["staff","manager"].includes(raviRole(props,id)) && !props.getProperty("revoked:"+id)) } : {}),
@@ -388,8 +389,9 @@ function raviStaffSync(req) {
 }
 
 function raviManagerPermissions(value) {
-  return Object.fromEntries(["menuEdit", "shiftBox", "staffAttendance", "shiftMessages"].map(key => [key, value?.[key] === true]));
+  return Object.fromEntries(["menuEdit", "shiftBox", "staffAttendance", "shiftMessages","salesReports","addExpenses"].map(key => [key,key==="addExpenses"?value?.[key]!==false:value?.[key]===true]));
 }
+function raviManagerReport(current){const day=new Map();for(const b of current.bills||[]){const date=String(b.date||"");const row=day.get(date)||{date,count:0,sales:0,cash:0,online:0};const total=Number(b.total||0),cash=b.mode==="Cash"?total:b.mode==="Split"?Math.max(0,Math.min(total,Number(b.cashPaid||0))):0;row.count++;row.sales+=total;row.cash+=cash;if(["UPI","Card","Online","Split"].includes(b.mode))row.online+=total-cash;day.set(date,row);}return [...day.values()].sort((a,b)=>b.date.split("/").reverse().join("-").localeCompare(a.date.split("/").reverse().join("-"))).slice(0,31);}
 function raviPermissionsFor(props,id){
   return raviManagerPermissions(JSON.parse(props.getProperty("manager-permissions:"+id)||props.getProperty("RAVI_MANAGER_PERMISSIONS")||"{}"));
 }
@@ -593,7 +595,7 @@ function doPost(e) {
         const key="inbox-state:"+req.id, old=JSON.parse(props.getProperty(key)||"{}");
         const union=(a,b)=>[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(x=>typeof x==="string"&&x.length<=160))].slice(-45);
         const state={read:union(old.read,req.state?.read),cleared:union(old.cleared,req.state?.cleared)};
-        while(JSON.stringify(state).length>7500){if(state.read.length>state.cleared.length)state.read.shift();else state.cleared.shift();}props.setProperty(key,JSON.stringify(state));return raviReply({ok:true,state});
+        while(JSON.stringify(state).length>7500){if(state.read.length>state.cleared.length)state.read.shift();else state.cleared.shift();}if(JSON.stringify(old)!==JSON.stringify(state))props.setProperty(key,JSON.stringify(state));return raviReply({ok:true,state});
       }
       if(req.action==="staff.message"){
         if(!verified||!["staff","manager"].includes(raviRole(props,req.id))||(raviRole(props,req.id)==="manager"&&!raviPermissionsFor(props,req.id).shiftMessages))return raviReply(bad);
@@ -714,7 +716,7 @@ function doPost(e) {
         const stockAlerts = data.stockAlerts;
         if (typeof stockAlerts?.updates === "boolean" && typeof stockAlerts.expiry === "boolean"
           && Number.isSafeInteger(stockAlerts.updatedAt) && stockAlerts.updatedAt > 0) {
-          data.stockAlerts = { updates: stockAlerts.updates, expiry: stockAlerts.expiry, expiryDays:[1,3,7].includes(stockAlerts.expiryDays)?stockAlerts.expiryDays:1, lowThreshold:Number.isInteger(stockAlerts.lowThreshold)?Math.max(0,Math.min(1000,stockAlerts.lowThreshold)):5, updatedAt: stockAlerts.updatedAt };
+          data.stockAlerts = { updates: stockAlerts.updates, expiry: stockAlerts.expiry, expiryDays:[1,3,7].includes(stockAlerts.expiryDays)?stockAlerts.expiryDays:1, lowThreshold:Number.isInteger(stockAlerts.lowThreshold)?Math.max(0,Math.min(1000,stockAlerts.lowThreshold)):5, thresholds:Object.fromEntries(Object.entries(stockAlerts.thresholds||{}).filter(([id,v])=>/^\d+$/.test(id)&&Number.isInteger(v)&&v>=0&&v<=1000).slice(0,500)), updatedAt: stockAlerts.updatedAt };
         } else delete data.stockAlerts;
         const preferences = data.billingPreferences;
         if (typeof preferences?.whatsAppPdf !== "boolean" || !Number.isSafeInteger(preferences.updatedAt) || preferences.updatedAt <= 0) {
