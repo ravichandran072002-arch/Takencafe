@@ -70,9 +70,11 @@ const server=http.createServer((r,s)=>{
  await p.locator('#headerStaffBtn').click();
  await p.locator('#staffNameInput').fill('owner');
  await p.locator('#shiftModalPunchIn').click();
+ await p.waitForFunction(()=>attendance.length===1);
  assert.equal(await p.evaluate(()=>attendance.length),1);
  await p.locator('#headerStaffBtn').click();
  await p.locator('#activeShiftModalBox button').click();
+ await p.waitForFunction(()=>attendance.length===1&&attendance[0].outTimestamp>0);
  assert.equal(await p.evaluate(()=>attendance.length===1&&attendance[0].outTimestamp>0),true);
  console.log('PASS owner login no auto-punch; explicit punch in and out');
  await p.evaluate(()=>switchTab('pos',document.getElementById('nav-pos')));
@@ -104,6 +106,7 @@ const server=http.createServer((r,s)=>{
  await p.locator('#reportDrilldown button').filter({hasText:'Back'}).click();
  assert.match(await p.locator('#kpiCashDrawer').textContent(),/^₹0(?:[.]00)?$/);
  assert.match(await p.locator('#kpiCashShortfall').textContent(),/75/);
+ await p.locator('#cashEntryCard summary').click();
  await p.locator('#cashEntryCard [name=amount]').fill('100');
  await p.locator('#cashEntryCard [name=note]').fill('QA opening float');
  await p.locator('#cashEntryCard button').click();
@@ -128,9 +131,11 @@ const server=http.createServer((r,s)=>{
  assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).length),0);
  await mobile.locator('#headerStaffBtn').click();
  await mobile.locator('#shiftModalPunchIn').click();
+ await mobile.waitForFunction(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).length===1);
  assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).length),1);
  await mobile.locator('#headerStaffBtn').click();
  await mobile.locator('#activeShiftModalBox button').click();
+ await mobile.waitForFunction(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).every(a=>a.outTimestamp>0));
  assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).every(a=>a.outTimestamp>0)),true);
  console.log('PASS Manager Staff PIN login does not punch in; explicit manual punch in/out');
  assert.equal(await mobile.locator('#nav-shift-box').getAttribute('hidden'),null);
@@ -143,6 +148,7 @@ const server=http.createServer((r,s)=>{
  assert.equal(req('staff.create',{...owner,target:'partner',newPassword:'P'.repeat(24)}).ok,true);
  await p.evaluate(()=>{switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')});
  await p.waitForFunction(()=>Array.from(document.getElementById('coOwnerCandidate').options).some(o=>o.value==='partner'));
+ await p.evaluate(()=>showTeamPanel('ownership'));
  await p.locator('#coOwnerCandidate').selectOption('partner');
  p.once('dialog',dialog=>dialog.accept());
  await p.locator('#addCoOwnerButton').click();
@@ -151,6 +157,7 @@ const server=http.createServer((r,s)=>{
  assert.equal(req('staff.login',owner).role,'primary');
  assert.equal(req('backup.read',owner).ok,true);
  console.log('PASS dedicated Ownership Transfer control preserves original owner');
+ await p.evaluate(()=>showTeamPanel('users'));
  const target='deleteqa';
  assert.equal(req('staff.create',{...owner,target,newPassword:'D'.repeat(24)}).ok,true);
  assert.equal(req('staff.revoke',{...owner,target}).ok,true);
@@ -244,7 +251,7 @@ const server=http.createServer((r,s)=>{
     assert.equal(result.navLabels.length,5,'Owner primary navigation count');
     if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}
     if(tab==='pos'&&width<=840){assert.ok(result.liveBar.bottom<=result.nav.y,'Mobile bill bar overlaps nav');}
-    if(panel==='users'){assert.equal(result.permissions.length,4);assert.ok(result.heading.indexOf('Manage existing users')<result.heading.indexOf('Manager Access Controls'));}
+    if(panel==='users'){assert.equal(result.permissions.length,0);assert.ok(result.heading.includes('Manage existing users'));}
     console.log('UI_AUDIT',width,mode,tab,panel||'',JSON.stringify(result));
     if(['home','pos','settings'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
    }

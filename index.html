@@ -488,12 +488,13 @@
     </div>
   </header>
 
+  <dialog id="exportFileDialog" class="team-dialog"><h3>Export ready</h3><p></p><div class="team-actions"><button class="btn btn-primary" data-export-choice="open">Open with…</button><button class="btn btn-outline" data-export-choice="save">Save file</button><button class="btn btn-outline" data-export-choice="share">Share file</button></div><form method="dialog"><button class="mini-btn">Cancel</button></form></dialog>
   <dialog id="staffActivityDialog" aria-labelledby="staffActivityTitle">
     <div class="staff-activity-heading">
       <h2 id="staffActivityTitle">Notification Inbox</h2>
       <form method="dialog"><button class="mini-btn" aria-label="Close staff notifications">Close</button></form>
     </div>
-    <div id="staffActivityList" class="shop-entry-list"></div>
+    <div class="segmented-tabs" id="noticeFilters"><button onclick="setNoticeFilter('all')">All</button><button onclick="setNoticeFilter('stock')">Stock</button><button onclick="setNoticeFilter('expiry')">Expiry</button><button onclick="setNoticeFilter('staff')">Staff</button></div><div id="staffActivityList" class="shop-entry-list"></div>
     <div class="notification-actions">
       <button class="mini-btn" type="button" onclick="updateInboxRead(false)">Mark all read</button>
       <button class="mini-btn" type="button" id="clearInboxRead" onclick="updateInboxRead(true)">Clear read</button>
@@ -519,15 +520,21 @@
   <div class="container">
     <section id="tab-home" class="section">
       <div class="team-home-welcome">
-        <div><small>Fast Counter</small><h2>New Bill</h2><p id="teamHomeShop">RAVI POS</p><p id="teamHomeIdentity"></p><p class="counter-caption">Instant local save · Automatic sync</p></div>
+        <div><small>Fast Counter</small><h2>New Bill</h2><p id="teamHomeShop">RAVI POS</p><p id="teamHomeIdentity"></p><p class="counter-caption" id="homeSyncInfo">Instant local save · Automatic sync</p><div id="homeSalesHero" hidden><small>Today’s sales</small><strong id="homeSalesAmount">₹0</strong><small id="homeBillCount"></small></div></div>
         <button class="btn btn-green" onclick="switchTab('pos',document.getElementById('nav-pos'))">Open POS →</button>
       </div>
+      <div id="homeMetrics" class="home-metrics" hidden>
+        <button class="card" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><small>Cash in drawer</small><strong id="homeDrawer">₹0</strong></button>
+        <button class="card" onclick="switchTab('summary',document.getElementById('nav-summary'));openReportDetail('online')"><small>Online sales</small><strong id="homeOnline">₹0</strong></button>
+        <button class="card" onclick="switchTab('summary',document.getElementById('nav-summary'));openReportDetail('expenses')"><small>Today's expenses</small><strong id="homeExpenses">₹0</strong></button>
+        <button class="card" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><small>Staff on duty</small><strong id="homeDuty">0</strong></button>
+      </div><button id="homeStockWarning" class="card home-stock-warning" hidden onclick="switchTab('stock',document.getElementById('nav-stock'))"></button>
       <section class="home-group">
         <div class="home-group-title"><h3>Daily Operations</h3><small>Core flow</small></div>
         <div class="team-home-grid">
           <button class="card" id="homeShift" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><strong>Shift Box</strong><small>Current drawer cash</small></button>
-          <button class="card" id="homeAttendance" onclick="switchTab('staff',document.getElementById('nav-staff'));document.getElementById('attendanceRegisterCard').scrollIntoView({block:'start'})"><strong>Staff Attendance</strong><small>Staff check-in</small></button>
-          <button class="card" id="homeMessages" onclick="switchTab('staff',document.getElementById('nav-staff'))"><strong>Shift &amp; Messages</strong><small>Team updates</small></button>
+          <button class="card" id="homeAttendance" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><strong>Staff Attendance</strong><small>Staff check-in</small></button>
+          <button class="card" id="homeMessages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><strong>Shift &amp; Messages</strong><small>Team updates</small></button>
           <button class="card" id="homeReports" onclick="switchTab('summary',document.getElementById('nav-summary'))"><strong>Reports</strong><small>Sales &amp; item export</small></button>
         </div>
       </section>
@@ -547,7 +554,7 @@
           <button class="card" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><strong>My Bills</strong><small>Saved bills</small></button>
         </div>
       </section>
-      <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><small>Audit log</small></div><ul id="homeMajorActions"></ul></section>
+      <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><button class="mini-btn" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');showTeamPanel('activity')">View all →</button></div><ul id="homeMajorActions"></ul></section>
     </section>
     <div id="tab-pos" class="section active">
       <h2 class="counter-title">Billing Counter</h2>
@@ -619,26 +626,28 @@
     </div>
 
     <div id="tab-staff" class="section">
+      <div class="segmented-tabs" id="staffPanelTabs"><button onclick="showStaffPanel('attendance')">Attendance</button><button onclick="showStaffPanel('advances')" id="staffAdvanceTab">Advances</button><button onclick="showStaffPanel('messages')">Messages</button><button onclick="viewStaffActivity()">Notifications</button></div>
+      <div id="attendanceMetrics" class="home-metrics" data-staff-panel="attendance"><div class="card"><small>On duty</small><strong id="staffDutyCount">0</strong></div><div class="card"><small>Pending out / duplicates</small><strong id="staffPendingCount">0</strong></div></div>
       <section class="card" id="ownerStaffEntries" hidden>
-        <h2 class="card-title">Staff advances and messages</h2>
+        <h2 class="card-title">Team tools</h2>
         <button class="mini-btn" id="refreshEntryStaff" type="button" onclick="loadEntryStaff()">Refresh staff list</button>
-        <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'advance')">
+        <form class="shop-entry-form" data-staff-panel="advances" onsubmit="saveShopEntry(event, 'advance')"><label>Type<select name="movement"><option value="advance">Advance paid</option><option value="repayment">Repayment / deduction</option></select></label><label>Payment method<select name="payment"><option>Cash</option><option>UPI</option><option>Salary deduction</option></select></label><label>Reason<input name="note" maxlength="120"></label>
           <label>Staff account<select name="recipient" data-staff-recipient required><option value="">Select staff</option></select></label>
           <label>Advance amount (₹)<input name="amount" type="number" min="0.01" max="100000000" step="0.01" required></label>
           <button class="btn btn-primary" type="submit">Record advance</button>
         </form>
-        <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'message')">
+        <form class="shop-entry-form" data-staff-panel="messages" onsubmit="saveShopEntry(event, 'message')">
           <label>Send to<select name="recipient" data-staff-recipient data-broadcast required><option value="">Select staff</option></select></label>
           <label>Message<textarea name="note" maxlength="300" required></textarea></label>
           <button class="btn btn-primary" type="submit">Send message</button>
         </form>
       </section>
-      <section class="card">
-        <h2 class="card-title" id="staffEntryTitle">Staff activity</h2>
+      <section class="card" data-staff-panel="messages advances">
+        <h2 class="card-title" id="staffEntryTitle">Staff activity</h2><form id="staffReplyForm" class="shop-entry-form" hidden onsubmit="sendStaffReply(event)"><label>Message to owners<textarea name="note" maxlength="300" required></textarea></label><button type="submit" class="btn btn-primary">Send message to owners</button></form>
         <button class="mini-btn" id="enableMessageAlerts" type="button" hidden style="display:none!important"></button>
         <div class="shop-entry-list" id="staffEntryList"></div>
       </section>
-      <div class="card" style="border:2px solid var(--amber);">
+      <div class="card" data-staff-panel="attendance" style="border:2px solid var(--amber);">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <span class="card-title">🕒 Daily Shift Punch In / Out</span>
@@ -651,7 +660,7 @@
         </div>
       </div>
 
-      <div class="card" id="attendanceRegisterCard">
+      <div class="card" id="attendanceRegisterCard" data-staff-panel="attendance">
         <form id="managerAttendanceForm" class="shop-entry-form" hidden onsubmit="markManagerAttendance(event)"><label>Staff ID<select id="managerAttendanceId" required><option value="">Select staff</option></select></label><button class="btn btn-primary">Punch In selected staff</button></form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <span class="card-title">Staff Attendance</span>
@@ -709,26 +718,28 @@
 
     <section id="tab-shift-box" class="section">
       <div class="card"><h2>Shift Box</h2><p>Current drawer cash</p><strong id="shiftCashTotal">₹0</strong><p id="shiftCashBreakdown"></p><p class="cash-shortfall" id="shiftCashShortfall" hidden></p><div id="shiftDrawerEntries" class="shop-entry-list"></div>
-      <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')"><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Add cash</button></form></div>
+      <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')"><label id="shiftMovementLabel">Transaction<select name="movement"><option value="deposit">Add cash</option><option value="withdrawal">Withdraw cash</option><option value="closing">Counted closing cash</option></select></label><label>Amount (₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Add cash</button></form></div>
     </section>
     <div id="tab-summary" class="section">
       <div id="reportOverview">
-      <section class="card" id="cashEntryCard" hidden>
-        <h2 class="card-title">Add cash to drawer</h2>
-        <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')">
-          <label>Amount (₹)<input name="amount" type="number" min="0.01" max="100000000" step="0.01" required></label>
+      <div class="kpi-grid">
+        <button type="button" class="kpi report-kpi" onclick="openReportDetail('sales')"><small>Today's Total Sales</small><strong id="kpiSales">₹0</strong><span id="kpiBillsSub">0 bills</span><span class="kpi-link">View bills →</span></button>
+        <button type="button" class="kpi green report-kpi" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><small>💵 Cash in Drawer</small><strong id="kpiCashDrawer">₹0</strong><span id="kpiCashSub">Cash - Exp</span><span id="kpiCashShortfall" class="cash-shortfall" hidden></span><span class="kpi-link">View drawer →</span></button>
+        <button type="button" class="kpi blue report-kpi" onclick="openReportDetail('online')"><small>📱 UPI / Online Sales</small><strong id="kpiUpiSales">₹0</strong><span id="kpiUpiSub">Digital payments</span><span class="kpi-link">View bills →</span></button>
+        <button type="button" class="kpi red report-kpi" onclick="openReportDetail('expenses')"><small>Today's Expenses</small><strong id="kpiExp">₹0</strong><span id="kpiProfitSub">Net Balance: ₹0</span><span class="kpi-link">View / add →</span></button>
+      </div>
+
+      <div class="report-quick-actions"><button class="btn btn-primary" onclick="document.getElementById('cashEntryCard').open=true;document.getElementById('cashEntryCard').scrollIntoView({block:'nearest'})">+ Cash transaction</button><button class="btn btn-outline" onclick="openReportDetail('expenses')">+ Expense</button></div>
+      <details class="card" id="cashEntryCard" hidden><summary class="report-card-summary">+ Cash drawer transactions</summary>
+        <h2 class="card-title">Cash drawer transactions</h2>
+        <form class="shop-entry-form" onsubmit="saveShopEntry(event, 'cash')"><label>Transaction<select name="movement"><option value="deposit">Add cash</option><option value="withdrawal">Withdraw cash</option><option value="closing">Record counted closing cash</option></select></label>
+          <label>Amount (₹)<input name="amount" type="number" min="0" max="100000000" step="0.01" required></label>
           <label>Reason<input name="note" maxlength="120" required></label>
           <button class="btn btn-primary" type="submit">Add cash</button>
         </form>
         <div class="shop-entry-list" id="cashEntryList"></div>
-      </section>
-      <div class="kpi-grid">
-        <button type="button" class="kpi report-kpi" onclick="openReportDetail('sales')"><small>Today's Total Sales</small><strong id="kpiSales">₹0</strong><span id="kpiBillsSub">0 bills</span><span class="kpi-link">View bills →</span></button>
-        <div class="kpi green"><small>💵 Cash in Drawer</small><strong id="kpiCashDrawer">₹0</strong><span id="kpiCashSub">Cash - Exp</span><span id="kpiCashShortfall" class="cash-shortfall" hidden></span></div>
-        <button type="button" class="kpi blue report-kpi" onclick="openReportDetail('online')"><small>📱 UPI / Online Sales</small><strong id="kpiUpiSales">₹0</strong><span id="kpiUpiSub">Digital payments</span><span class="kpi-link">View bills →</span></button>
-        <button type="button" class="kpi red report-kpi" onclick="openReportDetail('expenses')"><small>Today's Expenses</small><strong id="kpiExp">₹0</strong><span id="kpiProfitSub">Net Profit: ₹0</span><span class="kpi-link">View / add →</span></button>
-      </div>
-
+      </details>
+      <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
       <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button></div>
       <label class="card sales-filter">Sales by staff<select id="salesStaffFilter" onchange="billsLimit=60;renderSummary()"><option value="">All staff</option></select></label>
       <div class="card">
@@ -758,7 +769,7 @@
         </div>
         <div class="table-wrap" style="max-height:230px;">
           <table>
-            <thead><tr><th>Date</th><th>Bills</th><th>Cash</th><th>UPI/Card</th><th>Expenses</th><th>Cash in drawer</th><th>Net Profit</th></tr></thead>
+            <thead><tr><th>Date</th><th>Bills</th><th>Cash</th><th>UPI/Card</th><th>Expenses</th><th>Cash in drawer</th><th>Net Balance</th></tr></thead>
             <tbody id="daySummaryTable"></tbody>
           </table>
         </div>
@@ -784,7 +795,7 @@
         <form id="reportExpenseForm" class="shop-entry-form" hidden onsubmit="addReportExpense(event)">
           <label>Category<select name="category"><option>Milk &amp; Dairy</option><option>Bakery &amp; Buns</option><option>Vegetables &amp; Grocery</option><option>Packaging</option><option>Gas / EB</option><option>Staff / Other</option></select></label>
           <label>Amount (₹)<input name="amount" type="number" min="0.01" max="100000000" step="0.01" required></label>
-          <label>Note<input name="note" maxlength="120"></label><button type="submit" class="btn btn-primary">Add expense</button>
+          <label>Payment method<select name="payment"><option>Cash</option><option>UPI</option><option>Card</option></select></label><label>Note<input name="note" maxlength="120"></label><button type="submit" class="btn btn-primary">Add expense</button>
         </form>
         <div class="shop-entry-list" id="reportDetailRows"></div>
         <button class="btn btn-outline" id="reportDetailMore" type="button" hidden onclick="reportDetailLimit+=60;renderReportDetail()">Show more</button>
@@ -813,7 +824,7 @@
             <option>Milk & Dairy</option><option>Bakery & Buns</option><option>Vegetables & Grocery</option>
             <option>Packaging</option><option>Gas / EB</option><option>Staff / Other</option>
           </select>
-          <input type="number" id="expAmt" placeholder="Amount ₹" />
+          <select id="expPayment" aria-label="Payment method"><option>Cash</option><option>UPI</option><option>Card</option></select><input type="number" id="expAmt" placeholder="Amount ₹" />
           <input type="text" id="expNote" placeholder="Note (e.g. 10L Aavin Milk)" />
           <button class="btn btn-dark" onclick="addExpense()">+ Add Expense</button>
         </div>
@@ -944,7 +955,7 @@
         <fieldset class="shop-entry-form" id="stockAlertPreferences" hidden>
           <legend>Stock notifications</legend>
           <label><input type="checkbox" id="stockUpdatedNotice" onchange="setStockAlertPreferences()" checked /> Stock updates</label>
-          <label><input type="checkbox" id="stockExpiryNotice" onchange="setStockAlertPreferences()" checked /> Expiring tomorrow</label>
+          <label><input type="checkbox" id="stockExpiryNotice" onchange="setStockAlertPreferences()" checked /> Expiry warnings</label><label>Warn before expiry<select id="stockExpiryDays" onchange="setStockAlertPreferences()"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></label><label>Low stock threshold<input id="stockLowThreshold" type="number" min="0" max="1000" onchange="setStockAlertPreferences()"></label>
         </fieldset>
         <div id="appearanceControls">
         <p id="shopAppearanceNotice" hidden></p>
@@ -957,7 +968,8 @@
 
       <div class="card cloud-settings-card staff-management" id="userAccessControlCard" data-settings-panel="users" hidden>
         <h2>Team Access</h2>
-          <section class="team-card staff-management-panel" aria-labelledby="staff-accounts-title">
+        <div class="segmented-tabs" id="teamPanelTabs"><button type="button" onclick="showTeamPanel('users')">Users</button><button type="button" onclick="showTeamPanel('permissions')">Permissions</button><button type="button" onclick="showTeamPanel('ownership')">Ownership</button><button type="button" onclick="showTeamPanel('activity')">Activity log</button><button type="button" onclick="showTeamPanel('devices')">Devices</button></div>
+          <section class="team-card staff-management-panel" data-team-panel="users" aria-labelledby="staff-accounts-title"><div class="team-actions"><button class="btn btn-primary" onclick="showTeamPanel('users');document.getElementById('onlineAccountCreate').scrollIntoView({block:'start'});document.getElementById('newLoginId').focus()">+ Create New User</button><input id="teamUserSearch" placeholder="Search login ID" oninput="filterTeamUsers()"></div>
             <h3 id="staff-accounts-title">Manage existing users</h3>
             <section class="user-account-list" id="localAccounts">
               <ul id="loginUsersTable" class="user-list"></ul><details><summary>Deactivated local users</summary><ul id="deactivatedLocalUsers" class="user-list"></ul></details>
@@ -972,11 +984,12 @@
             </section>
             <p id="staffSearchEmpty" role="status" hidden>No matching login IDs.</p>
           </section>
-        <section class="team-card"><h3>Manager Access Controls</h3><p>Choose each permission or switch all access together.</p>
+        <section class="team-card" data-team-panel="permissions"><h3>Manager Access Controls</h3><p>Default access applies to managers without an individual override.</p><label>Manager<select id="managerPermissionTarget" onchange="renderManagerControls()"><option value="">Default permissions</option></select></label>
         <div class="team-actions"><button class="mini-btn" onclick="updateManagerPermissions('all',true)">All ON</button><button class="mini-btn" onclick="updateManagerPermissions('all',false)">All OFF</button></div>
         <label class="team-toggle"><span><strong>Menu Edit (Individual)</strong><small>Allow editing items and prices</small></span><input id="manager-menuEdit" type="checkbox" role="switch" onchange="updateManagerPermissions('menuEdit',this.checked)"></label><label class="team-toggle"><span><strong>Shift Box</strong><small>View and tally cash</small></span><input id="manager-shiftBox" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftBox',this.checked)"></label><label class="team-toggle"><span><strong>Staff Attendance</strong><small>View staff attendance</small></span><input id="manager-staffAttendance" type="checkbox" role="switch" onchange="updateManagerPermissions('staffAttendance',this.checked)"></label><label class="team-toggle"><span><strong>Shift & Messages</strong><small>View shift updates</small></span><input id="manager-shiftMessages" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftMessages',this.checked)"></label></section>
-        <section class="team-card"><h3>Ownership Transfer</h3><p>Adding a Co-Owner retains all existing Owner access.</p><div id="teamOwners"></div><div class="ownership-add" id="coOwnerControls" hidden><label for="coOwnerCandidate">Select an existing staff or manager ID</label><div class="ownership-row"><select id="coOwnerCandidate"><option value="">Select account</option></select><button id="addCoOwnerButton" type="button" class="btn btn-primary">Add Co-Owner</button></div><p id="coOwnerFeedback" role="status"></p><button type="button" class="ownership-create" onclick="document.getElementById('onlineAccountCreate').scrollIntoView({block:'start'});document.getElementById('newLoginId').focus()">Create a new login ID first</button></div><h3>Actions by Owner Name</h3><ul id="majorActionLog"></ul></section>
-          <section class="team-card staff-management-panel" id="onlineAccountCreate" aria-labelledby="staff-create-title">
+        <section class="team-card" data-team-panel="ownership"><h3>Ownership Management</h3><p>Adding a Co-Owner retains all existing Owner access.</p><div id="teamOwners"></div><div class="ownership-add" id="coOwnerControls" hidden><label for="coOwnerCandidate">Select an existing staff or manager ID</label><div class="ownership-row"><select id="coOwnerCandidate"><option value="">Select account</option></select><button id="addCoOwnerButton" type="button" class="btn btn-primary">Add Co-Owner</button></div><p id="coOwnerFeedback" role="status"></p><button type="button" class="ownership-create" onclick="document.getElementById('onlineAccountCreate').scrollIntoView({block:'start'});document.getElementById('newLoginId').focus()">Create a new login ID first</button></div></section><section class="team-card" data-team-panel="activity"><h3>Actions by Owner Name</h3><div class="team-actions"><input id="activitySearch" placeholder="Search user or action" oninput="renderMajorActions()"><input type="date" id="activityDate" onchange="renderMajorActions()"><button class="mini-btn" onclick="exportActivityLog()">Export (.xlsx)</button></div><ul id="majorActionLog"></ul><button class="mini-btn" onclick="majorActionLimit+=60;renderMajorActions()">Show more</button></section>
+        <section class="team-card" data-team-panel="devices"><h3>Active sessions</h3><p>Last seen on updated apps. Sign out a session without deleting any shop data.</p><button class="mini-btn" onclick="refreshDeviceList()">Refresh devices</button><div id="teamDeviceList"></div></section>
+          <section class="team-card staff-management-panel" id="onlineAccountCreate" data-team-panel="users" aria-labelledby="staff-create-title">
             <h3 id="staff-create-title">Create login ID</h3>
             <div class="cloud-settings-fields" id="addUserFields">
               <div class="field-group">
@@ -997,7 +1010,7 @@
               </div>
               <button type="button" class="btn btn-primary" id="addUserButton">+ Create Login ID</button>
               <p id="cloudStaffResult" class="cloud-feedback" role="status"></p>
-              <input type="text" id="cloudStaffPassword" aria-label="Generated staff password" readonly hidden />
+              <input type="password" id="cloudStaffPassword" aria-label="Generated staff password" readonly hidden /><button type="button" class="mini-btn" onclick="const p=document.getElementById('cloudStaffPassword');if(p.hidden)return;p.type=p.type==='password'?'text':'password';">Show / hide generated password</button>
             </div>
           </section>
       </div>
@@ -1512,12 +1525,12 @@
       "    const day = dayMap[entry.date];",
       "    day.drawerAdded = (day.drawerAdded || 0) + Number(entry.amount || 0);",
       "  }",
-      "  const dayRows = [[\"Date\", \"Total Bills\", \"Cash Sales\", \"UPI/Card Sales\", \"Total Sales\", \"Expenses\", \"Cash in Drawer\", \"Drawer Shortfall\", \"Net Profit\"]];",
-      "  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, Math.max(0,d.cash + (d.drawerAdded || 0) - d.exp), Math.max(0,d.exp-d.cash-(d.drawerAdded||0)), d.sales - d.exp]));",
+      "  const dayRows = [[\"Date\", \"Total Bills\", \"Cash Sales\", \"UPI/Card Sales\", \"Total Sales\", \"Expenses\", \"Cash in Drawer\", \"Drawer Shortfall\", \"Net Balance\"]];",
+      "  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, raviDrawerSummary(body,d.date).available, raviDrawerSummary(body,d.date).shortfall, d.sales - d.exp]));",
       "  const billRows = [[\"Bill No\", \"Date\", \"Time\", \"Staff\", \"Type\", \"Customer\", \"Mode\", \"Items\", \"Subtotal\", \"Packing\", \"Discount\", \"GST\", \"Grand Total\"]];",
       "  bills.forEach(b => billRows.push([b.billNo, b.date, b.time || (b.timestamp > 0 ? Utilities.formatDate(new Date(b.timestamp), \"Asia/Kolkata\", \"hh:mm a\") : \"\"), b.staff || \"\", b.type || \"\", b.customer || \"\", b.mode || \"\", (b.items || []).map(i => i.name + \" x\" + i.qty).join(\"; \"), Number(b.sub || 0), Number(b.packing || 0), Number(b.discount || 0), Number(b.gst || 0), Number(b.total || 0)]));",
-      "  const expRows = [[\"Date\", \"Category\", \"Note\", \"Amount\"]];",
-      "  expenses.forEach(e => expRows.push([e.date, e.cat, e.note, Number(e.amount || 0)]));",
+      "  const expRows = [[\"Date\", \"Category\", \"Note\", \"Amount\", \"Payment\"]];",
+      "  expenses.forEach(e => expRows.push([e.date, e.cat, e.note, Number(e.amount || 0),e.payment||\"Cash (legacy)\"]));",
       "  const attRows = [[\"Employee\", \"Date\", \"In Time\", \"Out Time\", \"Duration\", \"Device\"]];",
       "  attendance.forEach(a => attRows.push([a.name, a.date, a.inTime, a.outTime || \"Active\", a.duration || \"-\", a.device || \"\"]));",
       "  const enabled = new Set(body.exportSettings?.tabs || [\"bills\", \"expenses\", \"attendance\", \"stock\", \"advances\"]);",
@@ -1631,7 +1644,7 @@
       "  } finally {",
       "    lock.releaseLock();",
       "  }",
-      "}",
+      "}"
     ].join("\n");
 
     const defaultMenu = [
@@ -1729,6 +1742,7 @@
       updatedAt: 0
     });
 
+    let managerOverrides = {}, majorActionLimit=60, staffPanel="attendance", noticeFilter="all";
     const managerKeys = ["menuEdit", "shiftBox", "staffAttendance", "shiftMessages"];
     function normalizedManagerPermissions(value) {
       return Object.fromEntries(managerKeys.map(k => [k, value?.[k] === true]));
@@ -1765,25 +1779,28 @@
     function logMajorAction(action) {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       const log = safeStorageGet("tc_major_actions", []);
-      safeStorageSet("tc_major_actions", [...log, { uid: crypto.randomUUID(), action, actorName: actorName(), role: getLoggedAccount().role, at: Date.now() }]);
+      safeStorageSet("tc_major_actions", [...log, { uid: crypto.randomUUID(), action, actorName: actorName(), role: getLoggedAccount().role, device: DEVICE_LABEL, at: Date.now() }]);
       renderMajorActions();
     }
     function renderMajorActions() {
       const list = document.getElementById("majorActionLog"); if (!list) return;
-      const rows = safeStorageGet("tc_major_actions", []).slice(-30).reverse();
+      const all = safeStorageGet("tc_major_actions", []).slice().sort((a,b)=>b.at-a.at);
+      const search=(document.getElementById("activitySearch")?.value||"").toLowerCase(), day=document.getElementById("activityDate")?.value;
+      const rows=all.filter(row=>(!search||(row.actorName+" "+row.action).toLowerCase().includes(search))&&(!day||parseAnyDateToISO(getTodayDDMMYYYY(new Date(row.at)))===day)).slice(0,majorActionLimit);
       const makeLine = row => {
         const line = document.createElement("li"); line.textContent = row.actorName + " • " + row.action + " • " + new Date(row.at).toLocaleString(); return line;
       };
       list.replaceChildren(...rows.map(makeLine));
-      document.getElementById("homeMajorActions").replaceChildren(...rows.slice(0,3).map(makeLine));
+      document.getElementById("homeMajorActions").replaceChildren(...all.slice(0,3).map(makeLine));
     }
     async function updateManagerPermissions(key, value) {
       if (getLoggedAccount().role !== "Owner" || sessionStorage.getItem("tc_session_logged") !== "1") return;
-      const next = {...settings.managerPermissions};
+      const target = document.getElementById("managerPermissionTarget").value;
+      const next = {...(target ? managerOverrides[target] || settings.managerPermissions : settings.managerPermissions)};
       for (const k of managerKeys) if (key === "all" || key === k) next[k] = value === true;
       try {
-        if (RaviCloud.ownerConnected()) await RaviCloud.owner(settings.gdriveUrl, "manager.permissions", { permissions: next });
-        settings.managerPermissions = next;
+        if (RaviCloud.ownerConnected()) await RaviCloud.owner(settings.gdriveUrl, "manager.permissions", { permissions: next, ...(target ? {id:target} : {}) });
+        if(target) managerOverrides[target]=next; else settings.managerPermissions = next;
         safeStorageSet("tc_settings", settings);
         logMajorAction("Manager permissions updated");
         renderManagerControls();
@@ -1802,10 +1819,60 @@
       document.getElementById("homeAdminGroup").hidden = !owner && !managerPerm("menuEdit");
       document.getElementById("homeRecentActions").hidden = !owner;
       document.getElementById("homeMenuCount").textContent = menu.length + " active items";
+      refreshHomeMetrics();
     }
     function renderManagerControls() {
-      for (const k of managerKeys) document.getElementById("manager-" + k).checked = settings.managerPermissions[k] === true;
+      const target = document.getElementById("managerPermissionTarget").value;
+      const selected = target ? managerOverrides[target] || settings.managerPermissions : settings.managerPermissions;
+      for (const k of managerKeys) document.getElementById("manager-" + k).checked = selected[k] === true;
     }
+
+    function showTeamPanel(panel) {
+      if(panel!=="users"){const pwd=document.getElementById("cloudStaffPassword");pwd.value="";pwd.hidden=true;pwd.type="password";}
+      for(const e of document.querySelectorAll("[data-team-panel]")) e.classList.toggle("ravi-panel-hidden",e.dataset.teamPanel!==panel);
+      const buttons=[...document.querySelectorAll("#teamPanelTabs button")]; buttons.forEach((b,i)=>b.classList.toggle("selected",["users","permissions","ownership","activity","devices"][i]===panel));
+      if(panel==="activity") renderMajorActions();
+      if(panel==="devices") void refreshDeviceList();
+    }
+    function filterTeamUsers(){const q=document.getElementById("teamUserSearch").value.toLowerCase();for(const e of document.querySelectorAll("#cloudStaffList>li,#loginUsersTable>li,#deactivatedUsers>li,#deactivatedLocalUsers>li"))e.classList.toggle("ravi-panel-hidden",!e.textContent.toLowerCase().includes(q));}
+    async function sendStaffReply(event){event.preventDefault();const form=event.currentTarget,button=form.querySelector("button");button.disabled=true;try{await RaviCloud.staffMessage(form.elements.note.value.trim());form.reset();showToast("Message sent.");}catch(e){showToast(e.message);}finally{button.disabled=false;}}
+    function showStaffPanel(panel){staffPanel=panel; if(panel==="advances"&&!primaryOwnerControls())staffPanel="attendance";
+      for(const e of document.querySelectorAll("[data-staff-panel]"))e.classList.toggle("ravi-panel-hidden",!e.dataset.staffPanel.split(" ").includes(staffPanel));
+      document.getElementById("staffAdvanceTab").hidden=!primaryOwnerControls();
+      document.getElementById("ownerStaffEntries").classList.toggle("ravi-panel-hidden",staffPanel==="attendance");
+      [...document.querySelectorAll("#staffPanelTabs button")].forEach((b,i)=>b.classList.toggle("selected",["attendance","advances","messages"][i]===staffPanel));
+      renderShopEntries();
+    }
+    function refreshHomeMetrics(){
+      const shown=sessionStorage.getItem("tc_session_logged")==="1"&&getLoggedAccount().role==="Owner";
+      document.getElementById("homeMetrics").hidden=!shown; document.getElementById("homeSalesHero").hidden=!shown;
+      if(!shown){document.getElementById("homeStockWarning").hidden=true;return;}
+      const day=parseAnyDateToISO(getTodayDDMMYYYY()), rows=bills.filter(b=>parseAnyDateToISO(b.date)===day), ex=expenses.filter(e=>parseAnyDateToISO(e.date)===day);
+      const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0);
+      document.getElementById("homeSalesAmount").textContent=moneyLabel(sum(rows,b=>Number(b.total||0)));
+      document.getElementById("homeBillCount").textContent=rows.length+" bills";
+      document.getElementById("homeDrawer").textContent=moneyLabel(computeDrawer(day).available);
+      document.getElementById("homeOnline").textContent=moneyLabel(sum(rows,billOnlineAmount));
+      document.getElementById("homeExpenses").textContent=moneyLabel(sum(ex,e=>Number(e.amount||0)));
+      document.getElementById("homeDuty").textContent=new Set(attendance.filter(a=>!a.outTimestamp&&parseAnyDateToISO(a.date)===day).map(a=>a.userId||a.name)).size;
+      const warnings=inboxRows().filter(n=>["stock","expiry"].includes(notificationType(n)) && /low stock|out of stock|expir/i.test(inboxTitle(n)));
+      const warning=document.getElementById("homeStockWarning");warning.hidden=!warnings.length;warning.textContent=warnings.length+" stock alerts · View inventory →";
+    }
+    function setReportRange(range){const date=new Date(); const today=parseAnyDateToISO(getTodayDDMMYYYY(date)); const start=new Date(today+"T00:00:00Z");let end=today;
+      if(range==="yesterday"){start.setUTCDate(start.getUTCDate()-1);end=start.toISOString().slice(0,10);}
+      if(range==="week")start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));if(range==="month")start.setUTCDate(1);
+      document.getElementById("filterFromDate").value=start.toISOString().slice(0,10);document.getElementById("filterToDate").value=end;renderSummary();
+    }
+    function renderSalesAnalytics(rows, dayRows){const host=document.getElementById("salesAnalytics");host.replaceChildren();
+      const max=Math.max(1,...dayRows.map(d=>d.sales));for(const d of dayRows.slice(0,14)){const line=document.createElement("div");line.className="analytics-row";const label=document.createElement("span"); label.textContent=d.date;const track=document.createElement("div");const bar=document.createElement("i");bar.style.width=Math.max(0,d.sales/max*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(d.sales);line.append(label,track,amount);host.append(line);}
+      const groups=[["Best-selling items",rows.flatMap(b=>(b.items||[]).map(i=>[i.name,Number(i.qty||0)]))],["Category revenue",rows.flatMap(b=>(b.items||[]).map(i=>[i.cat||"Other",Number(i.qty||0)*Number(i.price||0)]))],["Staff sales",rows.map(b=>[b.billedBy||b.staff||"Unknown",Number(b.total||0)])],["Peak billing hours",rows.map(b=>[String(b.time||"").replace(/:.*?(am|pm)$/i," $1")||"Unknown",1])]];
+      for(const [title,data] of groups){const sums=new Map();for(const [k,v] of data)sums.set(k,(sums.get(k)||0)+v);const h=document.createElement("h3");h.textContent=title;host.append(h);for(const [name,value] of [...sums].sort((a,b)=>b[1]-a[1]).slice(0,5)){const line=document.createElement("p");line.className="analytics-line";line.textContent=name+" · "+(title.includes("revenue")||title.includes("sales")?moneyLabel(value):value);host.append(line);}}
+    }
+    function exportActivityLog(){if(!canConfigureBilling())return;const rows=safeStorageGet("tc_major_actions",[]);saveOrShareFile(generateXlsxBytes([{name:"Activity",rows:[["User","Action","Device","Date"],...rows.map(r=>[r.actorName,r.action,r.device||"",new Date(r.at).toLocaleString()])]}]),"RAVI_Activity.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
+    async function refreshDeviceList(){const host=document.getElementById("teamDeviceList");host.textContent="Loading…";try{const result=await RaviCloud.owner(settings.gdriveUrl,"device.list");host.replaceChildren();for(const d of result.devices||[]){const line=document.createElement("div");line.className="device-row";const label=document.createElement("span");label.textContent=d.id+" · "+d.label+" · "+new Date(d.lastSeen).toLocaleString()+(d.revoked?" · Signed out":"");line.append(label);if(!d.revoked&&d.id!==getLoggedAccount().username){const b=document.createElement("button");b.className="mini-btn";b.textContent="Sign out";b.onclick=async()=>{if(!confirm("Sign out this session?"))return;try{await RaviCloud.owner(settings.gdriveUrl,"device.logout",{id:d.id,sessionDeviceTarget:d.session});await refreshDeviceList();}catch(e){showToast(e.message);}};line.append(b);}host.append(line);}if(!host.childElementCount)host.textContent="No updated app sessions yet.";}catch(e){host.textContent=e.message;}}
+    function notificationType(row){const title=inboxTitle(row);return /expir/i.test(title)?"expiry":/stock/i.test(title)?"stock":"staff";}
+    function setNoticeFilter(filter){noticeFilter=filter;renderStaffActivity();}
+
     function initAuthUsers() {
       let savedUsers = safeStorageGet("tc_auth_users", null);
       if (Array.isArray(savedUsers) && savedUsers.length > 0) {
@@ -1958,6 +2025,8 @@
       badge.textContent = status[0];
       badge.dataset.tone = status[1];
       badge.setAttribute("aria-label","Cloud sync: " + status[0]);
+      if(state==="synced") {safeStorageSet("tc_last_sync_at",Date.now());}
+      const label=document.getElementById("homeSyncInfo"); if(label) label.textContent=state==="synced"?"Last synced "+getNowTimeIST() : status[0]+" · Saved locally";
     }
 
     function showToast(msg, tone) {
@@ -2227,6 +2296,7 @@
     }
 
     function getCurrentActiveShift() {
+      if (typeof RaviCloud!=="undefined" && (RaviCloud.isOnlineOwner()||isCloudStaff()) && RaviCloud.remoteShiftReady()) return RaviCloud.activeShift();
       if (isCloudStaff()) return attendance.find(shift => !shift.outTimestamp && RaviCloud.ownsRecord(shift)) || null;
       if (!activeShiftUid) return null;
       const shift = attendance.find(a => a.uid === activeShiftUid && !a.outTimestamp);
@@ -2289,10 +2359,13 @@
 
     function closeStaffLoginModal() { document.getElementById("staffLoginModal").classList.remove("open"); }
 
-    function punchInStaff() {
+    async function punchInStaff() {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       const name = isCloudStaff() ? getLoggedAccount().username : document.getElementById("staffNameInput").value.trim();
       if (!name) return showToast("Enter employee name.");
+      if (RaviCloud.isOnlineOwner()||isCloudStaff()) {
+        try {await RaviCloud.changeShift("in",name);closeStaffLoginModal();updateStaffUIState();if(activeTabName==="staff")renderAttendance();showToast("Punch IN recorded.");}catch(e){showToast(e.message);}return;
+      }
       if (getCurrentActiveShift()) return showToast("Punch OUT the active shift before starting another.");
       const now = Date.now();
       const record = { uid: crypto.randomUUID(), name, date: getTodayDDMMYYYY(new Date(now)), inTime: getNowTimeIST(new Date(now)), inTimestamp: now, outTime: "", outTimestamp: 0, duration: "", device: DEVICE_LABEL, updatedAt: now };
@@ -2316,8 +2389,11 @@
       punchOutByUid(shift.uid); closeStaffLoginModal();
     }
 
-    function punchOutByUid(uid) {
+    async function punchOutByUid(uid) {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
+      if(RaviCloud.isOnlineOwner()||isCloudStaff()){
+        try{await RaviCloud.changeShift("out",null,uid);updateStaffUIState();if(activeTabName==="staff")renderAttendance();showToast("Punch OUT recorded.");}catch(e){showToast(e.message);}return;
+      }
       const record = attendance.find(a => a.uid === uid);
       if (!record || record.outTimestamp || !RaviCloud.ownsRecord(record)) return;
       const now = Date.now();
@@ -2346,6 +2422,10 @@
       document.getElementById("managerAttendanceForm").hidden = !(isCloudStaff() && managerPerm("staffAttendance"));
       const visibleAttendance = isCloudStaff() && managerPerm("staffAttendance") ? RaviCloud.managerAttendance() : attendance;
       document.getElementById("attendanceCountBadge").textContent = visibleAttendance.length + " records";
+      const today=getTodayDDMMYYYY(), active=visibleAttendance.filter(a=>!a.outTimestamp), counts=new Map();
+      for(const a of active)counts.set(a.userId||a.name,(counts.get(a.userId||a.name)||0)+1);
+      document.getElementById("staffDutyCount").textContent=new Set(active.filter(a=>a.date===today).map(a=>a.userId||a.name)).size;
+      document.getElementById("staffPendingCount").textContent=active.filter(a=>a.date!==today||counts.get(a.userId||a.name)>1).length;
       const tbody = document.getElementById("attendanceTable");
       const loadBtn = document.getElementById("loadMoreAttBtn");
       if (!visibleAttendance.length) {
@@ -2355,7 +2435,7 @@
       const slice = visibleAttendance.slice(0, attLimit);
       tbody.innerHTML = slice.map(a => {
         const isOpen = !a.outTimestamp;
-        return `<tr><td><b>${a.name}</b></td><td>${a.date}</td><td style="color:var(--green);font-weight:700;">${a.inTime}</td><td>${isOpen ? `<span class="status-pill status-in">Active (IN)</span>` : `<b>${a.outTime}</b>`}</td><td>${a.duration || "-"}</td><td><small style="color:var(--muted);">${a.device || ""}</small>${isOpen ? `<button class="mini-btn del" style="margin-left:4px;" onclick="punchOutByUid('${a.uid}')">Out</button>` : ""}</td></tr>`;
+        return `<tr><td><b>${a.name}</b></td><td>${a.date}</td><td style="color:var(--green);font-weight:700;">${a.inTime}</td><td>${isOpen ? `<span class="status-pill status-in">${a.date!==getTodayDDMMYYYY()?"Pending OUT":counts.get(a.userId||a.name)>1?"Duplicate IN":"Active (IN)"}</span>` : `<b>${a.outTime}</b>`}</td><td>${a.duration || "-"}</td><td><small style="color:var(--muted);">${a.device || ""}</small>${isOpen ? `<button class="mini-btn del" style="margin-left:4px;" onclick="punchOutByUid('${a.uid}')">Out</button>` : ""}</td></tr>`;
       }).join("");
       if (loadBtn) loadBtn.style.display = visibleAttendance.length > attLimit ? "block" : "none";
     }
@@ -2388,6 +2468,7 @@
 
     function showSettingsPanel(panel) {
       const settingsTab = document.getElementById("tab-settings");
+      if(panel==="users")showTeamPanel("users");else{const pwd=document.getElementById("cloudStaffPassword");if(pwd){pwd.value="";pwd.hidden=true;}}
       for (const button of settingsTab.querySelectorAll("[data-settings-button]")) {
         button.setAttribute("aria-pressed", String(button.dataset.settingsButton === panel));
       }
@@ -2433,7 +2514,7 @@
       if (primaryTab) primaryTab.classList.add("active");
       window.scrollTo(0,0);
       if (tab === "pos") requestAnimationFrame(fitBillingCounter);
-      if (tab === "staff") { renderAttendance(); renderShopEntries(); if (RaviCloud.ownerConnected()) loadEntryStaff(); }
+      if (tab === "staff") { renderAttendance(); showStaffPanel(getLoggedAccount().role==="Staff" || (getLoggedAccount().role==="Manager"&&!managerPerm("staffAttendance"))?"messages":staffPanel); if (RaviCloud.ownerConnected()) loadEntryStaff(); }
       if (tab === "my-bills") { myBillLimit = 50; renderMyBills(); }
       if (tab === "stock") {
         const field = document.getElementById("stockMenuItem");
@@ -2697,7 +2778,7 @@
       // The persisted bill is also the sync outbox entry, so checkout needs only one durable write.
       if (!safeStorageSet("tc_bills", next)) return;
       bills = next;
-      logMajorAction("Bill saved: " + bill.billNo);
+      logMajorAction("Bill saved: " + bill.billNo); refreshHomeMetrics();
       syncSplitCash("");
       lastBill = next[0]; clearCart();
       closeBillDrawer();
@@ -3037,6 +3118,22 @@
     }
     function moneyLabel(value) {return "₹" + Number(Number(value || 0).toFixed(2)).toLocaleString("en-IN");}
     // Existing canonical cash records are shopEntries(kind=cash); no separate database.
+    function computeDrawer(dayISO) {
+      const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0), day=row=>parseAnyDateToISO(row.date);
+      const rows=drawerEntries(dayISO), prior=drawerEntries().filter(r=>r.movement==="closing"&&day(r)<dayISO).sort((a,b)=>day(b).localeCompare(day(a))||(b.updatedAt||0)-(a.updatedAt||0))[0];
+      const between=r=>prior&&day(r)>day(prior)&&day(r)<dayISO;
+      const movement=r=>Number(r.amount||0)*(r.movement==="withdrawal"?-1:r.movement==="closing"?0:1);
+      const advanceMovement=r=>Number(r.amount||0)*(r.movement==="repayment"?1:-1);
+      const opening=prior?Math.max(0,Number(prior.amount||0)+sum(bills.filter(between),billCashAmount)+sum(shopEntries.filter(r=>r.kind==="cash"&&between(r)),movement)-sum(expenses.filter(e=>between(e)&&(!e.payment||e.payment==="Cash")),e=>Number(e.amount||0))+sum(shopEntries.filter(r=>r.kind==="advance"&&r.payment==="Cash"&&between(r)),advanceMovement)):0;
+      const cashSales=sum(bills.filter(b=>day(b)===dayISO),billCashAmount);
+      const addedCash=sum(rows.filter(r=>!r.movement||r.movement==="deposit"),r=>Number(r.amount||0));
+      const withdrawals=sum(rows.filter(r=>r.movement==="withdrawal"),r=>Number(r.amount||0));
+      const expenseTotal=sum(expenses.filter(e=>day(e)===dayISO&&(!e.payment||e.payment==="Cash")),e=>Number(e.amount||0));
+      const advances=sum(shopEntries.filter(r=>r.kind==="advance"&&r.payment==="Cash"&&day(r)===dayISO),r=>Number(r.amount||0)*(r.movement==="repayment"?-1:1));
+      const expected=opening+cashSales+addedCash-withdrawals-expenseTotal-advances;
+      const closing=rows.filter(r=>r.movement==="closing").sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+      return {opening,cashSales,addedCash,withdrawals,expenseTotal,advances,available:Math.max(0,expected),shortfall:Math.max(0,-expected),counted:closing?.amount,variance:closing?Number(closing.amount)-expected:undefined};
+    }
     function drawerEntries(dayISO) {
       return shopEntries.filter(row => row.kind === "cash" && (!dayISO || parseAnyDateToISO(row.date) === dayISO));
     }
@@ -3050,7 +3147,7 @@
       list.replaceChildren();
       for (const row of entries.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100)) {
         const line = document.createElement("p");
-        line.textContent = moneyLabel(row.amount) + " · " + (row.note || "Cash added") + " · " + row.date + (row.by ? " · " + row.by : "");
+        line.textContent = moneyLabel(row.amount) + " · " + (row.movement==="withdrawal"?"Withdrawn":row.movement==="closing"?"Counted closing":"Added") + " · " + (row.note || "Cash added") + " · " + row.date + (row.by ? " · " + row.by : "");
         list.append(line);
       }
       if (!list.childElementCount) list.textContent = "No entries yet.";
@@ -3086,17 +3183,17 @@
       const upiCardSum = todayBills.reduce((sum,bill)=>sum+billOnlineAmount(bill),0);
       const expSum = todayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
       const drawerAdded = drawerEntries(todayISO).reduce((sum,row)=>sum+Number(row.amount||0),0);
-      const drawer = drawerBalance(cashSum,drawerAdded,expSum);
-      renderDrawerEntries("cashEntryList",drawerEntries());
+      const drawer = computeDrawer(todayISO);
+      renderDrawerEntries("cashEntryList",drawerEntries(parseAnyDateToISO(getTodayDDMMYYYY())));
       document.getElementById("kpiSales").textContent = "₹" + salesSum;
       document.getElementById("kpiBillsSub").textContent = `${todayBills.length} bills today`;
       document.getElementById("kpiCashDrawer").textContent = moneyLabel(drawer.available);
       showDrawerShortfall("kpiCashShortfall",drawer.shortfall);
-      document.getElementById("kpiCashSub").textContent = `Cash ₹${cashSum} + Added ₹${drawerAdded} − Expenses ₹${expSum}`;
+      document.getElementById("kpiCashSub").textContent = `Opening ₹${drawer.opening} + Cash ₹${cashSum} + Added ₹${drawer.addedCash} − Cash out ₹${drawer.withdrawals+drawer.expenseTotal+drawer.advances}`;
       document.getElementById("kpiUpiSales").textContent = "₹" + upiCardSum;
       document.getElementById("kpiUpiSub").textContent = `UPI / Card / Split (non-cash)`;
       document.getElementById("kpiExp").textContent = "₹" + expSum;
-      document.getElementById("kpiProfitSub").textContent = `Net Profit: ₹${salesSum - expSum}`;
+      document.getElementById("kpiProfitSub").textContent = `Net Balance: ₹${salesSum - expSum}`;
 
       const { fBills: datedBills, fExpenses, fromVal, toVal } = getFilteredRecordsByDate();
       const staffFilter = document.getElementById("salesStaffFilter");
@@ -3110,9 +3207,10 @@
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
       });
       const dayRows = buildDayWiseMap(fBills, fExpenses, cashEntries);
+      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
-        ? dayRows.slice(0, 60).map(d => `<tr><td><b>${d.date}</b></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(drawerBalance(d.cash,d.drawerAdded,d.exp).available)}${drawerBalance(d.cash,d.drawerAdded,d.exp).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(drawerBalance(d.cash,d.drawerAdded,d.exp).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
+        ? dayRows.slice(0, 60).map(d => `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(computeDrawer(d.iso).available)}${computeDrawer(d.iso).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(computeDrawer(d.iso).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
         : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No records for selected dates</td></tr>`;
 
       document.getElementById("totalBillsBadge").textContent = fBills.length + " bills";
@@ -3128,10 +3226,11 @@
       if (reportDetail) renderReportDetail();
     }
 
-    let reportDetail = null, reportDetailLimit = 60;
+    let reportDetail = null, reportDetailLimit = 60, reportDay = "";
+    function openReportDay(day){openReportDetail("sales");reportDay=day;renderReportDetail();}
     function openReportDetail(kind) {
       if (sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner" || !["sales","online","expenses"].includes(kind)) return;
-      reportDetail = kind; reportDetailLimit=60;
+      reportDetail = kind; reportDay=""; reportDetailLimit=60;
       document.getElementById("reportOverview").hidden=true;
       document.getElementById("reportDrilldown").hidden=false;
       document.getElementById("reportExpenseForm").reset();
@@ -3143,10 +3242,10 @@
     }
     function renderReportDetail() {
       if (!reportDetail || sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return;
-      const today = parseAnyDateToISO(getTodayDDMMYYYY()), exp = reportDetail === "expenses", online = reportDetail === "online";
+      const today = reportDay || parseAnyDateToISO(getTodayDDMMYYYY()), exp = reportDetail === "expenses", online = reportDetail === "online";
       const records = (exp ? expenses : bills).filter(r=>parseAnyDateToISO(r.date)===today && (!online || billOnlineAmount(r)>0));
       const value = r=>exp ? Number(r.amount||0) : online ? billOnlineAmount(r) : Number(r.total||0);
-      document.getElementById("reportDetailTitle").textContent = exp ? "Today's Expenses" : online ? "Today's Online Sales" : "Today's Sales";
+      document.getElementById("reportDetailTitle").textContent = exp ? "Today's Expenses" : online ? "Today's Online Sales" : reportDay ? "Sales · "+reportDay : "Today's Sales";
       document.getElementById("reportDetailTotal").textContent = moneyLabel(records.reduce((sum,r)=>sum+value(r),0))+" · "+records.length+(exp?" expenses":" bills");
       document.getElementById("reportExpenseForm").hidden=!exp;
       const list=document.getElementById("reportDetailRows"); list.replaceChildren();
@@ -3159,6 +3258,7 @@
         if (!exp) {const button=document.createElement("button");button.type="button";button.className="mini-btn";button.textContent="View";button.onclick=()=>openReceiptByUid(r.uid||r.billNo);line.append(button);}
         list.append(line);
       }
+      if(reportDay&&!exp){const ex=expenses.filter(e=>parseAnyDateToISO(e.date)===today),drawer=computeDrawer(today);for(const [label,records] of [["Expenses",ex.map(e=>moneyLabel(e.amount)+" · "+e.cat+" · "+e.note)],["Drawer transactions",drawerEntries(today).map(e=>moneyLabel(e.amount)+" · "+(e.movement||"deposit")+" · "+e.note)],["Drawer summary",["Opening "+moneyLabel(drawer.opening),"Expected closing "+moneyLabel(drawer.available),"Shortfall "+moneyLabel(drawer.shortfall)]]]){const h=document.createElement("h3");h.textContent=label;list.append(h);for(const text of records){const p=document.createElement("p");p.textContent=text;list.append(p);}}}
       if (!list.childElementCount) list.textContent=exp?"No expenses today.":"No bills today.";
       document.getElementById("reportDetailMore").hidden=records.length<=reportDetailLimit;
     }
@@ -3166,7 +3266,7 @@
       event.preventDefault();
       if (getLoggedAccount().role!=="Owner" || sessionStorage.getItem("tc_session_logged")!=="1" || reportDetail!=="expenses") return;
       const form=event.currentTarget, data=new FormData(form);
-      if (saveExpenseRecord(data.get("amount"),data.get("category"),data.get("note"))) {form.reset();renderSummary(); }
+      if (saveExpenseRecord(data.get("amount"),data.get("category"),data.get("note"),data.get("payment"))) {form.reset();renderSummary(); }
     }
 
     function stockBalances(entries, bills) {
@@ -3238,15 +3338,16 @@
 
     function renderShiftBox() {
       if (!managerPerm("shiftBox")) return;
+      const movement=document.getElementById("shiftMovementLabel");if(movement){movement.hidden=isCloudStaff();if(isCloudStaff())movement.querySelector("select").value="deposit";}
       const todayISO = parseAnyDateToISO(getTodayDDMMYYYY());
       const entries = isCloudStaff() ? RaviCloud.managerDrawer()?.entries || [] : drawerEntries(todayISO);
       const cloudDrawer = isCloudStaff() ? RaviCloud.managerDrawer() : null;
       const localDrawer = drawerBalance(bills.filter(b=>parseAnyDateToISO(b.date)===todayISO).reduce((sum,b)=>sum+billCashAmount(b),0),
         entries.reduce((sum,row)=>sum+Number(row.amount||0),0),expenses.filter(e=>parseAnyDateToISO(e.date)===todayISO).reduce((sum,e)=>sum+Number(e.amount||0),0));
       const raw = Number(RaviCloud.managerCash() || 0);
-      const drawer = isCloudStaff() ? cloudDrawer || {available:Math.max(0,raw),shortfall:Math.max(0,-raw)} : localDrawer;
+      const drawer = isCloudStaff() ? cloudDrawer || {available:Math.max(0,raw),shortfall:Math.max(0,-raw)} : computeDrawer(todayISO);
       document.getElementById("shiftCashTotal").textContent = moneyLabel(drawer.available);
-      document.getElementById("shiftCashBreakdown").textContent = drawer.addedCash === undefined ? "Drawer breakdown available after Apps Script update." : "Cash "+moneyLabel(drawer.cashSales)+" · Added "+moneyLabel(drawer.addedCash)+" · Expenses "+moneyLabel(drawer.expenseTotal);
+      document.getElementById("shiftCashBreakdown").textContent = drawer.addedCash === undefined ? "Drawer breakdown available after Apps Script update." : "Opening "+moneyLabel(drawer.opening)+" · Cash "+moneyLabel(drawer.cashSales)+" · Added "+moneyLabel(drawer.addedCash)+" · Cash expenses "+moneyLabel(drawer.expenseTotal)+" · Withdrawn "+moneyLabel(drawer.withdrawals)+" · Advances "+moneyLabel(drawer.advances)+(drawer.counted===undefined?"":" · Counted "+moneyLabel(drawer.counted)+" · Variance "+moneyLabel(drawer.variance));
       showDrawerShortfall("shiftCashShortfall",drawer.shortfall);
       renderDrawerEntries("shiftDrawerEntries",entries);
     }
@@ -3263,7 +3364,7 @@
       const amount = Number(data.get("amount"));
       const manufactured = data.get("manufactured");
       const expiry = data.get("expiry");
-      if (kind !== "message" && (!Number.isFinite(amount) || amount <= 0 || amount > 100000000)) return showToast("Enter a valid amount or quantity.");
+      if (kind !== "message" && (!Number.isFinite(amount) || amount < 0 || (amount===0&&!(kind==="cash"&&data.get("movement")==="closing")) || amount > 100000000)) return showToast("Enter a valid amount or quantity.");
       if (["cash", "message", "stock"].includes(kind) && !note) return showToast("Fill in the required text.");
       if (["advance", "message"].includes(kind) && !recipient) return showToast("Select a staff account.");
       if (kind === "stock" && (!manufactured || !expiry || expiry < manufactured)) return showToast("Expiry must be on or after manufacture.");
@@ -3276,7 +3377,7 @@
       const now = Date.now();
       const entries = recipients.map(id => ({
         uid: crypto.randomUUID(), kind, updatedAt: now, date: getTodayDDMMYYYY(new Date(now)),
-        by: account.username, note, recipient: id, amount, ...(kind === "stock" ? { manufactured, expiry, ...(data.get("menuItemId") ? { menuItemId: Number(data.get("menuItemId")) } : {}) } : {})
+        by: account.username, note, recipient: id, amount, ...(kind==="cash"?{movement:["deposit","withdrawal","closing"].includes(data.get("movement"))?data.get("movement"):"deposit"}:kind==="advance"?{movement:data.get("movement")==="repayment"?"repayment":"advance",payment:["Cash","UPI","Salary deduction"].includes(data.get("payment"))?data.get("payment"):"Cash"}:{}), ...(kind === "stock" ? { manufactured, expiry, ...(data.get("menuItemId") ? { menuItemId: Number(data.get("menuItemId")) } : {}) } : {})
       }));
       entries.forEach(entry => { entry.actorName = actorName(); RaviCloud.tagRecord(entry); });
       if ((kind === "cash" || kind === "message") && isCloudStaff()) {
@@ -3324,24 +3425,24 @@
       document.getElementById("clearInboxRead").hidden = !primaryOwnerControls();
       const state = safeStorageGet(inboxStateKey(), {});
       const cleared = new Set(state.cleared || []);
-      const rows = inboxRows().filter(row => !cleared.has(row.uid));
+      const rows = inboxRows().filter(row => !cleared.has(row.uid)||/out of stock|expired/i.test(inboxTitle(row)));
       const seen = new Set(state.read || []);
       const unread = rows.filter(row => !seen.has(row.uid));
       alert.dataset.tone = unread.length ? "info" : "neutral";
-      alert.textContent = unread.length ? inboxTitle(unread[0])
-        + (unread.length > 1 ? " +" + (unread.length - 1) : "") : "Notifications";
+      alert.textContent = unread.length ? "Notifications ("+unread.length+")" : "Notifications";
       alert.title = alert.textContent;
       alert.setAttribute("aria-label", "Staff notifications" + (unread.length ? ", " + unread.length + " unread" : ""));
       if (!dialog.open) return;
       list.replaceChildren();
       if (!rows.length) list.textContent = "No notifications."
-      for (const row of rows) {
-        const item = document.createElement("p");
+      for (const row of rows.filter(r=>noticeFilter==="all"||notificationType(r)===noticeFilter)) {
+        const item = document.createElement("button"); item.type="button";
         const time = new Date(row.at);
-        item.className = "staff-activity-row";
+        item.className = "staff-activity-row notification-card"; item.dataset.tone=/out of stock|expired/i.test(inboxTitle(row))?"danger":notificationType(row)==="staff"?"info":"warning";
+        item.onclick=()=>{const state=safeStorageGet(inboxStateKey(),{});safeStorageSet(inboxStateKey(),{...state,read:[...new Set([...(state.read||[]),row.uid])]});void RaviCloud.syncInbox();dialog.close();if(notificationType(row)==="staff"){switchTab("staff",document.getElementById("nav-staff"));showStaffPanel("messages");}else switchTab("stock",document.getElementById("nav-stock"));renderStaffActivity();};
         if (!seen.has(row.uid)) {
           item.classList.add("staff-activity-unread");
-          item.dataset.tone = noticeTone(inboxTitle(row));
+          item.dataset.tone = /out of stock|expired/i.test(inboxTitle(row))?"danger":notificationType(row)==="staff"?"info":"warning";
         }
         const label = document.createElement("strong");
         label.textContent = inboxTitle(row);
@@ -3354,7 +3455,6 @@
     }
 
     function viewStaffActivity() {
-      if (getLoggedAccount().role === "Manager" && !managerPerm("shiftMessages")) return;
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       document.getElementById("staffActivityDialog").showModal();
       renderStaffActivity();
@@ -3374,25 +3474,25 @@
 
     function pendingMessageActions(action, endpoint, id) {
       const queue = safeStorageGet(messageQueueKey(action, endpoint, id), []);
-      return queue.filter(row => row.date === getTodayDDMMYYYY()).map(row => row.uid);
+      return queue.map(row => row.uid);
     }
 
     function confirmMessageActions(action, endpoint, id, uids) {
       const key = messageQueueKey(action, endpoint, id);
       const done = new Set(uids);
-      safeStorageSet(key, safeStorageGet(key, []).filter(row => !done.has(row.uid) && row.date === getTodayDDMMYYYY()));
+      safeStorageSet(key, safeStorageGet(key, []).filter(row => !done.has(row.uid)));
     }
 
     function changeMessageState(action, uid) {
       if (getLoggedAccount().role === "Manager" && !managerPerm("shiftMessages")) return;
       const owner = primaryOwnerControls();
-      const row = shopEntries.find(entry => entry.uid === uid && entry.kind === "message" && entry.date === getTodayDDMMYYYY());
+      const row = shopEntries.find(entry => entry.uid === uid && entry.kind === "message");
       const id = getLoggedAccount().username;
       if (!row || (action === "clear" ? !owner : !isCloudStaff() || row.recipient !== id)) return;
       const endpoint = RaviCloud.staffShopLink();
       const key = messageQueueKey(action, endpoint, id);
       const today = getTodayDDMMYYYY();
-      const queue = safeStorageGet(key, []).filter(entry => entry.date === today && entry.uid !== uid);
+      const queue = safeStorageGet(key, []).filter(entry => entry.uid !== uid);
       if (!safeStorageSet(key, [...queue, { uid, date: today }])) return;
       renderShopEntries();
       triggerBackgroundSync();
@@ -3400,8 +3500,8 @@
 
     function receiveStaffMessages(remote, id) {
       if (!Array.isArray(remote)) return;
-      const next = shopEntries.filter(row => row.kind !== "message" || row.recipient !== id);
-      next.push(...remote.filter(row => row.kind === "message" && row.recipient === id));
+      const next = shopEntries.filter(row => row.kind !== "message" || (row.recipient !== id && row.by!==id));
+      next.push(...remote.filter(row => row.kind === "message" && (row.recipient === id || row.by===id)));
       if (safeStorageSet("tc_shop_entries", next)) shopEntries = next;
       mergeShopEntries(remote.filter(row => row.kind !== "message"));
     }
@@ -3411,7 +3511,7 @@
     }
 
     function activeShopMessage(row, id) {
-      return row.kind === "message" && row.date === getTodayDDMMYYYY() && !row.clearedAt
+      return row.kind === "message" && !row.clearedAt
         && !pendingMessageActions("clear", (typeof RaviCloud === "undefined" ? settings.gdriveUrl : RaviCloud.staffShopLink()), id).includes(row.uid);
     }
 
@@ -3438,24 +3538,23 @@
       const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
       const rows = owner ? staffActivityRows() : [];
       for (const row of shopEntries) {
-        if (!owner && activeShopMessage(row, id) && row.recipient === id && !row.seenAt) {
+        if (activeShopMessage(row, id) && row.recipient === id && !row.seenAt) {
           rows.push({ uid: row.uid, at: row.updatedAt, text: row.note });
         }
         if (row.kind !== "stock") continue;
         if (prefs.updates && row.updatedAt >= earliest) rows.push({ uid: row.uid + ":stock", at: row.updatedAt, text: "Stock updated · " + row.note });
-        if (prefs.expiry && row.expiry === tomorrow) rows.push({ uid: row.uid + ":expiry:" + tomorrow, at: Date.parse(today + "T00:00:00+05:30"), text: "Expires tomorrow · " + row.note });
+        if (prefs.expiry && row.expiry && row.expiry <= new Date(Date.parse(today+"T00:00:00Z") + (prefs.expiryDays||1)*86400000).toISOString().slice(0,10)) rows.push({uid:row.uid+":expiry:"+row.expiry,at:Date.parse(today+"T00:00:00+05:30"),text:(row.expiry<today?"Expired":row.expiry===today?"Expires today":row.expiry===tomorrow?"Expires tomorrow":"Expiring soon")+" · "+row.note});
       }
       if (prefs.updates) {
         for (const [itemId, row] of Object.entries(currentStockBalances())) {
-          if (row.quantity <= 5) rows.push({ uid: "low:" + itemId + ":" + today + ":" + row.quantity,
-            at: Date.parse(today + "T00:00:00+05:30"), text: "Low stock · " + row.name + " (" + row.quantity + ")" });
+          if (row.quantity <= (prefs.lowThreshold??5)) rows.push({ uid: "low:" + itemId + ":" + row.quantity,
+            at: Date.parse(today + "T00:00:00+05:30"), text: (row.quantity===0?"Out of stock · ":"Low stock · ") + row.name + " (" + row.quantity + ")" });
         }
       }
-      return rows.sort((a, b) => b.at - a.at).slice(0, 50);
+      return rows.sort((a,b)=>Number(/out of stock|expired/i.test(inboxTitle(b)))-Number(/out of stock|expired/i.test(inboxTitle(a)))||b.at-a.at).slice(0,100);
     }
 
     function updateInboxRead(clear) {
-      if (getLoggedAccount().role === "Manager" && !managerPerm("shiftMessages")) return;
       if (sessionStorage.getItem("tc_session_logged") !== "1" || (clear && !primaryOwnerControls())) return;
       const key = inboxStateKey();
       const state = safeStorageGet(key, {});
@@ -3466,7 +3565,7 @@
         else if (read.has(row.uid)) cleared.add(row.uid);
       }
       safeStorageSet(key, { read: [...read].slice(-300), cleared: [...cleared].slice(-300) });
-      renderStaffActivity();
+      renderStaffActivity(); void RaviCloud.syncInbox();
     }
 
     function stockAlertPreferences() {
@@ -3483,7 +3582,7 @@
     function setStockAlertPreferences() {
       if (!canConfigureBilling()) return;
       settings.stockAlerts = { updates: document.getElementById("stockUpdatedNotice").checked,
-        expiry: document.getElementById("stockExpiryNotice").checked, updatedAt: Date.now() };
+        expiry: document.getElementById("stockExpiryNotice").checked, expiryDays:Number(document.getElementById("stockExpiryDays").value)||1,lowThreshold:Math.max(0,Math.min(1000,Number(document.getElementById("stockLowThreshold").value)||0)), updatedAt: Date.now() };
       safeStorageSet("tc_settings", settings);
       renderShopEntries();
       triggerBackgroundSync();
@@ -3496,8 +3595,9 @@
       document.getElementById("stockAlertPreferences").hidden = !owner;
       document.getElementById("stockUpdatedNotice").checked = stockAlertPreferences().updates;
       document.getElementById("stockExpiryNotice").checked = stockAlertPreferences().expiry;
+      document.getElementById("stockExpiryDays").value=stockAlertPreferences().expiryDays||1;document.getElementById("stockLowThreshold").value=stockAlertPreferences().lowThreshold??5;
       const id = getLoggedAccount().username;
-      const rows = shopEntries.filter(row => !staff || (row.cloud ? RaviCloud.ownsRecord(row) : row.kind === "stock" || row.recipient === id))
+      const rows = shopEntries.filter(row => !staff || (row.cloud ? RaviCloud.ownsRecord(row) : row.kind === "stock" || row.recipient === id || row.by===id))
         .sort((a,b) => b.updatedAt - a.updatedAt);
       const render = (target, values) => {
         const container = document.getElementById(target);
@@ -3521,14 +3621,15 @@
       const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
       const balances = Object.values(currentStockBalances()).map(row => row.name + " · " + row.quantity + " remaining");
       render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · Batch qty ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
-      document.getElementById("staffEntryTitle").textContent = staff ? "Messages" : "Staff activity";
+      document.getElementById("staffEntryTitle").textContent = staffPanel==="advances"?"Staff advances":"Messages";
+      document.getElementById("staffReplyForm").hidden=!(staff&&staffPanel==="messages"&&(getLoggedAccount().role!=="Manager"||managerPerm("shiftMessages")));
       const entries = document.getElementById("staffEntryList");
       entries.replaceChildren();
-      for (const row of rows.filter(row => (primaryOwnerControls() && row.kind === "advance")
-        || ((owner || staff) && activeShopMessage(row, id))).slice(0, 30)) {
+      for (const row of rows.filter(row => (staffPanel==="advances" && primaryOwnerControls() && row.kind === "advance")
+        || (staffPanel==="messages" && (owner || staff) && activeShopMessage(row, id))).slice(0, 30)) {
         const line = document.createElement("p");
-        line.textContent = row.kind === "advance" ? row.date + " · " + row.recipient + " · ₹" + row.amount + " advance"
-          : (owner ? row.recipient + " · " : "") + row.note;
+        line.textContent = row.kind === "advance" ? row.date + " · " + row.recipient + " · ₹" + row.amount + " "+(row.movement==="repayment"?"repayment":"advance")+(row.payment?" · "+row.payment:"")+(row.note?" · "+row.note:"")
+          : (row.by||"Owner")+" → "+row.recipient+" · "+row.note;
         if (row.kind === "message") {
           const queued = staff && pendingMessageActions("seen", RaviCloud.staffShopLink(), id).includes(row.uid);
           const action = document.createElement("button");
@@ -3536,7 +3637,7 @@
           action.className = "mini-btn";
           if (row.seenAt) line.append(" · Seen " + getNowTimeIST(new Date(row.seenAt)));
           if (queued) line.append(" · Seen (queued)");
-          if (primaryOwnerControls() || (staff && !row.seenAt && !queued)) {
+          if (primaryOwnerControls() || (staff && row.recipient===id && !row.seenAt && !queued)) {
             action.textContent = owner ? "Clear" : "✓ Seen";
             action.onclick = () => changeMessageState(owner ? "clear" : "seen", row.uid);
             line.append(" ", action);
@@ -3544,25 +3645,27 @@
         }
         entries.append(line);
       }
+      if(staffPanel==="advances"&&primaryOwnerControls()){const totals=new Map();for(const row of rows.filter(r=>r.kind==="advance"))totals.set(row.recipient,(totals.get(row.recipient)||0)+Number(row.amount||0)*(row.movement==="repayment"?-1:1));for(const [id,total] of totals){const line=document.createElement("strong");line.textContent=id+" · Outstanding "+moneyLabel(total);entries.prepend(line);}}
       if (!entries.childElementCount) entries.textContent = "No entries yet.";
-      if (owner) renderDrawerEntries("cashEntryList",drawerEntries()); else document.getElementById("cashEntryList").replaceChildren();
+      refreshHomeMetrics();
+      if (owner) renderDrawerEntries("cashEntryList",drawerEntries(parseAnyDateToISO(getTodayDDMMYYYY()))); else document.getElementById("cashEntryList").replaceChildren();
     }
 
-    function saveExpenseRecord(amount, category, note) {
+    function saveExpenseRecord(amount, category, note, payment="Cash") {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return false;
       const amt = Number(amount);
       if (!Number.isFinite(amt) || amt <= 0 || amt > 100000000) {showToast("Enter a valid positive expense amount.");return false;}
       const now = Date.now(), clean = value=>String(value||"").replace(/[<>&"'`]/g,"").slice(0,120);
       const expense = {uid:crypto.randomUUID(),timestamp:now,updatedAt:now,date:getTodayDDMMYYYY(new Date(now)),
-        cat:clean(category)||"Staff / Other",note:clean(note).trim()||"-",amount:amt,staff:getLoggedAccount().username,actorName:actorName()};
+        cat:clean(category)||"Staff / Other",note:clean(note).trim()||"-",amount:amt,payment:["Cash","UPI","Card"].includes(payment)?payment:"Cash",staff:getLoggedAccount().username,actorName:actorName()};
       RaviCloud.tagRecord(expense);
       if (!safeStorageSet("tc_expenses",[expense,...expenses])) return false;
       expenses.unshift(expense); logMajorAction("Expense saved");
       renderExpenses(); if(activeTabName==="summary") renderSummary(); if(activeTabName==="shift-box") renderShiftBox();
-      triggerBackgroundSync();showToast("Expense saved!");return true;
+      refreshHomeMetrics();triggerBackgroundSync();showToast("Expense saved!");return true;
     }
     function addExpense() {
-      if (saveExpenseRecord(document.getElementById("expAmt").value,document.getElementById("expCat").value,document.getElementById("expNote").value)) {
+      if (saveExpenseRecord(document.getElementById("expAmt").value,document.getElementById("expCat").value,document.getElementById("expNote").value,document.getElementById("expPayment").value)) {
         document.getElementById("expNote").value="";document.getElementById("expAmt").value="";
       }
     }
@@ -3658,6 +3761,18 @@
     }
 
     async function saveOrShareFile(bytes, filename, mime) {
+      const native = window.Capacitor?.Plugins?.RaviExports;
+      if (native && window.Capacitor?.getPlatform?.()==="android") {
+        let binary=""; for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        const dialog=document.getElementById("exportFileDialog");
+        dialog.querySelector("p").textContent=filename;
+        dialog.querySelectorAll("[data-export-choice]").forEach(button=>button.onclick=async()=>{
+          const action=button.dataset.exportChoice; dialog.close();
+          try {const result=await native.exportFile({filename,mime,data:btoa(binary),action}); if(result.saved) showToast("File saved successfully.");}
+          catch(error){showToast(error.message||"Unable to open file. Install an Excel-compatible app or save it first.","warning");}
+        });
+        dialog.showModal(); return;
+      }
       const file = new File([bytes], filename, { type: mime });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: filename }); showToast("Shared/Saved: " + filename); return; } catch (e) {}
@@ -3736,13 +3851,13 @@
       const dayList = buildDayWiseMap(fBills, fExpenses, cashEntries);
 
       let totBills = 0, totCash = 0, totDigital = 0, totSales = 0, totExp = 0, totDrawerAdded = 0;
-      const daySheetRows = [["Date", "Total Bills", "Cash Sales (INR)", "UPI / Card Sales (INR)", "Total Sales (INR)", "Expenses (INR)", "Cash in Drawer (INR)", "Drawer Shortfall (INR)", "Net Profit (INR)"]];
+      const daySheetRows = [["Date", "Total Bills", "Cash Sales (INR)", "UPI / Card Sales (INR)", "Total Sales (INR)", "Expenses (INR)", "Cash in Drawer (INR)", "Drawer Shortfall (INR)", "Net Balance (INR)"]];
       dayList.forEach(d => {
         totBills += Number(d.count || 0); totCash += Number(d.cash || 0); totDigital += Number(d.digital || 0); totSales += Number(d.sales || 0); totExp += Number(d.exp || 0);
         totDrawerAdded += d.drawerAdded;
-        daySheetRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, Math.max(0,d.cash + d.drawerAdded - d.exp), Math.max(0,d.exp-d.cash-d.drawerAdded), d.sales - d.exp]);
+        daySheetRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, computeDrawer(d.iso).available, computeDrawer(d.iso).shortfall, d.sales - d.exp]);
       });
-      daySheetRows.push(["TOTAL", totBills, totCash, totDigital, totSales, totExp, Math.max(0,totCash + totDrawerAdded - totExp), Math.max(0,totExp-totCash-totDrawerAdded), totSales - totExp]);
+      daySheetRows.push(["TOTAL", totBills, totCash, totDigital, totSales, totExp, "See daily balances","See daily balances", totSales - totExp]);
 
       let bSubSum = 0, bPackSum = 0, bDiscSum = 0, bGstSum = 0, bGrandSum = 0;
       const billRows = [["Bill No", "Date", "Time", "Staff", "Order Type", "Customer", "Pay Mode", "Items Summary", "Items Subtotal", "Packing", "Discount", "GST", "Grand Total"]];
@@ -3754,14 +3869,17 @@
       billRows.push(["TOTAL", "", "", "", "", "", "", "", bSubSum, bPackSum, bDiscSum, bGstSum, bGrandSum]);
 
       let expTotalVal = 0;
-      const expRows = [["Date", "Category", "Description", "Amount (INR)"]];
-      fExpenses.forEach(e => { const amt = Number(e.amount || 0); expTotalVal += amt; expRows.push([e.date, e.cat, e.note, amt]); });
+      const expRows = [["Date", "Category", "Description", "Amount (INR)", "Payment"]];
+      fExpenses.forEach(e => { const amt = Number(e.amount || 0); expTotalVal += amt; expRows.push([e.date, e.cat, e.note, amt,e.payment||"Cash (legacy)"]); });
       expRows.push(["TOTAL", "", "", expTotalVal]);
 
       const sheets = [
         { name: "Day_Wise_Summary", rows: daySheetRows },
         { name: "Bills_Register", rows: billRows },
         { name: "Expenses", rows: expRows },
+        {name:"Cash_Drawer",rows:[["Date","Opening","Cash sales","Added","Cash expenses","Withdrawals","Advances","Expected","Shortfall","Counted","Variance"],...dayList.map(d=>{const a=computeDrawer(d.iso);return[d.date,a.opening,a.cashSales,a.addedCash,a.expenseTotal,a.withdrawals,a.advances,a.available,a.shortfall,a.counted??"",a.variance??""];})]},
+        {name:"Drawer_Entries",rows:[["Date","Movement","Amount","Reason","By"],...cashEntries.map(r=>[r.date,r.movement||"deposit",r.amount,r.note,r.by])]},
+        {name:"Staff_Sales",rows:[["Staff","Bills","Sales"],...Array.from(new Set(fBills.map(b=>b.billedBy||b.staff||"Unknown"))).map(id=>{const rows=fBills.filter(b=>(b.billedBy||b.staff||"Unknown")===id);return[id,rows.length,rows.reduce((x,b)=>x+Number(b.total||0),0)];})]},
         { name: "Item_Wise_Sales", rows: getItemSalesSummaryRows(fBills) }
       ];
 
@@ -3837,7 +3955,7 @@
       const fields = {
         menu: row => row.id, bills: row => row.uid || row.billNo,
         expenses: row => row.uid || (row.date + row.note + row.amount),
-        shopEntries: row => row.uid, attendance: row => row.uid,
+        shopEntries: row => row.uid, attendance: row => row.uid, majorActions:row=>row.uid,
         deletedMenuIds: id => id, deletedBillIds: id => id, deletedExpenseIds: id => id
       };
       for (const [field, identify] of Object.entries(fields)) {
@@ -3887,6 +4005,7 @@
         const payload = {
           version: 19, syncedAt: new Date().toISOString(), backupFileName: `TakenCafe_AutoBackup_${todayTag}.json`,
           menu, deletedMenuIds, deletedBillIds, deletedExpenseIds,
+          majorActions:safeStorageGet("tc_major_actions",[]),
           bills: bills.filter(row => !row.cloud),
           expenses: expenses.filter(row => !row.cloud),
           shopEntries: shopEntries.filter(row => !row.cloud),
@@ -3927,6 +4046,7 @@
     }
 
     function mergeTwoWayData(remote) {
+      if(Array.isArray(remote.majorActions)){const map=new Map(safeStorageGet("tc_major_actions",[]).map(a=>[a.uid,a]));for(const a of remote.majorActions)if(a?.uid&&!map.has(a.uid))map.set(a.uid,a);safeStorageSet("tc_major_actions",[...map.values()]);renderMajorActions();}
       if (Array.isArray(remote.deletedUserIds)) { remote.deletedUserIds.forEach(uid => { if (!deletedUserIds.includes(uid)) deletedUserIds.push(uid); }); safeStorageSet("tc_deleted_user_ids", deletedUserIds); }
       if (Array.isArray(remote.authUsers) && remote.authUsers.length) {
         const userMap = new Map();

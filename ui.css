@@ -821,3 +821,36 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
  .ravi-post-login body>header{grid-template-columns:minmax(135px,1fr) minmax(0,2.7fr);gap:12px;}
  .ravi-post-login .header-actions{gap:5px 6px;}
 }
+
+/* 1.1.6: responsive business dashboard and management navigation */
+.ravi-panel-hidden{display:none!important}
+.segmented-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.segmented-tabs>button{padding:10px 12px;min-height:40px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--card);font-weight:700}
+.segmented-tabs>button.selected,.segmented-tabs>button:focus-visible{background:#172033;color:#ffb45c;border-color:#172033}
+.home-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.home-metrics>.card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:14px;text-align:left;color:var(--text);margin:0}
+.home-metrics strong{font-size:clamp(20px,2.5vw,28px);color:var(--text)}
+.home-metrics small{font-size:12px;color:var(--muted)}
+#homeSalesHero{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+#homeSalesHero strong{color:#ffb45c;font-size:30px}
+.home-stock-warning{display:block;width:100%;text-align:left;color:var(--amber);font-weight:700;margin:6px 0 16px}
+.report-quick-actions{display:flex;gap:10px;margin:12px 0}
+.report-card-summary{font-weight:800;cursor:pointer;padding:4px 0}
+.report-card-summary::marker{color:var(--amber)}
+#salesAnalytics{display:grid;gap:7px}
+.analytics-row{display:grid;grid-template-columns:90px minmax(0,1fr) 85px;align-items:center;gap:8px;font-size:12px}
+.analytics-row>div{height:12px;background:var(--border);border-radius:6px;overflow:hidden}
+.analytics-row i{display:block;background:#ef9c3d;height:100%;border-radius:6px}
+.analytics-row strong{text-align:right}
+.analytics-line{margin:0;padding:5px 0;border-bottom:1px solid var(--border)}
+#salesAnalytics h3{margin:12px 0 2px;font-size:14px}
+.device-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:12px 0;overflow-wrap:anywhere}
+#majorActionLog li,#homeMajorActions li{padding:7px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+#staffActivityDialog{width:min(96vw,520px);max-height:85vh;overflow:auto}
+#staffActivityDialog .notification-card{display:flex;flex-direction:column;text-align:left;width:100%;border:1px solid var(--border);border-left:4px solid var(--amber);border-radius:12px;padding:13px;margin:6px 0;color:var(--text);background:var(--card)}
+#staffActivityDialog .notification-card[data-tone="danger"]{border-left-color:#d94a4a}
+#staffActivityDialog .notification-card[data-tone="info"]{border-left-color:#4e83d9}
+#staffActivityDialog .notification-card time{color:var(--muted)}
+#teamPanelTabs,#staffPanelTabs{overflow-wrap:anywhere}
+@media(max-width:700px){.home-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.segmented-tabs>button{flex:1 1 auto}.report-quick-actions{flex-wrap:wrap}.report-quick-actions>button{flex:1 1 130px}#staffActivityDialog{width:calc(100vw - 16px);max-width:none;max-height:90vh}}
+@media(min-width:900px){#staffActivityDialog{margin:16px 16px 16px auto;height:calc(100vh - 32px);max-height:calc(100vh - 32px);box-sizing:border-box}}
