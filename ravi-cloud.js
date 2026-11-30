@@ -20,7 +20,7 @@ const RaviCloud = (() => {
     "}",
     "",
     "function doGet(e) {",
-    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true });",
+    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true });",
     "}",
     "",
     "function raviEqual(left, right) {",
@@ -38,6 +38,56 @@ const RaviCloud = (() => {
     "  if (![\"day\",\"dark\",\"auto\"].includes(preset?.mode) || !Number.isSafeInteger(preset.updatedAt) || preset.updatedAt <= 0) return undefined;",
     "  return { mode:preset.mode === \"auto\" ? (preset.manual === \"dark\" ? \"dark\" : \"day\") : preset.mode, updatedAt:preset.updatedAt };",
     "}",
+    "function raviBillKey(b){return String(b.uid||b.billNo||\"\");}",
+    "function raviCancellation(current,b){return (current.billCancellations||[]).find(c=>c.billId===raviBillKey(b));}",
+    "function raviSaleBills(current){const cancelled=new Set((current.billCancellations||[]).filter(c=>c.status===\"cancelled\").map(c=>c.billId));return (current.bills||[]).filter(b=>!cancelled.has(raviBillKey(b)));}",
+    "function raviBillOwner(b,id){return String(b.uid||\"\").startsWith(\"s:\"+id+\":\");}",
+    "function raviOwnCancellations(current,id){const own=new Set((current.bills||[]).filter(b=>raviBillOwner(b,id)).map(raviBillKey));return (current.billCancellations||[]).filter(c=>own.has(c.billId));}",
+    "function raviCancellationAuth(req,props,pepper){",
+    "  const key=\"cancel-auth:\"+req.id,now=Date.now(),state=JSON.parse(props.getProperty(key)||\"{}\");",
+    "  if(state.until>now&&state.failures>=5)return false;",
+    "  const credential=String(req.approvalCredential||\"\"), managed=JSON.parse(props.getProperty(\"owner-pin:\"+req.id)||\"null\");",
+    "  const ok=managed ? /^\\d{4}$/.test(credential)&&raviEqual(managed.account,props.getProperty(\"staff:\"+req.id))&&raviEqual(managed.digest,raviStaffDigest(pepper,\"owner-pin:\"+req.id,credential)) :",
+    "    /^[A-Za-z0-9_-]{24}$/.test(credential)&&raviEqual(props.getProperty(\"staff:\"+req.id),raviStaffDigest(pepper,req.id,credential));",
+    "  if(!ok){props.setProperty(key,JSON.stringify({until:state.until>now?state.until:now+15*60000,failures:(state.until>now?state.failures:0)+1}));return false;}",
+    "  props.deleteProperty(key);return true;",
+    "}",
+    "function raviBillCancellation(req,props,pepper,role){",
+    "  const owner=[\"primary\",\"co-owner\"].includes(role),current=readBackup(),billId=String(req.billId||\"\");",
+    "  const bill=(current.bills||[]).find(b=>raviBillKey(b)===billId);",
+    "  if(!bill||!billId||(!owner&&!raviBillOwner(bill,req.id)))return {ok:false,reason:\"bill-missing\"};",
+    "  const rows=current.billCancellations||[],old=rows.find(c=>c.billId===billId),now=Date.now(),kind=req.action,reason=String(req.reason||\"\").trim().slice(0,240);",
+    "  let next;",
+    "  if(kind===\"bill.cancel.request\"){",
+    "    if(owner||![\"staff\",\"manager\"].includes(role)||!reason)return {ok:false};",
+    "    if(old&&old.status!==\"rejected\")return {ok:true,cancellation:old};",
+    "    next={billId,billNo:String(bill.billNo),status:\"pending\",reason,requestedBy:req.id,requestedAt:now,updatedAt:now};",
+    "  }else{",
+    "    if(!owner||!req.id||!raviCancellationAuth(req,props,pepper))return {ok:false,reason:\"approval-invalid\"};",
+    "    if(kind===\"bill.cancel.reject\"){",
+    "      if(old?.status!==\"pending\")return {ok:false,reason:\"cancel-state\"};",
+    "      next={...old,status:\"rejected\",decidedBy:req.id,decidedAt:now,updatedAt:now};",
+    "    }else if(kind===\"bill.cancel.approve\"){",
+    "      if(old?.status===\"cancelled\")return {ok:true,cancellation:old};",
+    "      if(!reason&&!old?.reason)return {ok:false};",
+    "      next={billId,billNo:String(bill.billNo),reason:reason||old.reason,requestedAt:old?.requestedAt||now,requestedBy:old?.requestedBy||req.id,",
+    "        status:\"cancelled\",decidedBy:req.id,decidedAt:now,updatedAt:now,refundStatus:bill.mode===\"Khata\"||Number(bill.total)<=0?\"not required\":\"pending\",restockAt:0};",
+    "    }else if(kind===\"bill.cancel.refund\"){",
+    "      if(old?.status!==\"cancelled\"||old.refundStatus!==\"pending\")return {ok:false,reason:\"cancel-state\"};",
+    "      const cash=bill.mode===\"Cash\"?Number(bill.total):bill.mode===\"Split\"?Math.max(0,Math.min(Number(bill.total),Number(bill.cashPaid)||0)):0;",
+    "      if(cash>0){current.shopEntries=[...(current.shopEntries||[]),{uid:Utilities.getUuid(),kind:\"cash\",movement:\"withdrawal\",amount:cash,date:raviMessageDay(),by:req.id,actorName:req.id,updatedAt:now,note:\"Refund for \"+String(bill.billNo),refundBillId:billId}];}",
+    "      next={...old,refundStatus:\"refunded\",refundAt:now,refundBy:req.id,cashRefund:cash,onlineRefund:Math.max(0,Number(bill.total)-cash),updatedAt:now};",
+    "    }else if(kind===\"bill.cancel.restock\"){",
+    "      if(old?.status!==\"cancelled\"||old.restockAt)return {ok:false,reason:\"cancel-state\"};",
+    "      next={...old,restockAt:now,restockBy:req.id,updatedAt:now};",
+    "    }else return {ok:false};",
+    "  }",
+    "  current.billCancellations=[...rows.filter(c=>c.billId!==billId),next];",
+    "  current.majorActions=[...(current.majorActions||[]),{uid:Utilities.getUuid(),at:now,actorName:req.id,device:String(req.deviceLabel||\"Device\").slice(0,32),action:kind+\" \"+bill.billNo}];",
+    "  writeBackup(current,true);",
+    "  return {ok:true,cancellation:next};",
+    "}",
+    "",
     "function raviMergeBackup(saved, incoming) {",
     "  const merged = { ...saved, ...incoming };",
     "  for (const field of [\"billingPreferences\", \"shopAppearance\", \"stockAlerts\"]) {",
@@ -135,7 +185,7 @@ const RaviCloud = (() => {
     "  return true;",
     "}",
     "",
-    "function stockBalances(entries, bills) {",
+    "function stockBalances(entries, bills, cancellations=[]) {",
     "  const items = new Map();",
     "  for (const row of entries) {",
     "    if (row.kind !== \"stock\" || !Number.isSafeInteger(row.menuItemId)) continue;",
@@ -143,13 +193,14 @@ const RaviCloud = (() => {
     "    balance.batches.push({ at: row.updatedAt, quantity: row.amount });",
     "    items.set(row.menuItemId, balance);",
     "  }",
-    "  const movements = new Map();",
+    "  const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));",
     "  for (const bill of bills) {",
     "    for (const item of bill.items || []) {",
     "      const id = Number(item.id);",
     "      if (!items.has(id)) continue;",
     "      if (!movements.has(id)) movements.set(id, []);",
     "      movements.get(id).push({ at: bill.timestamp, quantity: item.qty });",
+    "      if(returned.has(raviBillKey(bill)))movements.get(id).push({at:returned.get(raviBillKey(bill)),quantity:item.qty,stock:true});",
     "    }",
     "  }",
     "  for (const [id, balance] of items) {",
@@ -218,13 +269,13 @@ const RaviCloud = (() => {
     "    ...(permissions.staffAttendance ? { managerAttendance: current.attendance || [] } : {}),",
     "    ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current), managerDrawer: raviDrawerSummary(current) } : {}),",
     "    ...((permissions.shiftMessages || permissions.staffAttendance) ? { managerRecipients: props.getKeys().filter(k => k.startsWith(\"staff:\")).map(k => k.slice(6)).filter(id => [\"staff\",\"manager\"].includes(raviRole(props,id)) && !props.getProperty(\"revoked:\"+id)) } : {}),",
-    "    menu: current.menu, whatsAppPdf, receiptShop, shopAppearance: raviAppearancePreset(current.shopAppearance), stockAlerts: current.stockAlerts, shopEntries, stockBalances: stockBalances(current.shopEntries || [], current.bills || []), messageLifecycle: true, shopOperations: true });",
+    "    menu: current.menu, whatsAppPdf, receiptShop, ownBillCancellations:raviOwnCancellations(current,req.id), shopAppearance: raviAppearancePreset(current.shopAppearance), stockAlerts: current.stockAlerts, shopEntries, stockBalances: stockBalances(current.shopEntries || [], current.bills || [],current.billCancellations||[]), messageLifecycle: true, shopOperations: true });",
     "}",
     "",
     "function raviManagerPermissions(value) {",
     "  return Object.fromEntries([\"menuEdit\", \"shiftBox\", \"staffAttendance\", \"shiftMessages\",\"salesReports\",\"addExpenses\"].map(key => [key,key===\"addExpenses\"?value?.[key]!==false:value?.[key]===true]));",
     "}",
-    "function raviManagerReport(current){const day=new Map();for(const b of current.bills||[]){const date=String(b.date||\"\");const row=day.get(date)||{date,count:0,sales:0,cash:0,online:0};const total=Number(b.total||0),cash=b.mode===\"Cash\"?total:b.mode===\"Split\"?Math.max(0,Math.min(total,Number(b.cashPaid||0))):0;row.count++;row.sales+=total;row.cash+=cash;if([\"UPI\",\"Card\",\"Online\",\"Split\"].includes(b.mode))row.online+=total-cash;day.set(date,row);}return [...day.values()].sort((a,b)=>b.date.split(\"/\").reverse().join(\"-\").localeCompare(a.date.split(\"/\").reverse().join(\"-\"))).slice(0,31);}",
+    "function raviManagerReport(current){const day=new Map();for(const b of raviSaleBills(current)){const date=String(b.date||\"\");const row=day.get(date)||{date,count:0,sales:0,cash:0,online:0};const total=Number(b.total||0),cash=b.mode===\"Cash\"?total:b.mode===\"Split\"?Math.max(0,Math.min(total,Number(b.cashPaid||0))):0;row.count++;row.sales+=total;row.cash+=cash;if([\"UPI\",\"Card\",\"Online\",\"Split\"].includes(b.mode))row.online+=total-cash;day.set(date,row);}return [...day.values()].sort((a,b)=>b.date.split(\"/\").reverse().join(\"-\").localeCompare(a.date.split(\"/\").reverse().join(\"-\"))).slice(0,31);}",
     "function raviPermissionsFor(props,id){",
     "  return raviManagerPermissions(JSON.parse(props.getProperty(\"manager-permissions:\"+id)||props.getProperty(\"RAVI_MANAGER_PERMISSIONS\")||\"{}\"));",
     "}",
@@ -438,6 +489,7 @@ const RaviCloud = (() => {
     "        current.shopEntries=[...(current.shopEntries||[]),...rows];writeBackup(current,true);return raviReply({ok:true,rows});",
     "      }",
     "      if(req.action===\"staff.shift\")return verified?raviChangeShift(req,props):raviReply(bad);",
+    "      if(req.action.startsWith(\"bill.cancel.\"))return raviReply(verified?raviBillCancellation(req,props,staffPepper,raviRole(props,req.id)):bad);",
     "      if (req.action === \"staff.login\") return raviReply(verified",
     "        ? { ok: true, staffId: req.id, role: raviRole(props, req.id) } : bad);",
     "      if (req.action === \"staff.activity\") {",
@@ -575,6 +627,8 @@ const RaviCloud = (() => {
     "          for(const key of [\"receiptQr\",\"holdBills\",\"kitchenOrder\"])if(key in data.settings&&typeof data.settings[key]!==\"boolean\")delete data.settings[key];",
     "        }",
     "        const current = readBackup();",
+    "        delete data.billCancellations;",
+    "        delete data.deletedBillIds; // New cancellation flow preserves bills; legacy tombstones already stored remain.",
     "        if(Array.isArray(data.attendance)){const existingShiftIds=new Set((current.attendance||[]).map(a=>a.uid));data.attendance=data.attendance.filter(a=>a.loginPunch!==true||existingShiftIds.has(a.uid));}",
     "        if(Array.isArray(data.majorActions))data.majorActions=data.majorActions.filter(a=>a&&typeof a.uid===\"string\"&&a.uid.length<=80&&typeof a.action===\"string\"&&a.action.length<=300&&typeof a.actorName===\"string\"&&Number.isSafeInteger(a.at)).slice(-1000);",
     "        if (Array.isArray(data.shopEntries)) {",
@@ -756,6 +810,7 @@ const RaviCloud = (() => {
     }
     if ((action.startsWith("manager.") || action === "owner.credential.change") && !info.teamAccess) throw Error("Deploy the updated Team Access Apps Script first.");
     if((action==="staff.shift"||action==="staff.message"||action==="inbox.state"||action.startsWith("device.list")||action==="device.logout"||(action==="manager.permissions"&&fields.target))&&!info.advancedTeam)throw Error("Deploy the latest RAVI Apps Script before using this feature.");
+    if(action.startsWith("bill.cancel.")&&info.cancellationV1!==true){protocolCache.delete(endpoint);throw Error("Deploy the latest RAVI Code.gs for bill cancellation.");}
     if(action.startsWith("storage.") && info.storageV2!==true){protocolCache.delete(endpoint);throw Error("Deploy the latest RAVI Code.gs to manage live storage.");}
     if(action==="staff.login")sessionDevice=crypto.randomUUID();
     const options = {
@@ -772,6 +827,7 @@ const RaviCloud = (() => {
       if (result?.reason !== "busy") break;
     }
     if (!response.ok || result?.ok !== true) {
+      const cancelErrors={"approval-invalid":"Owner verification failed or temporarily locked.","bill-missing":"Bill must be synced and belong to your account.","cancel-state":"This bill already changed. Sync and check status."};if(cancelErrors[result?.reason])throw Error(cancelErrors[result.reason]);
       const storageErrors={"storage-owner":"Only the primary Owner can manage live storage.","storage-invalid":"Invalid folder ID or report settings.","storage-access":"The script owner cannot access this Drive folder.","storage-conflict":"This folder already contains POS data. Choose a new empty folder.","storage-confirm":"Confirm storage migration first.","storage-verify":"Storage could not be verified. Refresh active storage status; the previous folder is retained."};
       if(storageErrors[result?.reason])throw Error(storageErrors[result.reason]);
       if (result?.reason === "exists") throw Error("That Staff ID already exists. Deactivate it before replacing the password.");
@@ -1006,6 +1062,7 @@ const RaviCloud = (() => {
       renderStaffActivity();
     }catch(e){/* local read state remains available offline */}
   }
+  async function requestBillCancellation(billId,reason){const c=staffConnection;if(!c||!staffActive())throw Error("Staff sign-in required.");return request(c.endpoint,"bill.cancel.request",{id:c.id,...c.credentials,billId,reason});}
   async function staffMessage(note){
     const c=staffConnection;if(!c||!staffActive())throw Error("Staff sign-in required.");
     const result=await request(c.endpoint,"staff.message",{id:c.id,...c.credentials,note});
@@ -1138,6 +1195,7 @@ const RaviCloud = (() => {
         connection.stockBalances = remote.stockBalances;
         connection.whatsAppPdf = remote.whatsAppPdf === true;
         connection.receiptShop = remote.receiptShop;
+        if(staffActive())receiveBillCancellations(remote.ownBillCancellations);
         updateCounterFeatures();
         receiveShopAppearance(remote.shopAppearance, connection.endpoint);
         if (remote.messageLifecycle) {
@@ -1644,5 +1702,5 @@ const RaviCloud = (() => {
     refreshOwnerPanel();
   }
 
-  return { init, owner, staff, syncInbox, staffMessage, changeShift, remoteShiftReady:()=>Array.isArray(staffConnection?.ownAttendance), ownAttendance:()=>staffConnection?.ownAttendance||[], activeShift:()=>staffConnection?.ownAttendance?.find(isCurrentManualShift)||null, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerDrawer: () => staffConnection?.managerDrawer, managerReport:()=>staffConnection?.managerReport||[], managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
+  return { init, owner, staff, requestBillCancellation, syncInbox, staffMessage, changeShift, remoteShiftReady:()=>Array.isArray(staffConnection?.ownAttendance), ownAttendance:()=>staffConnection?.ownAttendance||[], activeShift:()=>staffConnection?.ownAttendance?.find(isCurrentManualShift)||null, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerDrawer: () => staffConnection?.managerDrawer, managerReport:()=>staffConnection?.managerReport||[], managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
 })();

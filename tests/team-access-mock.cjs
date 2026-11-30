@@ -110,3 +110,28 @@ const auto={uid:'s:active:'+crypto.randomUUID(),date:'29/11/2026',inTimestamp:Da
 assert.equal(req('staff.sync',{...active,bills:[],attendance:[auto],expenses:[],stock:[]}).ok,true);
 assert.ok(!ctx.snapshot.attendance.some(a=>a.uid===auto.uid));
 console.log('PASS manual-only shift: prior open shift retained, explicit new IN allowed, duplicate same-day IN denied, legacy auto-punch rejected');
+
+// Cancellation ledger is server-authoritative: preserve every original sale and guard refund/restock.
+const cancelId='s:active:'+crypto.randomUUID(), original={uid:cancelId,billNo:'CANCEL-101',date:'29/11/2026',mode:'Split',cashPaid:30,total:100,items:[{id:1,name:'Tea',qty:2,price:50}]};
+ctx.snapshot.bills.push(original);
+const oldBill=JSON.stringify(original);
+assert.equal(req('bill.cancel.request',{...active,billId:'legacy',reason:'wrong bill'}).ok,false);
+assert.equal(req('bill.cancel.request',{...active,billId:cancelId,reason:'wrong order'}).cancellation.status,'pending');
+assert.equal(req('bill.cancel.approve',{...active,billId:cancelId,approvalCredential:'2222'}).ok,false);
+assert.equal(req('bill.cancel.approve',{...rotated,billId:cancelId,approvalCredential:'0000'}).ok,false);
+const approvalCredential=m.has('owner-pin:owner')?'2222':rotated.password;
+const approval={...rotated,billId:cancelId,approvalCredential};
+assert.equal(req('bill.cancel.approve',approval).cancellation.status,'cancelled');
+assert.equal(JSON.stringify(ctx.snapshot.bills.find(b=>b.uid===cancelId)),oldBill);
+assert.ok(!ctx.raviSaleBills(ctx.snapshot).some(b=>b.uid===cancelId));
+const drawerBefore=ctx.raviDrawerSummary(ctx.snapshot).withdrawals;
+const refund=req('bill.cancel.refund',approval);
+assert.equal(ctx.raviDrawerSummary(ctx.snapshot).withdrawals,drawerBefore+30);
+assert.equal(refund.cancellation.cashRefund,30);assert.equal(refund.cancellation.onlineRefund,70);
+assert.equal(req('bill.cancel.refund',approval).ok,false);
+assert.equal(ctx.snapshot.shopEntries.filter(e=>e.refundBillId===cancelId).length,1);
+assert.ok(req('bill.cancel.restock',approval).cancellation.restockAt);
+assert.equal(req('bill.cancel.restock',approval).ok,false);
+assert.equal(req('staff.sync',{...active,bills:[],attendance:[],expenses:[],stock:[]}).ownBillCancellations.find(c=>c.billId===cancelId).refundStatus,'refunded');
+assert.equal(JSON.stringify(ctx.snapshot.bills.find(b=>b.uid===cancelId)),oldBill);
+console.log('PASS cancellation: staff isolation, owner reauthentication, original bill retained, cash/online refund once, restock once and cross-device staff status');

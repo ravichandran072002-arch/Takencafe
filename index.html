@@ -778,10 +778,10 @@
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="card-title">Saved Bills Register (View / PIN Delete)</span>
+          <span class="card-title">Saved Bills Register</span>
           <span style="font-size:11px;color:var(--muted);" id="totalBillsBadge">0 bills</span>
         </div>
-        <label for="billRegisterQuery">Find bill / customer / table</label><input type="search" id="billRegisterQuery" placeholder="Bill number, customer or table…" oninput="billsLimit=60;renderSummary()" />
+        <div id="cancellationRequestList" class="shop-entry-list" hidden></div><label for="billRegisterQuery">Find bill / customer / table</label><input type="search" id="billRegisterQuery" placeholder="Bill number, customer or table…" oninput="billsLimit=60;renderSummary()" />
         <div class="table-wrap">
           <table>
             <thead><tr><th>Bill #</th><th>Date/Time</th><th>Items</th><th>Staff / Mode</th><th>Total</th><th>Actions</th></tr></thead>
@@ -1293,6 +1293,18 @@
     </div>
   </div>
 
+  <dialog id="billCancellationDialog" class="team-dialog">
+    <h3 id="cancelBillTitle">Bill cancellation</h3><p id="cancelBillStatus" role="status"></p><p id="cancelBillHelp"></p>
+    <form id="billCancellationForm" class="shop-entry-form" onsubmit="submitCancellation(event)">
+      <label>Cancellation reason<textarea name="reason" maxlength="240" rows="3"></textarea></label>
+      <label id="cancelOwnerCredential">Online Owner PIN / password<input name="approvalCredential" type="password" autocomplete="off" maxlength="24" /></label>
+      <button class="btn btn-primary" type="submit" value="request" id="cancelRequestBtn">Send request to Owner</button>
+      <button class="btn btn-red" type="submit" value="approve" id="cancelApproveBtn">Confirm cancellation</button>
+      <button class="btn btn-outline" type="submit" value="reject" id="cancelRejectBtn" formnovalidate>Reject request</button>
+      <button class="btn btn-outline" type="submit" value="refund" id="cancelRefundBtn" formnovalidate>Record full refund</button>
+      <button class="btn btn-outline" type="submit" value="restock" id="cancelRestockBtn" formnovalidate>Record returned stock</button>
+    </form><form method="dialog"><button class="mini-btn">Close</button></form>
+  </dialog>
   <dialog id="heldBillDialog" class="team-dialog"><h3>Held bills on this device</h3><p>Unpaid drafts are not included in sales or stock deductions.</p><div id="heldBillRows" class="shop-entry-list"></div><form method="dialog"><button class="btn btn-outline">Close</button></form></dialog>
   <dialog id="kitchenOrderDialog" class="team-dialog"><h3>Kitchen order / notes</h3><p>Use customer / table number in the current bill. A KOT does not save a sale.</p><label>Cooking instructions<textarea id="kitchenOrderNote" maxlength="240" rows="3"></textarea></label><div class="team-actions"><button class="btn btn-outline" onclick="saveKitchenNote()">Save note</button><button class="btn btn-primary" onclick="previewKitchenTicket()">Preview KOT</button></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <div class="modal" id="receiptModal">
@@ -1527,7 +1539,7 @@
       "  const expenses = Array.isArray(body.expenses) ? body.expenses : [];",
       "  const attendance = Array.isArray(body.attendance) ? body.attendance : [];",
       "  const dayMap = {};",
-      "  bills.forEach(b => {",
+      "  raviSaleBills(body).forEach(b => {",
       "    const k = b.date || \"Unknown\";",
       "    if (!dayMap[k]) dayMap[k] = { date: k, count: 0, cash: 0, digital: 0, sales: 0, exp: 0 };",
       "    const amt = Number(b.total || 0);",
@@ -1551,8 +1563,8 @@
       "  }",
       "  const dayRows = [[\"Date\", \"Total Bills\", \"Cash Sales\", \"UPI/Card Sales\", \"Total Sales\", \"Expenses\", \"Cash in Drawer\", \"Drawer Shortfall\", \"Net Balance\"]];",
       "  Object.values(dayMap).forEach(d => dayRows.push([d.date, d.count, d.cash, d.digital, d.sales, d.exp, raviDrawerSummary(body,d.date).available, raviDrawerSummary(body,d.date).shortfall, d.sales - d.exp]));",
-      "  const billRows = [[\"Bill No\", \"Date\", \"Time\", \"Staff\", \"Type\", \"Customer\", \"Mode\", \"Items\", \"Subtotal\", \"Packing\", \"Discount\", \"GST\", \"Grand Total\"]];",
-      "  bills.forEach(b => billRows.push([b.billNo, b.date, b.time || (b.timestamp > 0 ? Utilities.formatDate(new Date(b.timestamp), \"Asia/Kolkata\", \"hh:mm a\") : \"\"), b.staff || \"\", b.type || \"\", b.customer || \"\", b.mode || \"\", (b.items || []).map(i => i.name + \" x\" + i.qty).join(\"; \"), Number(b.sub || 0), Number(b.packing || 0), Number(b.discount || 0), Number(b.gst || 0), Number(b.total || 0)]));",
+      "  const billRows = [[\"Bill No\", \"Date\", \"Time\", \"Staff\", \"Type\", \"Customer\", \"Mode\", \"Items\", \"Subtotal\", \"Packing\", \"Discount\", \"GST\", \"Grand Total\",\"Status\",\"Cancellation reason\",\"Refund status\"]];",
+      "  bills.forEach(b => billRows.push([b.billNo, b.date, b.time || (b.timestamp > 0 ? Utilities.formatDate(new Date(b.timestamp), \"Asia/Kolkata\", \"hh:mm a\") : \"\"), b.staff || \"\", b.type || \"\", b.customer || \"\", b.mode || \"\", (b.items || []).map(i => i.name + \" x\" + i.qty).join(\"; \"), Number(b.sub || 0), Number(b.packing || 0), Number(b.discount || 0), Number(b.gst || 0), Number(b.total || 0),raviCancellation(body,b)?.status||\"paid\",raviCancellation(body,b)?.reason||\"\",raviCancellation(body,b)?.refundStatus||\"\"]));",
       "  const expRows = [[\"Date\", \"Category\", \"Note\", \"Amount\", \"Payment\"]];",
       "  expenses.forEach(e => expRows.push([e.date, e.cat, e.note, Number(e.amount || 0),e.payment||\"Cash (legacy)\"]));",
       "  const attRows = [[\"Employee\", \"Date\", \"In Time\", \"Out Time\", \"Duration\", \"Device\"]];",
@@ -1962,7 +1974,7 @@
       const shown=sessionStorage.getItem("tc_session_logged")==="1"&&getLoggedAccount().role==="Owner";
       document.getElementById("homeMetrics").hidden=!shown; document.getElementById("homeSalesHero").hidden=!shown;
       if(!shown){document.getElementById("homeStockWarning").hidden=true;return;}
-      const day=parseAnyDateToISO(getTodayDDMMYYYY()), rows=bills.filter(b=>parseAnyDateToISO(b.date)===day), ex=expenses.filter(e=>parseAnyDateToISO(e.date)===day);
+      const day=parseAnyDateToISO(getTodayDDMMYYYY()), rows=activeSales().filter(b=>parseAnyDateToISO(b.date)===day), ex=expenses.filter(e=>parseAnyDateToISO(e.date)===day);
       const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0);
       document.getElementById("homeSalesAmount").textContent=moneyLabel(sum(rows,b=>Number(b.total||0)));
       document.getElementById("homeBillCount").textContent=rows.length+" bills";
@@ -1979,10 +1991,27 @@
       if(range==="week")start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));if(range==="month")start.setUTCDate(1);
       document.getElementById("filterFromDate").value=start.toISOString().slice(0,10);document.getElementById("filterToDate").value=end;renderSummary();
     }
+    function billingHour(bill){
+      const text=String(bill?.time||"").trim(),match=text.match(/^(\d{1,2})(?::[0-5]\d(?::[0-5]\d)?)?\s*(am|pm)?$/i);
+      let hour;
+      if(match){const n=Number(match[1]),period=match[2]?.toLowerCase();if(period&&n>=1&&n<=12)hour=n%12+(period==="pm"?12:0);else if(!period&&n>=0&&n<=23)hour=n;}
+      if(hour===undefined&&Number.isFinite(bill?.timestamp)&&bill.timestamp>0)hour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"numeric",hourCycle:"h23"}).format(new Date(bill.timestamp)));
+      return Number.isInteger(hour)&&hour>=0&&hour<24?hour:null;
+    }
+    function billingHourLabel(hour){return (hour%12||12)+(hour>=12?" PM":" AM");}
+    function peakBillingWindows(rows){
+      const groups=new Map();
+      for(const bill of rows){const hour=billingHour(bill);if(hour===null)continue;const bucket=groups.get(hour)||{hour,sales:0,count:0};bucket.sales+=Number(bill.total)||0;bucket.count++;groups.set(hour,bucket);}
+      return [...groups.values()].sort((a,b)=>b.sales-a.sales||b.count-a.count||a.hour-b.hour).map(row=>({...row,label:billingHourLabel(row.hour)+" – "+billingHourLabel((row.hour+1)%24)}));
+    }
     function renderSalesAnalytics(rows, dayRows){const host=document.getElementById("salesAnalytics");host.replaceChildren();
       const max=Math.max(1,...dayRows.map(d=>d.sales));for(const d of dayRows.slice(0,14)){const line=document.createElement("div");line.className="analytics-row";const label=document.createElement("span"); label.textContent=d.date;const track=document.createElement("div");const bar=document.createElement("i");bar.style.width=Math.max(0,d.sales/max*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(d.sales);line.append(label,track,amount);host.append(line);}
-      const groups=[["Best-selling items",rows.flatMap(b=>(b.items||[]).map(i=>[i.name,Number(i.qty||0)]))],["Category revenue",rows.flatMap(b=>(b.items||[]).map(i=>[i.cat||"Other",Number(i.qty||0)*Number(i.price||0)]))],["Staff sales",rows.map(b=>[b.billedBy||b.staff||"Unknown",Number(b.total||0)])],["Peak billing hours",rows.map(b=>[String(b.time||"").replace(/:.*?(am|pm)$/i," $1")||"Unknown",1])]];
+      const groups=[["Best-selling items",rows.flatMap(b=>(b.items||[]).map(i=>[i.name,Number(i.qty||0)]))],["Category revenue",rows.flatMap(b=>(b.items||[]).map(i=>[i.cat||"Other",Number(i.qty||0)*Number(i.price||0)]))],["Staff sales",rows.map(b=>[b.billedBy||b.staff||"Unknown",Number(b.total||0)])]];
       for(const [title,data] of groups){const sums=new Map();for(const [k,v] of data)sums.set(k,(sums.get(k)||0)+v);const h=document.createElement("h3");h.textContent=title;host.append(h);for(const [name,value] of [...sums].sort((a,b)=>b[1]-a[1]).slice(0,5)){const line=document.createElement("p");line.className="analytics-line";line.textContent=name+" · "+(title.includes("revenue")||title.includes("sales")?moneyLabel(value):value);host.append(line);}}
+      const heading=document.createElement("h3");heading.textContent="Peak billing hours · by sales";host.append(heading);
+      const windows=peakBillingWindows(rows);if(!windows.length){const empty=document.createElement("p");empty.textContent="No timed bills in this date range.";host.append(empty);}
+      for(const [i,w] of windows.slice(0,5).entries()){const line=document.createElement("div");line.className="analytics-row peak-sales-row";const text=document.createElement("span");text.textContent=w.label+(i===0?" · Peak":"");const track=document.createElement("div"),bar=document.createElement("i");bar.style.width=(Math.max(0,w.sales)/Math.max(1,windows[0].sales)*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(w.sales)+" · "+w.count+" bill"+(w.count===1?"":"s");line.append(text,track,amount);host.append(line);}
+
     }
     function exportActivityLog(){if(!canConfigureBilling())return;const rows=safeStorageGet("tc_major_actions",[]).filter(row=>!row.endpoint||row.endpoint===settings.gdriveUrl);saveOrShareFile(generateXlsxBytes([{name:"Activity",rows:[["User","Action","Device","Date"],...rows.map(r=>[r.actorName,r.action,r.device||"",new Date(r.at).toLocaleString()])]}]),"RAVI_Activity.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
     async function refreshDeviceList(){const host=document.getElementById("teamDeviceList");host.textContent="Loading…";try{const result=await RaviCloud.owner(settings.gdriveUrl,"device.list");host.replaceChildren();for(const d of result.devices||[]){const line=document.createElement("div");line.className="device-row";const label=document.createElement("span");label.textContent=d.id+" · "+d.label+" · "+new Date(d.lastSeen).toLocaleString()+(d.revoked?" · Signed out":"");line.append(label);if(!d.revoked&&d.id!==getLoggedAccount().username){const b=document.createElement("button");b.className="mini-btn";b.textContent="Sign out";b.onclick=async()=>{if(!confirm("Sign out this session?"))return;try{await RaviCloud.owner(settings.gdriveUrl,"device.logout",{id:d.id,sessionDeviceTarget:d.session});await refreshDeviceList();}catch(e){showToast(e.message);}};line.append(b);}host.append(line);}if(!host.childElementCount)host.textContent="No updated app sessions yet.";}catch(e){host.textContent=e.message;}}
@@ -3019,7 +3048,8 @@
         view.className = "mini-btn view";
         view.textContent = "View";
         view.addEventListener("click", () => openReceiptByUid(bill.uid || bill.billNo));
-        row.append(detail, view);
+        detail.textContent+=" · "+cancellationLabel(bill);const cancel=document.createElement("button");cancel.className="mini-btn";cancel.type="button";cancel.textContent=["pending","cancelled"].includes(cancellationFor(bill)?.status)?"Status":"Request cancel";cancel.onclick=()=>openCancellationDialog(String(bill.uid||bill.billNo));
+        row.append(detail, view,cancel);
         list.append(row);
       }
       more.hidden = ownBills.length <= myBillLimit;
@@ -3046,13 +3076,14 @@
       document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:6px";const name=document.createElement("span"),value=document.createElement("span");name.textContent=i.name+" × "+i.qty;value.textContent="₹"+i.price*i.qty;row.append(name,value);return row;}));
       document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>GST (5%)</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
       const qrBox = document.getElementById("rQrBox");
-      if (kind==="sale"&&p.receiptQr&&p.upi&&p.upi.trim()) {
+      if (kind==="sale"&&cancellationFor(b)?.status!=="cancelled"&&p.receiptQr&&p.upi&&p.upi.trim()) {
         qrBox.style.display = "block";
         const upiUrl = `upi://pay?pa=${encodeURIComponent(p.upi.trim())}&pn=${encodeURIComponent(p.name || "SHOP")}&am=${b.total}&cu=INR`;
         document.getElementById("rQr").src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(upiUrl)}`;
         document.getElementById("rUpiText").textContent = `UPI: ${p.upi.trim()}`;
       } else { qrBox.style.display = "none"; }
       if(kind!=="sale"){document.getElementById("rMeta").textContent=kind==="kot"?"KITCHEN ORDER · "+b.customer+" · "+b.type:"TEST RECEIPT — NOT A SALE";if(kind==="kot"){document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const e=document.createElement("div");e.textContent=i.qty+" × "+i.name;return e;}));document.getElementById("rTotals").textContent=b.kitchenNote||"";document.getElementById("rFooter").textContent="Kitchen copy · not a bill";}}
+      if(kind==="sale"&&cancellationFor(b)?.status==="cancelled"){document.getElementById("rMeta").prepend("CANCELLED · "+cancellationFor(b).reason+" · ");document.getElementById("rFooter").textContent="Cancelled receipt · "+cancellationFor(b).refundStatus;}
       previewReceiptKind=kind;
       updateWhatsAppBillingUI();updatePrinterControls();
       document.querySelector('[onclick="printBluetoothThermal()"]').hidden=kind!=="sale"||!settings.printerEnabled;
@@ -3063,16 +3094,66 @@
     function closeModal() { document.getElementById("receiptModal").classList.remove("open");previewReceiptKind="sale"; }
     function openTestReceipt(){if(!canConfigureBilling()||!settings.printerEnabled)return;renderReceipt({billNo:"TEST",date:getTodayDDMMYYYY(),time:getNowTimeIST(),type:"Sample",mode:"Sample",items:[{name:"Sample coffee",price:20,qty:2}],sub:40,total:40},"test");}
 
-    function promptDeleteBill(uid) {
-      if (sessionStorage.getItem("tc_session_logged") !== "1" || !getLoggedAccount().isOwnerOrMgr) return;
-      const b = bills.find(item => (item.uid || item.billNo) === uid);
-      if (!b) return;
-      pendingDeleteTarget = { type: "bill", uid };
-      document.getElementById("pinModalTitle").textContent = "🔒 Delete Bill Verification";
-      document.getElementById("pinDeleteBillInfo").innerHTML = `Bill <b>${b.billNo}</b> (${b.date} • <b>₹${b.total}</b>) delete panna Admin PIN podunga:`;
-      const input = document.getElementById("billDeletePinInput"); input.value = "";
-      document.getElementById("pinDeleteModal").classList.add("open"); setTimeout(() => input.focus(), 80);
+    function ownerForCancellation(){return canConfigureBilling();}
+    function cancellationScope(){return "tc_bill_cancellations:"+((isCloudStaff()&&typeof RaviCloud!=="undefined")?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+((isCloudStaff())?getLoggedAccount().username:"owner");}
+    function cancellationRows(){return safeStorageGet(cancellationScope(),[]);}
+    function receiveBillCancellations(rows){if(!Array.isArray(rows))return;const map=new Map(cancellationRows().map(c=>[c.billId,c]));for(const row of rows){if(row?.billId&&(row.updatedAt||0)>=(map.get(row.billId)?.updatedAt||0))map.set(row.billId,row);}safeStorageSet(cancellationScope(),[...map.values()]);}
+    function cancellationFor(bill){const id=String(bill?.uid||bill?.billNo||"");return cancellationRows().find(c=>c.billId===id);}
+    function activeSales(rows=bills){const cancelled=new Set(cancellationRows().filter(c=>c.status==="cancelled").map(c=>c.billId));return rows.filter(b=>!cancelled.has(String(b.uid||b.billNo)));}
+    function cancellationLabel(b){const c=cancellationFor(b);return c?.status==="cancelled"?"Cancelled · Refund "+c.refundStatus:c?.status==="pending"?"Pending owner approval":c?.status==="rejected"?"Request rejected":"Paid";}
+    let cancellationTarget="";
+    function openCancellationDialog(uid){
+      if(sessionStorage.getItem("tc_session_logged")!=="1")return;
+      const bill=bills.find(b=>String(b.uid||b.billNo)===String(uid));
+      if(!bill||!RaviCloud.ownsRecord(bill))return;
+      cancellationTarget=String(uid);
+      const owner=canConfigureBilling(),c=cancellationFor(bill),dialog=document.getElementById("billCancellationDialog"),form=document.getElementById("billCancellationForm");
+      form.reset();form.elements.reason.value=c?.reason||"";
+      document.getElementById("cancelBillTitle").textContent="Bill "+bill.billNo+" · "+moneyLabel(bill.total);
+      document.getElementById("cancelBillStatus").textContent=cancellationLabel(bill)+(c?.decidedBy?" · by "+c.decidedBy:"");
+      document.getElementById("cancelOwnerCredential").hidden=!owner;
+      form.elements.approvalCredential.required=owner;
+      form.elements.reason.required=!c||c.status==="rejected";
+      form.elements.reason.disabled=c?.status==="cancelled";
+      document.getElementById("cancelRequestBtn").hidden=owner||["pending","cancelled"].includes(c?.status);
+      document.getElementById("cancelApproveBtn").hidden=!owner||c?.status==="cancelled";
+      document.getElementById("cancelRejectBtn").hidden=!owner||c?.status!=="pending";
+      document.getElementById("cancelRefundBtn").hidden=!owner||c?.status!=="cancelled"||c.refundStatus!=="pending";
+      document.getElementById("cancelRestockBtn").hidden=!owner||c?.status!=="cancelled"||!!c.restockAt;
+      document.getElementById("cancelBillHelp").textContent=owner?"Re-enter your online Owner PIN (or online password if no PIN is set). Refund and restock are separate manual confirmations.":"Request approval from the Owner. No refund or stock change until the Owner acts.";
+      if(!dialog.open)dialog.showModal();
     }
+    async function submitCancellation(event){
+      event.preventDefault();const form=event.currentTarget,action=event.submitter?.value,button=event.submitter,uid=cancellationTarget;
+      if(!action||!uid||button.disabled)return;
+      const owner=canConfigureBilling(),reason=form.elements.reason.value.trim(),approvalCredential=form.elements.approvalCredential.value;
+      if(action!=="request"&&!owner)return;
+      if((action==="request"||action==="approve")&&!reason)return showToast("Enter a cancellation reason.");
+      if(action==="refund"&&!confirm("Confirm that the full refund was actually paid? Cash portion is deducted from the drawer; online portion must be refunded manually."))return;
+      if(action==="restock"&&!confirm("Confirm all items were physically returned to stock?"))return;
+      if(action==="approve"&&!confirm("Cancel this bill? The original bill will remain in history."))return;
+      button.disabled=true;
+      try{
+        if(!navigator.onLine)throw Error("Internet required for secure cancellation.");
+        const bill=bills.find(b=>String(b.uid||b.billNo)===uid);
+        if(!bill)throw Error("Bill not found.");
+        if(owner){await syncNowBothWays(false);}
+        else await RaviCloud.syncStaff();
+        const result=owner?await RaviCloud.owner(settings.gdriveUrl,"bill.cancel."+action,{billId:uid,reason,approvalCredential}):await RaviCloud.requestBillCancellation(uid,reason);
+        receiveBillCancellations([result.cancellation]);
+        if(owner)await syncNowBothWays(false);else await RaviCloud.syncStaff();
+        document.getElementById("billCancellationDialog").close();if(activeTabName==="summary")renderSummary();if(activeTabName==="my-bills")renderMyBills();renderStaffActivity();refreshHomeMetrics();
+        showToast(action==="request"?"Request sent to Owner.":"Cancellation record updated.");
+      }catch(error){showToast(error.message||"Could not update cancellation.");}finally{form.elements.approvalCredential.value="";button.disabled=false;}
+    }
+    function renderCancellationRequests(){
+      const node=document.getElementById("cancellationRequestList");node.replaceChildren();
+      if(!canConfigureBilling())return;
+      for(const c of cancellationRows().filter(c=>c.status==="pending")){const button=document.createElement("button");button.type="button";button.className="btn btn-outline";button.textContent="Review "+c.billNo+" · "+c.requestedBy+" · "+c.reason;button.onclick=()=>openCancellationDialog(c.billId);node.append(button);}
+      node.hidden=!node.childElementCount;
+    }
+
+    function promptDeleteBill(uid) {openCancellationDialog(uid);}
 
     function promptDeleteExpense(uid) {
       const exp = expenses.find(e => e.uid === uid);
@@ -3095,11 +3176,7 @@
       if (!pendingDeleteTarget) return;
       const { type, uid } = pendingDeleteTarget;
       if (type === "bill") {
-        const targetBill = bills.find(b => (b.uid || b.billNo) === uid);
-        bills = bills.filter(b => (b.uid || b.billNo) !== uid);
-        if (uid && !deletedBillIds.includes(uid)) deletedBillIds.push(uid);
-        safeStorageSet("tc_bills", bills); safeStorageSet("tc_deleted_bill_ids", deletedBillIds);
-        closePinModal(); renderSummary(); showToast(`🗑️ Bill ${targetBill ? targetBill.billNo : ""} deleted & synced!`);
+        closePinModal();return openCancellationDialog(uid);
       } else if (type === "expense") {
         expenses = expenses.filter(e => e.uid !== uid);
         if (uid && !deletedExpenseIds.includes(uid)) deletedExpenseIds.push(uid);
@@ -3150,6 +3227,7 @@
     }
 
     async function printBluetoothThermal() {
+      if(cancellationFor(lastBill)?.status==="cancelled")return showToast("Cancelled bill — use System / USB Print for the marked copy.");
       if (previewReceiptKind!=="sale")return showToast("For a kitchen or test slip, use System / USB Print.");
       if (!lastBill || safeStorageGet("tc_receipt_printer", false) !== true) return;
       const p=activeReceiptProfile();
@@ -3398,7 +3476,7 @@
 
     function renderSummary() {
       const todayISO = parseAnyDateToISO(getTodayDDMMYYYY());
-      const todayBills = bills.filter(b => parseAnyDateToISO(b.date) === todayISO);
+      const todayBills = activeSales().filter(b => parseAnyDateToISO(b.date) === todayISO);
       const todayExp = expenses.filter(e => parseAnyDateToISO(e.date) === todayISO);
       const salesSum = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
       const cashSum = todayBills.reduce((sum, bill) => sum + billCashAmount(bill), 0);
@@ -3411,7 +3489,7 @@
       document.getElementById("kpiBillsSub").textContent = `${todayBills.length} bills today`;
       document.getElementById("kpiCashDrawer").textContent = moneyLabel(drawer.available);
       showDrawerShortfall("kpiCashShortfall",drawer.shortfall);
-      document.getElementById("kpiCashSub").textContent = `Opening ₹${drawer.opening} + Cash ₹${cashSum} + Added ₹${drawer.addedCash} − Cash out ₹${drawer.withdrawals+drawer.expenseTotal+drawer.advances}`;
+      document.getElementById("kpiCashSub").textContent = `Opening ₹${drawer.opening} + Cash ₹${drawer.cashSales} + Added ₹${drawer.addedCash} − Cash out ₹${drawer.withdrawals+drawer.expenseTotal+drawer.advances}`;
       document.getElementById("kpiUpiSales").textContent = "₹" + upiCardSum;
       document.getElementById("kpiUpiSub").textContent = `UPI / Card / Split (non-cash)`;
       document.getElementById("kpiExp").textContent = "₹" + expSum;
@@ -3423,7 +3501,8 @@
       const names = [...new Set(datedBills.map(bill => bill.staff).filter(Boolean))].sort();
       staffFilter.replaceChildren(new Option("All staff", ""), ...names.map(name => new Option(name, name)));
       if (names.includes(selection)) staffFilter.value = selection;
-      const fBills = staffFilter.value ? datedBills.filter(bill => bill.staff === staffFilter.value) : datedBills;
+      const allRegisterBills = staffFilter.value ? datedBills.filter(bill => bill.staff === staffFilter.value) : datedBills;
+      const fBills=activeSales(allRegisterBills);renderCancellationRequests();
       const cashEntries = shopEntries.filter(row => {
         const date = parseAnyDateToISO(row.date);
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
@@ -3436,14 +3515,14 @@
         : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No records for selected dates</td></tr>`;
 
       const query=document.getElementById("billRegisterQuery").value.trim().toLowerCase();
-      const registerBills=query?fBills.filter(b=>[b.billNo,b.customer,b.customerPhone].some(v=>String(v||"").toLowerCase().includes(query))):fBills;
+      const registerBills=query?allRegisterBills.filter(b=>[b.billNo,b.customer,b.customerPhone].some(v=>String(v||"").toLowerCase().includes(query))):allRegisterBills;
       document.getElementById("totalBillsBadge").textContent = registerBills.length + " bills";
       const visibleBills = registerBills.slice(0, billsLimit);
       const escapeRegister=v=>String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       document.getElementById("billsTable").innerHTML = visibleBills.length
         ? visibleBills.map(b => {
             const key = b.uid || b.billNo, modeClass = b.mode === "Cash" ? "cash" : "upi";
-            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">🗑️ Del</button></div></td></tr>`;
+            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small><br/><small>${escapeRegister(cancellationLabel(b))}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">${cancellationFor(b)?.status==="cancelled"?"Details / refund":"Cancel"}</button></div></td></tr>`;
           }).join("")
         : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No saved bills found</td></tr>`;
       const loadBtn = document.getElementById("loadMoreBillsBtn");
@@ -3468,7 +3547,7 @@
     function renderReportDetail() {
       if (!reportDetail || sessionStorage.getItem("tc_session_logged") !== "1" || getLoggedAccount().role !== "Owner") return;
       const today = reportDay || parseAnyDateToISO(getTodayDDMMYYYY()), exp = reportDetail === "expenses", online = reportDetail === "online";
-      const records = (exp ? expenses : bills).filter(r=>parseAnyDateToISO(r.date)===today && (!online || billOnlineAmount(r)>0));
+      const records = (exp ? expenses : activeSales()).filter(r=>parseAnyDateToISO(r.date)===today && (!online || billOnlineAmount(r)>0));
       const value = r=>exp ? Number(r.amount||0) : online ? billOnlineAmount(r) : Number(r.total||0);
       document.getElementById("reportDetailTitle").textContent = exp ? "Today's Expenses" : online ? "Today's Online Sales" : reportDay ? "Sales · "+reportDay : "Today's Sales";
       document.getElementById("reportDetailTotal").textContent = moneyLabel(records.reduce((sum,r)=>sum+value(r),0))+" · "+records.length+(exp?" expenses":" bills");
@@ -3494,7 +3573,7 @@
       if (saveExpenseRecord(data.get("amount"),data.get("category"),data.get("note"),data.get("payment"))) {form.reset();renderSummary(); }
     }
 
-    function stockBalances(entries, bills) {
+    function stockBalances(entries, bills, cancellations=cancellationRows()) {
       const items = new Map();
       for (const row of entries) {
         if (row.kind !== "stock" || !Number.isSafeInteger(row.menuItemId)) continue;
@@ -3502,13 +3581,14 @@
         balance.batches.push({ at: row.updatedAt, quantity: row.amount });
         items.set(row.menuItemId, balance);
       }
-      const movements = new Map();
+      const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
       for (const bill of bills) {
         for (const item of bill.items || []) {
           const id = Number(item.id);
           if (!items.has(id)) continue;
           if (!movements.has(id)) movements.set(id, []);
           movements.get(id).push({ at: bill.timestamp, quantity: item.qty });
+          const at=returned.get(String(bill.uid||bill.billNo));if(at)movements.get(id).push({at,quantity:item.qty,stock:true});
         }
       }
       for (const [id, balance] of items) {
@@ -3664,7 +3744,7 @@
         const item = document.createElement("button"); item.type="button";
         const time = new Date(row.at);
         item.className = "staff-activity-row notification-card"; item.dataset.tone=/out of stock|expired/i.test(inboxTitle(row))?"danger":notificationType(row)==="staff"?"info":"warning";
-        item.onclick=()=>{const state=safeStorageGet(inboxStateKey(),{});safeStorageSet(inboxStateKey(),{...state,read:[...new Set([...(state.read||[]),row.uid])]});void RaviCloud.syncInbox();dialog.close();if(notificationType(row)==="staff"){switchTab("staff",document.getElementById("nav-staff"));showStaffPanel("messages");}else switchTab("stock",document.getElementById("nav-stock"));renderStaffActivity();};
+        item.onclick=()=>{const state=safeStorageGet(inboxStateKey(),{});safeStorageSet(inboxStateKey(),{...state,read:[...new Set([...(state.read||[]),row.uid])]});void RaviCloud.syncInbox();dialog.close();if(row.cancellationId){if(ownerForCancellation())switchTab("summary",document.getElementById("nav-summary"));openCancellationDialog(row.cancellationId);}else if(notificationType(row)==="staff"){switchTab("staff",document.getElementById("nav-staff"));showStaffPanel("messages");}else switchTab("stock",document.getElementById("nav-stock"));renderStaffActivity();};
         if (!seen.has(row.uid)) {
           item.classList.add("staff-activity-unread");
           item.dataset.tone = /out of stock|expired/i.test(inboxTitle(row))?"danger":notificationType(row)==="staff"?"info":"warning";
@@ -3762,6 +3842,7 @@
       const today = parseAnyDateToISO(getTodayDDMMYYYY());
       const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
       const rows = owner ? staffActivityRows() : [];
+      for(const c of cancellationRows().filter(c=>owner?c.status==="pending":c.status!=="pending"))rows.push({uid:"cancel:"+c.billId+":"+c.status,at:c.updatedAt,text:"Bill "+c.billNo+" · "+(c.status==="pending"?"Cancellation approval requested":c.status),cancellationId:c.billId});
       for (const row of shopEntries) {
         if (activeShopMessage(row, id) && row.recipient === id && !row.seenAt) {
           rows.push({ uid: row.uid, at: row.updatedAt, text: row.note });
@@ -4070,7 +4151,8 @@
 
     function exportFullExcel() {
       if (isCloudStaff() || !getLoggedAccount().isOwnerOrMgr) return;
-      const { fBills, fExpenses, fAttendance, fromVal, toVal } = getFilteredRecordsByDate();
+      const { fBills:allBills, fExpenses, fAttendance, fromVal, toVal } = getFilteredRecordsByDate();
+      const fBills=activeSales(allBills);
       const cashEntries = shopEntries.filter(row => {
         const date = parseAnyDateToISO(row.date);
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
@@ -4087,11 +4169,11 @@
       daySheetRows.push(["TOTAL", totBills, totCash, totDigital, totSales, totExp, "See daily balances","See daily balances", totSales - totExp]);
 
       let bSubSum = 0, bPackSum = 0, bDiscSum = 0, bGstSum = 0, bGrandSum = 0;
-      const billRows = [["Bill No", "Date", "Time", "Staff", "Order Type", "Customer", "Pay Mode", "Items Summary", "Items Subtotal", "Packing", "Discount", "GST", "Grand Total"]];
-      fBills.forEach(b => {
+      const billRows = [["Bill No", "Date", "Time", "Staff", "Order Type", "Customer", "Pay Mode", "Items Summary", "Items Subtotal", "Packing", "Discount", "GST", "Grand Total","Status","Cancellation reason","Refund status"]];
+      allBills.forEach(b => {
         const sub = Number(b.sub || 0), pack = Number(b.packing || 0), disc = Number(b.discount || 0), gst = Number(b.gst || 0), grand = Number(b.total || 0);
-        bSubSum += sub; bPackSum += pack; bDiscSum += disc; bGstSum += gst; bGrandSum += grand;
-        billRows.push([b.billNo, b.date, b.time, b.staff || "Staff", b.type, b.customer, b.mode, b.items.map(i => `${i.name} x${i.qty}`).join("; "), sub, pack, disc, gst, grand]);
+        if(cancellationFor(b)?.status!=="cancelled"){bSubSum += sub; bPackSum += pack; bDiscSum += disc; bGstSum += gst; bGrandSum += grand;}
+        billRows.push([b.billNo, b.date, b.time, b.staff || "Staff", b.type, b.customer, b.mode, b.items.map(i => `${i.name} x${i.qty}`).join("; "), sub, pack, disc, gst, grand,cancellationLabel(b),cancellationFor(b)?.reason||"",cancellationFor(b)?.refundStatus||""]);
       });
       billRows.push(["TOTAL", "", "", "", "", "", "", "", bSubSum, bPackSum, bDiscSum, bGstSum, bGrandSum]);
 
@@ -4125,7 +4207,7 @@
     function exportItemsExcel() {
       const menuRows = [["S.No", "Item Name", "Category", "Selling Price (INR)"]];
       menu.forEach((m, idx) => menuRows.push([idx + 1, m.name, m.cat, m.price]));
-      const xlsxBytes = generateXlsxBytes([{ name: "Menu_Items_List", rows: menuRows }, { name: "Item_Wise_Sales", rows: getItemSalesSummaryRows(bills) }]);
+      const xlsxBytes = generateXlsxBytes([{ name: "Menu_Items_List", rows: menuRows }, { name: "Item_Wise_Sales", rows: getItemSalesSummaryRows(activeSales()) }]);
       saveOrShareFile(xlsxBytes, `RAVI_Items_${parseAnyDateToISO(getTodayDDMMYYYY())}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
 
@@ -4341,6 +4423,7 @@
     }
 
     function mergeTwoWayData(remote) {
+      receiveBillCancellations(remote.billCancellations);
       if(Array.isArray(remote.majorActions)){const map=new Map(safeStorageGet("tc_major_actions",[]).map(a=>[a.uid,a]));for(const a of remote.majorActions)if(a?.uid&&!map.has(a.uid))map.set(a.uid,{...a,endpoint:settings.gdriveUrl});safeStorageSet("tc_major_actions",[...map.values()]);renderMajorActions();}
       if (Array.isArray(remote.deletedUserIds)) { remote.deletedUserIds.forEach(uid => { if (!deletedUserIds.includes(uid)) deletedUserIds.push(uid); }); safeStorageSet("tc_deleted_user_ids", deletedUserIds); }
       if (Array.isArray(remote.authUsers) && remote.authUsers.length) {

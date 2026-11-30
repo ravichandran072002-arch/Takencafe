@@ -66,6 +66,10 @@ const server=http.createServer((r,s)=>{
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
  console.log('PASS owner login, legacy shop/menu/bill migration');
+ const peak=await p.evaluate(()=>peakBillingWindows([{time:'21:10',total:150},{time:'9:45 pm',total:100},{time:'23:50',total:45},{time:'12:00 AM',total:60},{time:'12:05 pm',total:20}]));
+ assert.equal(peak[0].label,'9 PM – 10 PM');assert.equal(peak[0].sales,250);assert.equal(peak[0].count,2);assert.equal(peak[1].label,'12 AM – 1 AM');assert.ok(peak.some(w=>w.label==='11 PM – 12 AM'));assert.ok(peak.some(w=>w.label==='12 PM – 1 PM'));
+ console.log('PASS peak billing windows, sales ranking and AM/PM rollover');
+
  await p.evaluate(()=>{switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')});
  await p.locator('#setFssai').fill('12345678901234');
  await p.locator('#setReceiptFooter').fill('Thanks, QA!');

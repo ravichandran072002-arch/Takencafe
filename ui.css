@@ -874,3 +874,6 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #heldBillRows{max-height:55vh;overflow-y:auto}
 #heldBillRows .staff-bill-row{flex-wrap:wrap}
 #kitchenOrderNote{width:100%}
+.peak-sales-row{grid-template-columns:minmax(115px,1.2fr) minmax(36px,1fr) minmax(92px,auto);gap:8px}
+.peak-sales-row strong{text-align:right}
+@media(max-width:430px){.peak-sales-row{grid-template-columns:1fr auto}.peak-sales-row>div{display:none}}

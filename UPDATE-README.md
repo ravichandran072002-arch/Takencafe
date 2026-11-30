@@ -44,3 +44,10 @@ Deploy the updated Code.gs to the existing Apps Script version/deployment (do no
 
 ## 1.1.8 — Shop profile, counter and manual shift cleanup
 Separate GSTIN/FSSAI, optional compressed receipt logo (system/USB printing), footer and QR controls, live paper-size preview, printer test without creating a sale. Optional per-shop Hold & Resume (unpaid drafts stored by shop/user on that device, not synced) and KOT with order note (system/USB print only). Existing bill register searches customer/table or bill number; no extra register. Login/sync no longer show previous-day or legacy auto-punch shifts as active; they remain pending OUT with explicit closure. New day manual punch can start while earlier rows remain pending. No historical records deleted. Existing credentials and package identity retained. Update the existing Apps Script deployment for sync of new receipt preferences and server manual-shift guards.
+
+## 1.1.9 — Bill cancellation and peak billing hours
+- Deploy the matching Code.gs as a new version of the existing Apps Script Web App; keep its URL and existing storage.
+- Staff and Managers can request cancellation of their own bills; Owners approve/reject after entering their current online Owner credential. Original bills remain in the register.
+- Cancelled sales are excluded from sales totals. Record the actual refund manually (cash portion deducted once) and returned stock separately. Both actions are audited.
+- Peak billing windows use AM/PM time ranges ranked by sales value, with bill count.
+- Android application ID and signing configuration unchanged; versionCode 11, versionName 1.1.9.

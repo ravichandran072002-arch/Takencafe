@@ -387,11 +387,7 @@
     }
     const { type, uid } = target;
     if (type === "bill") {
-      const t = bills.find(b => (b.uid || b.billNo) === uid);
-      bills = bills.filter(b => (b.uid || b.billNo) !== uid);
-      if (!deletedBillIds.includes(uid)) deletedBillIds.push(uid);
-      safeStorageSet("tc_bills", bills); safeStorageSet("tc_deleted_bill_ids", deletedBillIds);
-      closePinModal(); renderSummary(); showToast(`🗑️ Bill ${t ? t.billNo : ""} deleted & synced!`);
+      closePinModal();return openCancellationDialog(uid);
     } else if (type === "expense") {
       expenses = expenses.filter(e => e.uid !== uid);
       if (!deletedExpenseIds.includes(uid)) deletedExpenseIds.push(uid);
