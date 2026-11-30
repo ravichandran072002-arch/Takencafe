@@ -854,3 +854,9 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #teamPanelTabs,#staffPanelTabs{overflow-wrap:anywhere}
 @media(max-width:700px){.home-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.segmented-tabs>button{flex:1 1 auto}.report-quick-actions{flex-wrap:wrap}.report-quick-actions>button{flex:1 1 130px}#staffActivityDialog{width:calc(100vw - 16px);max-width:none;max-height:90vh}}
 @media(min-width:900px){#staffActivityDialog{margin:16px 16px 16px auto;height:calc(100vh - 32px);max-height:calc(100vh - 32px);box-sizing:border-box}}
+/* Live Drive storage dashboard */
+.storage-dashboard{display:grid;gap:9px;padding:14px;margin:10px 0;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere;font-size:.9rem;}
+.storage-dashboard[hidden]{display:none}
+.storage-links,.storage-counts{display:flex;flex-wrap:wrap;gap:8px}
+.storage-links a,.storage-dashboard a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.storage-counts span{border:1px solid var(--border);border-radius:8px;padding:7px 10px}

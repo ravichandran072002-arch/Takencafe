@@ -124,6 +124,7 @@ function writeBackup(body, archive, changes) {
 function raviWriteArchive(folder, name, contents) {
   const files = folder.getFilesByName(name);
   if (files.hasNext()) files.next().setContent(contents); else folder.createFile(name, contents, MimeType.PLAIN_TEXT);
+  PropertiesService.getScriptProperties().setProperty("RAVI_LAST_ARCHIVE_AT",new Date().toISOString());
 }
 
 function raviExportWorkbook(current, props) {
@@ -169,6 +170,8 @@ function raviRefreshExcel() {
       updateLiveSheetFromBody(folder, current);
       if (current.exportSettings?.autoExcel) raviExportWorkbook(current, props);
       props.setProperty("RAVI_REPORT_EXPORTED_REVISION", revision);
+      props.setProperty("RAVI_LAST_REPORT_AT",new Date().toISOString());
+      props.deleteProperty("RAVI_LAST_REPORT_ERROR");
       return;
     }
     const excelRevision = props.getProperty("RAVI_XLSX_REVISION");
@@ -177,9 +180,96 @@ function raviRefreshExcel() {
     if (!current.exportSettings?.autoExcel || current.exportSettings?.backgroundReports) return;
     raviExportWorkbook(current, props);
     props.setProperty("RAVI_XLSX_EXPORTED_REVISION", excelRevision);
+  } catch (_) {
+    PropertiesService.getScriptProperties().setProperty("RAVI_LAST_REPORT_ERROR","1");
   } finally {
     lock.releaseLock();
   }
+}
+
+/* The script lock held by doPost serializes live writes and migration.
+ * The user lock also excludes background report generation. */
+function raviStorageFile(folder) {
+  const files = folder.getFilesByName(LIVE_FILE);
+  if (!files.hasNext()) return null;
+  const file = files.next();
+  if (files.hasNext()) throw Error("ambiguous-live-file");
+  return file;
+}
+function raviStorageConfigure(req, props) {
+  const tabs = Array.isArray(req.tabs) ? [...new Set(req.tabs)] : [];
+  if (!tabs.length || tabs.some(t => !["bills","expenses","attendance","stock","advances"].includes(t))
+      || (req.folderId && !/^[\w-]{10,120}$/.test(req.folderId))) return {ok:false,reason:"storage-invalid"};
+  const guard = LockService.getUserLock();
+  if (!guard.tryLock(1)) return {ok:false,reason:"busy"};
+  try {
+    const source = getOrCreateFolder();
+    let target;
+    try { target = req.folderId ? DriveApp.getFolderById(req.folderId) : source; target.getName(); }
+    catch (_) { return {ok:false,reason:"storage-access"}; }
+    const moved = target.getId() !== source.getId();
+    const oldFile = raviStorageFile(source);
+    let current = oldFile ? JSON.parse(oldFile.getBlob().getDataAsString()) : {empty:true};
+    if (!current || typeof current !== "object" || Array.isArray(current)) throw Error("invalid-source");
+    // Credentials remain in Script Properties, never copied into Drive.
+    delete current.authUsers; delete current.deletedUserIds;
+    if (moved && req.confirmMove !== true) return {ok:false,reason:"storage-confirm"};
+    if (moved && raviStorageFile(target)) return {ok:false,reason:"storage-conflict"};
+    const name = String(current.settings?.name || "RAVI POS").slice(0,60) + " · RAVI POS";
+    if (moved && current.exportSettings?.folderId !== target.getId()
+        && target.getFilesByName(name).hasNext()) return {ok:false,reason:"storage-conflict"};
+    const next = {...current, exportSettings:{folderId:target.getId(),tabs,autoExcel:req.autoExcel===true,backgroundReports:true}};
+    delete next.empty;
+    if (!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==="raviRefreshExcel"))
+      ScriptApp.newTrigger("raviRefreshExcel").timeBased().everyMinutes(5).create();
+    const raw = JSON.stringify(next);
+    if (moved) {
+      // Write and verify a unique safety copy before touching the canonical pointer.
+      const archive = target.createFile("RAVI_StorageMigration_"+Utilities.getUuid()+".json",raw,MimeType.PLAIN_TEXT);
+      if (archive.getBlob().getDataAsString() !== raw) throw Error("verify-archive");
+      const file = target.createFile(LIVE_FILE,raw,MimeType.PLAIN_TEXT);
+      if (file.getBlob().getDataAsString() !== raw || raviStorageFile(target).getId() !== file.getId())
+        throw Error("verify-live");
+      props.setProperties({RAVI_STORAGE_FOLDER_ID:target.getId(),RAVI_PREVIOUS_STORAGE_FOLDER_ID:source.getId(),
+        RAVI_STORAGE_MANAGED:"1",RAVI_REPORT_REVISION:Utilities.getUuid(),RAVI_LAST_ARCHIVE_AT:new Date().toISOString()});
+    } else {
+      writeBackup(next,false);
+      props.setProperty("RAVI_STORAGE_MANAGED","1");
+    }
+    return {ok:true,folderId:target.getId(),folderName:target.getName(),moved};
+  } catch (_) {
+    return {ok:false,reason:"storage-verify"};
+  } finally { guard.releaseLock(); }
+}
+function raviStorageStatus(props) {
+  const folder=getOrCreateFolder(), file=raviStorageFile(folder);
+  const current=readBackup(), reportFolder=current.exportSettings?.folderId || folder.getId();
+  const counts=Object.fromEntries(["bills","menu","expenses","attendance"].map(k=>[k,(current[k]||[]).length]));
+  const entries=current.shopEntries||[];
+  for(const kind of ["cash","stock","advance","message"]) counts[kind]=entries.filter(r=>r.kind===kind).length;
+  counts.activity=(current.majorActions||[]).length;
+  const pending=props.getProperty("RAVI_REPORT_REVISION")!==props.getProperty("RAVI_REPORT_EXPORTED_REVISION") || props.getProperty("RAVI_SHEET_DIRTY")==="1";
+  let sheetId="";
+  try {
+    const reports=DriveApp.getFolderById(reportFolder);
+    const sheets=reports.getFilesByName(current.exportSettings ? String(current.settings?.name||"RAVI POS").slice(0,60)+" · RAVI POS" : SHEET_NAME);
+    if(sheets.hasNext()) sheetId=sheets.next().getId();
+  } catch (_) {}
+  return {ok:true,folderId:folder.getId(),folderName:folder.getName(),reportFolder,counts,
+    configured:!!current.exportSettings,lastLive:file?file.getLastUpdated().toISOString():"",
+    previousFolder:props.getProperty("RAVI_PREVIOUS_STORAGE_FOLDER_ID")||"",
+    lastBackup:props.getProperty("RAVI_LAST_ARCHIVE_AT")||"",lastReport:props.getProperty("RAVI_LAST_REPORT_AT")||"",
+    reportPending:pending,reportError:props.getProperty("RAVI_LAST_REPORT_ERROR")==="1",sheetId,
+    tabs:current.exportSettings?.tabs,autoExcel:current.exportSettings?.autoExcel};
+}
+function raviStorageHistory() {
+  const folder=getOrCreateFolder(), files=folder.getFiles(), rows=[];
+  for(let i=0;files.hasNext()&&i<1000;i++){
+    const f=files.next();
+    if(/^(TakenCafe_AutoBackup_\d{4}-\d{2}-\d{2}|RAVI_StorageMigration_[a-f0-9-]{36})\.json$/.test(f.getName()))
+      rows.push({name:f.getName(),id:f.getId(),date:f.getLastUpdated().toISOString()});
+  }
+  return {ok:true,rows:rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30)};
 }
 
 const RAVI_PROTOCOL = "ravi-cloud-v2";
@@ -189,7 +279,7 @@ function raviReply(data) {
 }
 
 function doGet(e) {
-  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true });
+  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true });
 }
 
 function raviEqual(left, right) {
@@ -659,6 +749,14 @@ function doPost(e) {
         const key="session:"+req.target+":"+req.sessionDeviceTarget,d=JSON.parse(props.getProperty(key)||"null");if(!d)return raviReply(bad);props.setProperty(key,JSON.stringify({...d,revoked:true}));return raviReply({ok:true});
       }
       if (req.action === "owner.check") return raviReply({ ok: true, role, canBootstrap: !accountLogin });
+      if (req.action.startsWith("storage.")) {
+        if (role !== "primary") return raviReply({ok:false,reason:"storage-owner"});
+        if (req.action === "storage.configure") return raviReply(raviStorageConfigure(req,props));
+        if (req.action === "storage.status") return raviReply(raviStorageStatus(props));
+        if (req.action === "storage.history") return raviReply(raviStorageHistory());
+        if (req.action === "storage.backup") return raviReply({ok:true,data:readBackup()});
+        return raviReply(bad);
+      }
       if (req.action === "exports.xlsx") {
         if (role !== "primary") return raviReply(bad);
         const exportLock = LockService.getUserLock();
@@ -670,6 +768,7 @@ function doPost(e) {
       }
       if (req.action === "exports.configure") {
         if (role !== "primary") return raviReply(bad);
+        if (props.getProperty("RAVI_STORAGE_MANAGED")==="1") return raviReply({ok:false,reason:"storage-confirm"});
         const tabs = Array.isArray(req.tabs) ? [...new Set(req.tabs)] : [];
         if (!tabs.length || tabs.some(tab => !["bills", "expenses", "attendance", "stock", "advances"].includes(tab))) return raviReply(bad);
         const current = readBackup();

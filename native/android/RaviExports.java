@@ -22,7 +22,7 @@ public class RaviExports extends Plugin {
     public void exportFile(PluginCall call) {
         String name = call.getString("filename", ""), mime = call.getString("mime", ""), action = call.getString("action", "");
         String encoded = call.getString("data", "");
-        if (!name.matches("[A-Za-z0-9_.-]{1,150}\\.(xlsx|pdf)") || !(mime.equals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") || mime.equals("application/pdf")) || encoded.length()>28000000) {
+        if (!name.matches("[A-Za-z0-9_.-]{1,150}\\.(xlsx|pdf|json)") || !(mime.equals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") || mime.equals("application/pdf") || mime.equals("application/json")) || encoded.length()>28000000) {
             call.reject("Invalid export file."); return;
         }
         try {

@@ -20,7 +20,7 @@ const RaviCloud = (() => {
     "}",
     "",
     "function doGet(e) {",
-    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true });",
+    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true });",
     "}",
     "",
     "function raviEqual(left, right) {",
@@ -490,6 +490,14 @@ const RaviCloud = (() => {
     "        const key=\"session:\"+req.target+\":\"+req.sessionDeviceTarget,d=JSON.parse(props.getProperty(key)||\"null\");if(!d)return raviReply(bad);props.setProperty(key,JSON.stringify({...d,revoked:true}));return raviReply({ok:true});",
     "      }",
     "      if (req.action === \"owner.check\") return raviReply({ ok: true, role, canBootstrap: !accountLogin });",
+    "      if (req.action.startsWith(\"storage.\")) {",
+    "        if (role !== \"primary\") return raviReply({ok:false,reason:\"storage-owner\"});",
+    "        if (req.action === \"storage.configure\") return raviReply(raviStorageConfigure(req,props));",
+    "        if (req.action === \"storage.status\") return raviReply(raviStorageStatus(props));",
+    "        if (req.action === \"storage.history\") return raviReply(raviStorageHistory());",
+    "        if (req.action === \"storage.backup\") return raviReply({ok:true,data:readBackup()});",
+    "        return raviReply(bad);",
+    "      }",
     "      if (req.action === \"exports.xlsx\") {",
     "        if (role !== \"primary\") return raviReply(bad);",
     "        const exportLock = LockService.getUserLock();",
@@ -501,6 +509,7 @@ const RaviCloud = (() => {
     "      }",
     "      if (req.action === \"exports.configure\") {",
     "        if (role !== \"primary\") return raviReply(bad);",
+    "        if (props.getProperty(\"RAVI_STORAGE_MANAGED\")===\"1\") return raviReply({ok:false,reason:\"storage-confirm\"});",
     "        const tabs = Array.isArray(req.tabs) ? [...new Set(req.tabs)] : [];",
     "        if (!tabs.length || tabs.some(tab => ![\"bills\", \"expenses\", \"attendance\", \"stock\", \"advances\"].includes(tab))) return raviReply(bad);",
     "        const current = readBackup();",
@@ -739,6 +748,7 @@ const RaviCloud = (() => {
     }
     if ((action.startsWith("manager.") || action === "owner.credential.change") && !info.teamAccess) throw Error("Deploy the updated Team Access Apps Script first.");
     if((action==="staff.shift"||action==="staff.message"||action==="inbox.state"||action.startsWith("device.list")||action==="device.logout"||(action==="manager.permissions"&&fields.target))&&!info.advancedTeam)throw Error("Deploy the latest RAVI Apps Script before using this feature.");
+    if(action.startsWith("storage.") && info.storageV2!==true){protocolCache.delete(endpoint);throw Error("Deploy the latest RAVI Code.gs to manage live storage.");}
     if(action==="staff.login")sessionDevice=crypto.randomUUID();
     const options = {
       method: "POST",
@@ -749,11 +759,13 @@ const RaviCloud = (() => {
     // A busy response happens before the server handles the request, so only that result is safe to retry.
     for (const delay of [0, 350, 800, 1600]) {
       if (delay) await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 150));
-      response = await fetchWithTimeout(endpoint, options, 15000);
+      response = await fetchWithTimeout(endpoint, options, action === "storage.configure" ? 60000 : 15000);
       result = await response.json();
       if (result?.reason !== "busy") break;
     }
     if (!response.ok || result?.ok !== true) {
+      const storageErrors={"storage-owner":"Only the primary Owner can manage live storage.","storage-invalid":"Invalid folder ID or report settings.","storage-access":"The script owner cannot access this Drive folder.","storage-conflict":"This folder already contains POS data. Choose a new empty folder.","storage-confirm":"Confirm storage migration first.","storage-verify":"Storage could not be verified. Refresh active storage status; the previous folder is retained."};
+      if(storageErrors[result?.reason])throw Error(storageErrors[result.reason]);
       if (result?.reason === "exists") throw Error("That Staff ID already exists. Deactivate it before replacing the password.");
       if (result?.reason === "revoked") {
         const error = Error("Online access changed. Sign in again.");

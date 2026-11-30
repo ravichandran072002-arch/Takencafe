@@ -1027,9 +1027,12 @@
         <p id="cloudSetupResult" class="cloud-feedback" role="status"></p>
 
         <details id="driveExportSetup" class="cloud-disclosure" hidden>
-          <summary>Drive export folder</summary>
+          <summary>Live Drive storage &amp; reports</summary>
+          <div id="cloudStorageSummary" class="storage-dashboard" aria-live="polite">Check the active storage folder.</div>
+          <div class="team-actions"><button type="button" class="btn btn-outline" onclick="refreshDriveStorage()">Refresh status</button><button type="button" class="btn btn-outline" onclick="downloadDriveBackup(this)">Download JSON backup</button><button type="button" class="btn btn-outline" onclick="loadDriveBackupHistory(this)">Backup history</button></div>
+          <div id="cloudStorageHistory" class="storage-dashboard" hidden></div>
           <form id="driveExportForm" class="shop-entry-form" onsubmit="configureDriveExports(event)">
-            <p>Use a folder accessible to the Google account that deployed this shop script. Leave blank to use or create the shop folder.</p>
+            <p>Paste a private Google Drive folder link accessible to the script owner. Saving makes it the live storage for all devices, including backups and reports. Existing data is verified in the new folder before switching. Leave blank to keep the active folder.</p>
             <label>Google Drive folder link or ID<input name="folder" type="text" autocomplete="off"></label>
             <fieldset>
               <legend>Reports to update</legend>
@@ -1040,7 +1043,7 @@
               <label><input name="tabs" type="checkbox" value="advances" checked> Staff advances</label>
             </fieldset>
             <label class="drive-auto-excel"><input name="autoExcel" type="checkbox" checked> Refresh the Excel workbook automatically</label>
-            <button class="btn btn-primary" type="submit">Save export folder</button>
+            <button class="btn btn-primary" type="submit">Save storage folder</button>
             <button class="btn btn-outline" type="button" onclick="exportDriveWorkbook(this)">Save Excel workbook to Drive</button>
             <p id="driveExportStatus" role="status"></p>
           </form>
@@ -1589,6 +1592,7 @@
       "function raviWriteArchive(folder, name, contents) {",
       "  const files = folder.getFilesByName(name);",
       "  if (files.hasNext()) files.next().setContent(contents); else folder.createFile(name, contents, MimeType.PLAIN_TEXT);",
+      "  PropertiesService.getScriptProperties().setProperty(\"RAVI_LAST_ARCHIVE_AT\",new Date().toISOString());",
       "}",
       "",
       "function raviExportWorkbook(current, props) {",
@@ -1634,6 +1638,8 @@
       "      updateLiveSheetFromBody(folder, current);",
       "      if (current.exportSettings?.autoExcel) raviExportWorkbook(current, props);",
       "      props.setProperty(\"RAVI_REPORT_EXPORTED_REVISION\", revision);",
+      "      props.setProperty(\"RAVI_LAST_REPORT_AT\",new Date().toISOString());",
+      "      props.deleteProperty(\"RAVI_LAST_REPORT_ERROR\");",
       "      return;",
       "    }",
       "    const excelRevision = props.getProperty(\"RAVI_XLSX_REVISION\");",
@@ -1642,9 +1648,96 @@
       "    if (!current.exportSettings?.autoExcel || current.exportSettings?.backgroundReports) return;",
       "    raviExportWorkbook(current, props);",
       "    props.setProperty(\"RAVI_XLSX_EXPORTED_REVISION\", excelRevision);",
+      "  } catch (_) {",
+      "    PropertiesService.getScriptProperties().setProperty(\"RAVI_LAST_REPORT_ERROR\",\"1\");",
       "  } finally {",
       "    lock.releaseLock();",
       "  }",
+      "}",
+      "",
+      "/* The script lock held by doPost serializes live writes and migration.",
+      " * The user lock also excludes background report generation. */",
+      "function raviStorageFile(folder) {",
+      "  const files = folder.getFilesByName(LIVE_FILE);",
+      "  if (!files.hasNext()) return null;",
+      "  const file = files.next();",
+      "  if (files.hasNext()) throw Error(\"ambiguous-live-file\");",
+      "  return file;",
+      "}",
+      "function raviStorageConfigure(req, props) {",
+      "  const tabs = Array.isArray(req.tabs) ? [...new Set(req.tabs)] : [];",
+      "  if (!tabs.length || tabs.some(t => ![\"bills\",\"expenses\",\"attendance\",\"stock\",\"advances\"].includes(t))",
+      "      || (req.folderId && !/^[\\w-]{10,120}$/.test(req.folderId))) return {ok:false,reason:\"storage-invalid\"};",
+      "  const guard = LockService.getUserLock();",
+      "  if (!guard.tryLock(1)) return {ok:false,reason:\"busy\"};",
+      "  try {",
+      "    const source = getOrCreateFolder();",
+      "    let target;",
+      "    try { target = req.folderId ? DriveApp.getFolderById(req.folderId) : source; target.getName(); }",
+      "    catch (_) { return {ok:false,reason:\"storage-access\"}; }",
+      "    const moved = target.getId() !== source.getId();",
+      "    const oldFile = raviStorageFile(source);",
+      "    let current = oldFile ? JSON.parse(oldFile.getBlob().getDataAsString()) : {empty:true};",
+      "    if (!current || typeof current !== \"object\" || Array.isArray(current)) throw Error(\"invalid-source\");",
+      "    // Credentials remain in Script Properties, never copied into Drive.",
+      "    delete current.authUsers; delete current.deletedUserIds;",
+      "    if (moved && req.confirmMove !== true) return {ok:false,reason:\"storage-confirm\"};",
+      "    if (moved && raviStorageFile(target)) return {ok:false,reason:\"storage-conflict\"};",
+      "    const name = String(current.settings?.name || \"RAVI POS\").slice(0,60) + \" · RAVI POS\";",
+      "    if (moved && current.exportSettings?.folderId !== target.getId()",
+      "        && target.getFilesByName(name).hasNext()) return {ok:false,reason:\"storage-conflict\"};",
+      "    const next = {...current, exportSettings:{folderId:target.getId(),tabs,autoExcel:req.autoExcel===true,backgroundReports:true}};",
+      "    delete next.empty;",
+      "    if (!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()===\"raviRefreshExcel\"))",
+      "      ScriptApp.newTrigger(\"raviRefreshExcel\").timeBased().everyMinutes(5).create();",
+      "    const raw = JSON.stringify(next);",
+      "    if (moved) {",
+      "      // Write and verify a unique safety copy before touching the canonical pointer.",
+      "      const archive = target.createFile(\"RAVI_StorageMigration_\"+Utilities.getUuid()+\".json\",raw,MimeType.PLAIN_TEXT);",
+      "      if (archive.getBlob().getDataAsString() !== raw) throw Error(\"verify-archive\");",
+      "      const file = target.createFile(LIVE_FILE,raw,MimeType.PLAIN_TEXT);",
+      "      if (file.getBlob().getDataAsString() !== raw || raviStorageFile(target).getId() !== file.getId())",
+      "        throw Error(\"verify-live\");",
+      "      props.setProperties({RAVI_STORAGE_FOLDER_ID:target.getId(),RAVI_PREVIOUS_STORAGE_FOLDER_ID:source.getId(),",
+      "        RAVI_STORAGE_MANAGED:\"1\",RAVI_REPORT_REVISION:Utilities.getUuid(),RAVI_LAST_ARCHIVE_AT:new Date().toISOString()});",
+      "    } else {",
+      "      writeBackup(next,false);",
+      "      props.setProperty(\"RAVI_STORAGE_MANAGED\",\"1\");",
+      "    }",
+      "    return {ok:true,folderId:target.getId(),folderName:target.getName(),moved};",
+      "  } catch (_) {",
+      "    return {ok:false,reason:\"storage-verify\"};",
+      "  } finally { guard.releaseLock(); }",
+      "}",
+      "function raviStorageStatus(props) {",
+      "  const folder=getOrCreateFolder(), file=raviStorageFile(folder);",
+      "  const current=readBackup(), reportFolder=current.exportSettings?.folderId || folder.getId();",
+      "  const counts=Object.fromEntries([\"bills\",\"menu\",\"expenses\",\"attendance\"].map(k=>[k,(current[k]||[]).length]));",
+      "  const entries=current.shopEntries||[];",
+      "  for(const kind of [\"cash\",\"stock\",\"advance\",\"message\"]) counts[kind]=entries.filter(r=>r.kind===kind).length;",
+      "  counts.activity=(current.majorActions||[]).length;",
+      "  const pending=props.getProperty(\"RAVI_REPORT_REVISION\")!==props.getProperty(\"RAVI_REPORT_EXPORTED_REVISION\") || props.getProperty(\"RAVI_SHEET_DIRTY\")===\"1\";",
+      "  let sheetId=\"\";",
+      "  try {",
+      "    const reports=DriveApp.getFolderById(reportFolder);",
+      "    const sheets=reports.getFilesByName(current.exportSettings ? String(current.settings?.name||\"RAVI POS\").slice(0,60)+\" · RAVI POS\" : SHEET_NAME);",
+      "    if(sheets.hasNext()) sheetId=sheets.next().getId();",
+      "  } catch (_) {}",
+      "  return {ok:true,folderId:folder.getId(),folderName:folder.getName(),reportFolder,counts,",
+      "    configured:!!current.exportSettings,lastLive:file?file.getLastUpdated().toISOString():\"\",",
+      "    previousFolder:props.getProperty(\"RAVI_PREVIOUS_STORAGE_FOLDER_ID\")||\"\",",
+      "    lastBackup:props.getProperty(\"RAVI_LAST_ARCHIVE_AT\")||\"\",lastReport:props.getProperty(\"RAVI_LAST_REPORT_AT\")||\"\",",
+      "    reportPending:pending,reportError:props.getProperty(\"RAVI_LAST_REPORT_ERROR\")===\"1\",sheetId,",
+      "    tabs:current.exportSettings?.tabs,autoExcel:current.exportSettings?.autoExcel};",
+      "}",
+      "function raviStorageHistory() {",
+      "  const folder=getOrCreateFolder(), files=folder.getFiles(), rows=[];",
+      "  for(let i=0;files.hasNext()&&i<1000;i++){",
+      "    const f=files.next();",
+      "    if(/^(TakenCafe_AutoBackup_\\d{4}-\\d{2}-\\d{2}|RAVI_StorageMigration_[a-f0-9-]{36})\\.json$/.test(f.getName()))",
+      "      rows.push({name:f.getName(),id:f.getId(),date:f.getLastUpdated().toISOString()});",
+      "  }",
+      "  return {ok:true,rows:rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30)};",
       "}"
     ].join("\n");
 
@@ -2474,6 +2567,7 @@
     }
 
     function showSettingsPanel(panel) {
+      if(panel==="sync") { document.getElementById("driveExportSetup").open=true; refreshDriveStorage(); }
       const settingsTab = document.getElementById("tab-settings");
       if(panel==="users")showTeamPanel("users");else{const pwd=document.getElementById("cloudStaffPassword");if(pwd){pwd.value="";pwd.hidden=true;}}
       for (const button of settingsTab.querySelectorAll("[data-settings-button]")) {
@@ -3915,28 +4009,96 @@
       saveOrShareFile(xlsxBytes, `RAVI_Items_${parseAnyDateToISO(getTodayDDMMYYYY())}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
 
+    let driveStorageState = null;
+    let driveStorageSession = "";
+    function driveStorageLink(id, label, sheet=false) {
+      const a=document.createElement("a");
+      a.textContent=label;
+      if(/^[\w-]{10,120}$/.test(id||"")) {
+        a.href=sheet?"https://docs.google.com/spreadsheets/d/"+id+"/edit":"https://drive.google.com/drive/folders/"+id;
+        a.target="_blank"; a.rel="noopener noreferrer";
+      }
+      return a;
+    }
+    async function refreshDriveStorage() {
+      const panel=document.getElementById("cloudStorageSummary");
+      const endpoint=settings.gdriveUrl, account=getLoggedAccount().username;
+      if(!RaviCloud.ownerConnected()) {panel.textContent="Connect the primary Owner to view cloud storage.";return;}
+      const session=endpoint+"|"+account;
+      if(driveStorageSession!==session){driveStorageState=null;driveStorageSession=session;document.getElementById("cloudStorageHistory").hidden=true;}
+      try {
+        const result=await RaviCloud.owner(endpoint,"storage.status");
+        if(!RaviCloud.ownerConnected()||settings.gdriveUrl!==endpoint||getLoggedAccount().username!==account)return;
+        const initial=!driveStorageState;
+        driveStorageState=result;
+        panel.replaceChildren();
+        const time=v=>v?new Date(v).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Not recorded";
+        const add=(label,value)=>{const row=document.createElement("div");const b=document.createElement("strong");b.textContent=label+": ";row.append(b,document.createTextNode(value));panel.append(row);};
+        add("Active storage",result.folderName);
+        add("Live data saved",time(result.lastLive));
+        add("This device",document.getElementById("gdriveSyncLog").textContent);
+        add("Reports",result.reportPending?(result.reportError?"Retry pending — check Drive permissions":"Refresh pending"):result.reportError?"Refresh failed":"No queued refresh");
+        add("Last backup",time(result.lastBackup));add("Last report refresh",time(result.lastReport));
+        const links=document.createElement("div");links.className="storage-links";
+        links.append(driveStorageLink(result.folderId,"Open Drive folder"));
+        if(result.sheetId) links.append(driveStorageLink(result.sheetId,"Open Google Sheet",true));
+        if(result.previousFolder) links.append(driveStorageLink(result.previousFolder,"Previous folder (retained)"));
+        panel.append(links);
+        if(result.reportFolder!==result.folderId)add("Reports folder","Separate legacy export folder — save the active storage folder to unify.");
+        const grid=document.createElement("div");grid.className="storage-counts";
+        for(const [k,label] of Object.entries({bills:"Bills",menu:"Menu items",expenses:"Expenses",attendance:"Attendance",cash:"Cash entries",stock:"Stock",advance:"Advances",message:"Messages",activity:"Activity"})){
+          const item=document.createElement("span");item.textContent=label+" · "+(result.counts[k]||0);grid.append(item);
+        }
+        panel.append(grid);
+        const form=document.getElementById("driveExportForm");
+        if(initial){form.elements.folder.value=result.folderId; if(Array.isArray(result.tabs)){for(const box of form.querySelectorAll('[name="tabs"]'))box.checked=result.tabs.includes(box.value);} if(typeof result.autoExcel==="boolean")form.elements.autoExcel.checked=result.autoExcel;}
+      }catch(error){panel.textContent=error.message;driveStorageState=null;}
+    }
+    async function syncBeforeStorageChange() {
+      const end=Date.now()+30000;
+      while(isSyncing&&Date.now()<end)await new Promise(r=>setTimeout(r,250));
+      if(isSyncing)throw Error("Sync is still running. Try again.");
+      await syncNowBothWays(false);
+      if(document.getElementById("gdriveSyncLog").dataset.state!=="synced")throw Error("Sync this device successfully before changing storage.");
+    }
     async function configureDriveExports(event) {
       event.preventDefault();
-      const form = event.currentTarget;
-      const status = document.getElementById("driveExportStatus");
-      const save = form.querySelector("[type=submit]");
-      if (save.disabled) return;
-      const data = new FormData(form);
-      const location = String(data.get("folder") || "").trim();
-      const folderId = location.match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?)?folders\/([\w-]+)(?:[?/#].*)?$/)?.[1] || location;
-      const tabs = data.getAll("tabs");
-      if ((folderId && !/^[\w-]{10,120}$/.test(folderId)) || !tabs.length) {
-        status.textContent = "Enter a valid Drive folder link or ID and select at least one report.";
-        return;
-      }
-      save.disabled = true;
+      const form=event.currentTarget,status=document.getElementById("driveExportStatus"),save=form.querySelector("[type=submit]");
+      if(save.disabled)return;
+      const data=new FormData(form),location=String(data.get("folder")||"").trim();
+      const folderId=location.match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?)?folders\/([\w-]+)(?:[?/#].*)?$/)?.[1]||location;
+      const tabs=data.getAll("tabs");
+      if((folderId&&!/^[\w-]{10,120}$/.test(folderId))||!tabs.length){status.textContent="Enter a valid Drive folder link or ID and select at least one report.";return;}
+      if(!confirm("Use this folder for live shop data, backups and reports? Anyone with access to the folder may read shop data. Existing storage is kept. Use a private folder."))return;
+      save.disabled=true;status.textContent="Syncing and verifying storage…";
       try {
-        const result = await RaviCloud.owner(settings.gdriveUrl, "exports.configure", { folderId, tabs, autoExcel: data.has("autoExcel"), shopName: settings.name });
-        status.textContent = "Reports will update in " + result.folderName + " in the background, usually within five minutes.";
-        form.elements.folder.value = result.folderId;
-      } catch (error) {
-        status.textContent = "Could not save the export folder. Check its access and the Apps Script deployment.";
-      } finally { save.disabled = false; }
+        await syncBeforeStorageChange();
+        const result=await RaviCloud.owner(settings.gdriveUrl,"storage.configure",{folderId,tabs,autoExcel:data.has("autoExcel"),confirmMove:true});
+        status.textContent=(result.moved?"Live data verified and storage switched to ":"Live storage saved in ")+result.folderName+". Reports refresh in the background.";
+        form.elements.folder.value=result.folderId;
+        await refreshDriveStorage();
+      }catch(error){status.textContent=error.message+" Refresh status before trying again.";}finally{save.disabled=false;}
+    }
+    async function downloadDriveBackup(button) {
+      button.disabled=true;const status=document.getElementById("driveExportStatus");
+      try{
+        await syncBeforeStorageChange();
+        const result=await RaviCloud.owner(settings.gdriveUrl,"storage.backup");
+        await saveOrShareFile(new TextEncoder().encode(JSON.stringify(result.data,null,2)), "RAVI_Backup_"+parseAnyDateToISO(getTodayDDMMYYYY())+".json","application/json");
+      }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+    }
+    async function loadDriveBackupHistory(button) {
+      const panel=document.getElementById("cloudStorageHistory");panel.hidden=false;panel.textContent="Loading backups…";button.disabled=true;
+      try{
+        const result=await RaviCloud.owner(settings.gdriveUrl,"storage.history");
+        panel.replaceChildren();
+        if(!result.rows.length)panel.textContent="No archived backups in the active folder yet.";
+        for(const row of result.rows){
+          const item=document.createElement("div");const a=driveStorageLink(row.id,row.name);
+          if(a.href)a.href="https://drive.google.com/file/d/"+row.id+"/view";
+          item.append(a,document.createTextNode(" · "+new Date(row.date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})));panel.append(item);
+        }
+      }catch(error){panel.textContent=error.message;}finally{button.disabled=false;}
     }
 
     async function exportDriveWorkbook(button) {
