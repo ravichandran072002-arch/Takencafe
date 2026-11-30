@@ -66,6 +66,26 @@ const server=http.createServer((r,s)=>{
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
  console.log('PASS owner login, legacy shop/menu/bill migration');
+ await p.evaluate(()=>{switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')});
+ await p.locator('#setFssai').fill('12345678901234');
+ await p.locator('#setReceiptFooter').fill('Thanks, QA!');
+ await p.locator('#setHoldBills').check();await p.locator('#setKitchenOrder').check();
+ assert.equal(await p.locator('#prevFooter').textContent(),'Thanks, QA!');
+ await p.getByRole('button',{name:'Save shop details'}).click();
+ await p.evaluate(()=>{switchTab('pos',document.getElementById('nav-pos'));addToCart(1);holdCurrentBill()});
+ assert.equal(await p.evaluate(()=>cart.length),0);assert.equal(await p.evaluate(()=>heldBills().length),1);
+ assert.equal(await p.evaluate(()=>bills.length),1);
+ await p.locator('#heldBillButton').click();await p.getByRole('button',{name:'Resume',exact:true}).click();
+ assert.equal(await p.evaluate(()=>cart.length),1);
+ await p.locator('#kitchenOrderButton').click();await p.locator('#kitchenOrderNote').fill('No sugar');
+ await p.getByRole('button',{name:'Preview KOT'}).click();assert.match(await p.locator('#rMeta').textContent(),/KITCHEN ORDER/);
+ assert.equal(await p.locator('#rTotals').textContent(),'No sugar');
+ assert.equal(await p.evaluate(()=>bills.length),1);
+ await p.evaluate(()=>{closeModal();clearCart();safeStorageSet(heldBillKey(),[]);switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')});
+ await p.locator('#setHoldBills').uncheck();await p.locator('#setKitchenOrder').uncheck();await p.getByRole('button',{name:'Save shop details'}).click();
+ await p.evaluate(()=>switchTab('home',document.getElementById('nav-home')));
+ console.log('PASS shop profile preview, optional counter controls, held draft, KOT not counted as sale');
+
  assert.equal(await p.evaluate(()=>attendance.length),0);
  await p.locator('#headerStaffBtn').click();
  await p.locator('#staffNameInput').fill('owner');

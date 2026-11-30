@@ -557,7 +557,7 @@
       <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><button class="mini-btn" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');showTeamPanel('activity')">View all →</button></div><ul id="homeMajorActions"></ul></section>
     </section>
     <div id="tab-pos" class="section active">
-      <h2 class="counter-title">Billing Counter</h2>
+      <div class="counter-toolbar"><h2 class="counter-title">Billing Counter</h2><div class="counter-tools"><button class="mini-btn" id="heldBillButton" onclick="openHeldBills()" hidden>Held bills</button><button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button><button class="mini-btn" id="kitchenOrderButton" onclick="openKitchenOrder()" hidden>KOT / notes</button></div></div>
       <div class="grid-pos">
         <div class="card pos-menu-card">
           <div class="search-wrap">
@@ -781,6 +781,7 @@
           <span class="card-title">Saved Bills Register (View / PIN Delete)</span>
           <span style="font-size:11px;color:var(--muted);" id="totalBillsBadge">0 bills</span>
         </div>
+        <label for="billRegisterQuery">Find bill / customer / table</label><input type="search" id="billRegisterQuery" placeholder="Bill number, customer or table…" oninput="billsLimit=60;renderSummary()" />
         <div class="table-wrap">
           <table>
             <thead><tr><th>Bill #</th><th>Date/Time</th><th>Items</th><th>Staff / Mode</th><th>Total</th><th>Actions</th></tr></thead>
@@ -893,8 +894,11 @@
               <input type="tel" id="setPhone" placeholder="e.g. +91 98765 43210" oninput="updateLiveReceiptPreview()" />
             </div>
             <div class="field-group">
-              <label for="setGstin">GSTIN / FSSAI (optional)</label>
+              <label for="setGstin">GSTIN (optional)</label>
               <input type="text" id="setGstin" oninput="updateLiveReceiptPreview()" />
+            </div>
+            <div class="field-group">
+              <label for="setFssai">FSSAI (optional)</label><input type="text" id="setFssai" maxlength="40" oninput="updateLiveReceiptPreview()" />
             </div>
             <div class="field-group">
               <label for="setUpi">UPI ID for receipt QR</label>
@@ -906,17 +910,30 @@
             </div>
           </div>
         </section>
+        <section class="shop-setup-section" aria-labelledby="receiptCustomizationHeading">
+          <h3 id="receiptCustomizationHeading">Receipt customization <small>Optional</small></h3>
+          <div class="shop-setup-grid">
+            <div class="field-group"><label for="setReceiptLogo">Shop logo (system / USB receipt)</label><input type="file" id="setReceiptLogo" accept="image/png,image/jpeg,image/webp" onchange="selectReceiptLogo(this)" /><button type="button" class="mini-btn" id="removeReceiptLogo" onclick="clearReceiptLogo()" hidden>Remove logo</button></div>
+            <div class="field-group"><label for="setReceiptFooter">Receipt footer</label><input type="text" id="setReceiptFooter" maxlength="120" oninput="updateLiveReceiptPreview()" placeholder="Thank you! Visit again." /></div>
+            <label class="team-toggle"><span>UPI QR on receipt</span><input type="checkbox" id="setReceiptQr" onchange="updateLiveReceiptPreview()" /></label>
+          </div>
+        </section>
+        <section class="shop-setup-section" aria-labelledby="counterFeaturesHeading">
+          <h3 id="counterFeaturesHeading">Optional counter features</h3>
+          <label class="team-toggle"><span><strong>Hold &amp; resume bills</strong><small>Unpaid drafts on this device, separated by user</small></span><input type="checkbox" id="setHoldBills" onchange="markShopDraft()" /></label>
+          <label class="team-toggle"><span><strong>Kitchen order ticket (KOT)</strong><small>Order notes and kitchen slip; no payment recorded</small></span><input type="checkbox" id="setKitchenOrder" onchange="markShopDraft()" /></label>
+        </section>
         <section class="shop-setup-section" aria-labelledby="receiptPreviewHeading">
           <h3 id="receiptPreviewHeading">Receipt preview</h3>
-          <div class="receipt-preview-box">
+          <div class="receipt-preview-box" id="shopReceiptPreview"><small id="previewPaperSize"></small><br/><img id="prevLogo" class="receipt-shop-logo" alt="Shop logo" hidden />
             <strong style="font-size:15px;" id="prevCafeName">TAKEN CAFE</strong><br/>
             <span id="prevAddress" style="font-size:11px;"></span><br/>
             <span id="prevPhone" style="font-size:11px;font-weight:bold;"></span><br/>
-            <small id="prevGstin"></small>
-            <div style="border-top:1px dashed #000;margin-top:8px;padding-top:6px;font-size:11px;" id="prevUpi"></div>
+            <small id="prevGstin"></small><small id="prevFssai" style="display:block"></small><div class="receipt-sample-line"><span>Sample coffee × 2</span><span>₹40.00</span></div><div class="receipt-sample-line"><strong>Grand total</strong><strong>₹40.00</strong></div>
+            <div style="border-top:1px dashed #000;margin-top:8px;padding-top:6px;font-size:11px;" id="prevUpi"></div><strong id="prevFooter"></strong>
           </div>
         </section>
-        <button class="btn btn-green" onclick="saveSettings()">Save shop details</button>
+        <p id="shopDraftStatus" role="status"></p><button class="btn btn-primary" onclick="saveSettings()">Save shop details</button>
       </div>
 
       <div class="card cloud-settings-card" id="billingPreferencesCard" data-settings-panel="billing" hidden>
@@ -1114,7 +1131,7 @@
             </select>
             <button type="button" class="btn btn-outline" onclick="connectBluetoothPrinter()">Pair Bluetooth printer</button>
           </div>
-          <p id="btPrinterStatus" role="status">Printer status: Ready</p>
+          <p id="btPrinterStatus" role="status">Printer status: Ready</p><button class="btn btn-outline" type="button" data-receipt-print onclick="openTestReceipt()">Test receipt</button>
         </div>
       </div>
 
@@ -1235,6 +1252,7 @@
       <label id="shiftNameLabel" for="staffNameInput" style="font-size:12px;font-weight:700;margin-bottom:4px;">Employee Name</label>
       <input type="text" id="staffNameInput" placeholder="Enter your name" onkeydown="if(event.key==='Enter') punchInStaff()" />
 
+      <div id="pendingOwnShiftRows" class="shop-entry-list"></div>
       <div id="recentStaffChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
 
       <button class="btn btn-green" id="shiftModalPunchIn" style="margin-top:12px;" onclick="punchInStaff()">🟢 Punch IN</button>
@@ -1275,13 +1293,15 @@
     </div>
   </div>
 
+  <dialog id="heldBillDialog" class="team-dialog"><h3>Held bills on this device</h3><p>Unpaid drafts are not included in sales or stock deductions.</p><div id="heldBillRows" class="shop-entry-list"></div><form method="dialog"><button class="btn btn-outline">Close</button></form></dialog>
+  <dialog id="kitchenOrderDialog" class="team-dialog"><h3>Kitchen order / notes</h3><p>Use customer / table number in the current bill. A KOT does not save a sale.</p><label>Cooking instructions<textarea id="kitchenOrderNote" maxlength="240" rows="3"></textarea></label><div class="team-actions"><button class="btn btn-outline" onclick="saveKitchenNote()">Save note</button><button class="btn btn-primary" onclick="previewKitchenTicket()">Preview KOT</button></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <div class="modal" id="receiptModal">
     <div class="receipt" id="receiptPrintArea">
       <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;">
-        <strong style="font-size:16px;" id="rCafeName">TAKEN CAFE</strong><br/>
+        <img id="rLogo" alt="Shop logo" class="receipt-shop-logo" hidden /><strong style="font-size:16px;" id="rCafeName">TAKEN CAFE</strong><br/>
         <span id="rAddress">Chennai, Tamil Nadu</span><br/>
         <span id="rPhone" style="font-size:11px;font-weight:bold;"></span>
-        <small id="rGstin" style="display:block;"></small>
+        <small id="rGstin" style="display:block;"></small><small id="rFssai" style="display:block;"></small>
       </div>
       <div id="rMeta" style="margin:6px 0;font-size:11px;"></div>
       <div id="rItems" style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0;"></div>
@@ -1291,7 +1311,7 @@
           <img id="rQr" alt="UPI QR" style="width:115px;height:115px;" /><br/>
           <small id="rUpiText">Scan to Pay via UPI</small><br/>
         </div>
-        <strong>Thank You! Visit Again</strong>
+        <strong id="rFooter">Thank You! Visit Again</strong>
       </div>
       <div class="no-print" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -1949,7 +1969,7 @@
       document.getElementById("homeDrawer").textContent=moneyLabel(computeDrawer(day).available);
       document.getElementById("homeOnline").textContent=moneyLabel(sum(rows,billOnlineAmount));
       document.getElementById("homeExpenses").textContent=moneyLabel(sum(ex,e=>Number(e.amount||0)));
-      document.getElementById("homeDuty").textContent=new Set(attendance.filter(a=>!a.outTimestamp&&parseAnyDateToISO(a.date)===day).map(a=>a.userId||a.name)).size;
+      document.getElementById("homeDuty").textContent=new Set(attendance.filter(isCurrentManualShift).map(a=>a.userId||a.name)).size;
       const warnings=inboxRows().filter(n=>["stock","expiry"].includes(notificationType(n)) && /low stock|out of stock|expir/i.test(inboxTitle(n)));
       const warning=document.getElementById("homeStockWarning");warning.hidden=!warnings.length;warning.textContent=warnings.length+" stock alerts · View inventory →";
     }
@@ -2003,7 +2023,7 @@
       safeStorageSet("tc_settings", settings);
     }
 
-    let cart = [];
+    let cart = [], activeHeldId="", kitchenNote="";
     let activeCat = "All";
     let lastBill = null;
     let pendingDeleteId = null;
@@ -2051,7 +2071,7 @@
       document.getElementById("billingPreferencesCard").hidden = true;
       if (document.getElementById("billingPreferencesNav").getAttribute("aria-pressed") === "true") showSettingsPanel("shop");
       updateWhatsAppBillingUI();
-      updatePrinterControls();
+      updatePrinterControls();updateCounterFeatures();
       const manager = getLoggedAccount().role === "Manager";
       document.getElementById("nav-summary").hidden = cloudStaff && !(manager&&managerPerm("salesReports"));
       document.getElementById("nav-expenses").hidden = manager&&!managerPerm("addExpenses");
@@ -2269,6 +2289,8 @@
     }
 
     function logoutApp() {
+      shopDraftDirty=false;shopLogoSelection++;document.getElementById("shopDraftStatus").textContent="";
+      activeHeldId="";kitchenNote="";clearCart();
       sessionStorage.removeItem("tc_session_logged");
       sessionStorage.removeItem("tc_logged_uid");
       sessionStorage.removeItem("tc_logged_username");
@@ -2367,22 +2389,53 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    let shopDraftDirty=false, shopDraftLogo="", shopLogoSelection=0;
+    function receiptProfile(source) {
+      const p=source||{}, old=String(p.gstin||""), legacyFssai=/^\d{14}$/.test(old)&&p.fssai===undefined;
+      return {...p,gstin:legacyFssai?"":old,fssai:legacyFssai?old:String(p.fssai||""),receiptFooter:p.receiptFooter===undefined?"Thank You! Visit Again":String(p.receiptFooter),receiptLogo:/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.receiptLogo||"")&&p.receiptLogo.length<=70000?p.receiptLogo:"",receiptQr:p.receiptQr!==false,holdBills:p.holdBills===true,kitchenOrder:p.kitchenOrder===true};
+    }
+    function activeReceiptProfile(){return receiptProfile(isCloudStaff()?(typeof RaviCloud!=="undefined"?RaviCloud.staffReceiptShop():null)||{name:"RAVI POS"}:settings);}
+    function applyReceiptLogo(id,value){const img=document.getElementById(id);img.hidden=!value;if(value)img.src=value;else img.removeAttribute("src");}
+    function markShopDraft(){if(!canConfigureBilling())return;shopDraftDirty=true; document.getElementById("shopDraftStatus").textContent="Unsaved changes";}
+    function discardShopDraft(){if(!shopDraftDirty)return true;if(!confirm("Discard unsaved shop details?"))return false;shopDraftDirty=false;shopLogoSelection++;return true;}
+    async function selectReceiptLogo(input){
+      if(!canConfigureBilling())return;const file=input.files?.[0];input.value="";if(!file)return;
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8000000)return showToast("Choose a JPG, PNG or WebP image under 8 MB.");
+      const token=++shopLogoSelection,session=sessionStorage.getItem("tc_logged_uid"),url=URL.createObjectURL(file);
+      try{const img=new Image();img.src=url;await img.decode();if(token!==shopLogoSelection||session!==sessionStorage.getItem("tc_logged_uid"))return;
+        const scale=Math.min(1,300/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        const value=canvas.toDataURL("image/jpeg",0.75);if(value.length>70000)return showToast("Logo too detailed. Choose a smaller image.");shopDraftLogo=value;updateLiveReceiptPreview();
+      }catch(_){showToast("Unable to read this logo.");}finally{URL.revokeObjectURL(url);}
+    }
+    function clearReceiptLogo(){shopLogoSelection++;shopDraftLogo="";updateLiveReceiptPreview();}
     function applySettingsToInputs() {
       const shopName = (settings.name || "TAKEN CAFE").trim();
+      if(!shopDraftDirty){
+      const p=receiptProfile(settings);
       document.getElementById("setCafeName").value = configuredShopName(settings);
       document.getElementById("setPhone").value = settings.phone || "";
       document.getElementById("setAddress").value = settings.address || "";
       document.getElementById("setUpi").value = settings.upi || "";
-      document.getElementById("setGstin").value = settings.gstin || "";
+      document.getElementById("setGstin").value = p.gstin;
+      document.getElementById("setFssai").value = p.fssai;
+      document.getElementById("setReceiptFooter").value=p.receiptFooter;
+      document.getElementById("setReceiptQr").checked=p.receiptQr;
+      document.getElementById("setHoldBills").checked=p.holdBills;
+      document.getElementById("setKitchenOrder").checked=p.kitchenOrder;
+      shopDraftLogo=p.receiptLogo;
+      if(document.getElementById("shopDraftStatus").textContent==="Unsaved changes")document.getElementById("shopDraftStatus").textContent="";
+      }
       document.getElementById("gdriveUrlInput").value = settings.gdriveUrl || DEFAULT_RAVI_ENDPOINT;
       document.getElementById("paperSizeSelect").value = settings.paperSize || "80mm";
       applyThemeUI();
       applyRolePermissionsUI();
       renderLoginUsersTable();
-      updateLiveReceiptPreview();
+      updateLiveReceiptPreview(false);
+      updateCounterFeatures();
     }
 
-    function updateLiveReceiptPreview() {
+    function updateLiveReceiptPreview(dirty=true) {
+      if(dirty)markShopDraft();
       const name = document.getElementById("setCafeName").value.trim() || "MY SHOP";
       const phone = document.getElementById("setPhone").value.trim();
       const addr = document.getElementById("setAddress").value.trim();
@@ -2391,15 +2444,22 @@
       document.getElementById("prevCafeName").textContent = name.toUpperCase();
       document.getElementById("prevAddress").textContent = addr || "Address not set";
       document.getElementById("prevPhone").textContent = phone ? `Ph: ${phone}` : "Contact: Not set";
-      document.getElementById("prevGstin").textContent = gst ? `GSTIN/FSSAI: ${gst}` : "";
-      document.getElementById("prevUpi").textContent = upi ? `UPI QR Enabled: ${upi}` : "UPI ID not set (QR hidden on bill)";
+      document.getElementById("prevGstin").textContent = gst ? `GSTIN: ${gst}` : "";
+      const fssai=document.getElementById("setFssai").value.trim();
+      document.getElementById("prevFssai").textContent=fssai?"FSSAI: "+fssai:"";
+      applyReceiptLogo("prevLogo",shopDraftLogo);document.getElementById("removeReceiptLogo").hidden=!shopDraftLogo;
+      document.getElementById("prevFooter").textContent=document.getElementById("setReceiptFooter").value.trim();
+      document.getElementById("previewPaperSize").textContent=(settings.paperSize||"80mm")+" · SAMPLE RECEIPT";
+      document.getElementById("shopReceiptPreview").classList.toggle("paper-58",settings.paperSize==="58mm");
+      document.getElementById("prevUpi").textContent = upi && document.getElementById("setReceiptQr").checked ? `UPI QR Enabled: ${upi}` : "UPI QR hidden on receipt";
     }
 
+    function isCurrentManualShift(row){return row&&!row.outTimestamp&&row.loginPunch!==true&&parseAnyDateToISO(row.date)===parseAnyDateToISO(getTodayDDMMYYYY());}
     function getCurrentActiveShift() {
       if (typeof RaviCloud!=="undefined" && (RaviCloud.isOnlineOwner()||isCloudStaff()) && RaviCloud.remoteShiftReady()) return RaviCloud.activeShift();
-      if (isCloudStaff()) return attendance.find(shift => !shift.outTimestamp && RaviCloud.ownsRecord(shift)) || null;
+      if (isCloudStaff()) return typeof RaviCloud==="undefined"?null:attendance.find(shift => isCurrentManualShift(shift) && RaviCloud.ownsRecord(shift)) || null;
       if (!activeShiftUid) return null;
-      const shift = attendance.find(a => a.uid === activeShiftUid && !a.outTimestamp);
+      const shift = attendance.find(a => a.uid === activeShiftUid && isCurrentManualShift(a));
       if (!shift) { activeShiftUid = ""; localStorage.removeItem("tc_active_shift_uid"); return null; }
       return typeof RaviCloud === "undefined" || RaviCloud.ownsRecord(shift) ? shift : null;
     }
@@ -2425,7 +2485,7 @@
         headerBtn.dataset.tone = "neutral";
         headerBtn.setAttribute("aria-label", "Start shift");
         headerBtn.classList.add("logged-out");
-        if (banner) banner.textContent = "No employee logged in currently on this device.";
+        if (banner) banner.textContent = "Not punched in today. Start a shift manually.";
         if (outBtn) outBtn.style.display = "none";
         if (modalBox) modalBox.style.display = "none";
       }
@@ -2449,6 +2509,10 @@
         const uniqueNames = [...new Set(attendance.map(a => a.name).filter(Boolean))].slice(0, 8);
         chipsEl.innerHTML = uniqueNames.map(n => `<button type="button" class="pill" onclick="document.getElementById('staffNameInput').value='${n.replace(/'/g, "\\'")}'">${n}</button>`).join("");
       } else { chipsEl.innerHTML = ""; }
+      const pending=document.getElementById("pendingOwnShiftRows");pending.replaceChildren();
+      const own=getLoggedAccount().username.toLowerCase();
+      const pendingRows=(typeof RaviCloud!=="undefined"&&(RaviCloud.isOnlineOwner()||isCloudStaff())?RaviCloud.ownAttendance():attendance).filter(a=>!a.outTimestamp&&!isCurrentManualShift(a)&&String(a.userId||a.name||"").toLowerCase()===own);
+      for(const row of pendingRows){const line=document.createElement("div"),btn=document.createElement("button");line.className="staff-bill-row";line.textContent="Pending OUT · "+row.date+" "+row.inTime;btn.className="mini-btn";btn.textContent="Punch OUT";btn.onclick=()=>{if(confirm("Close this earlier shift now?")){punchOutByUid(row.uid);closeStaffLoginModal();}};line.append(btn);pending.append(line);}
       input.value = "";
       document.getElementById("staffLoginModal").classList.add("open");
       const focusTarget = cloudStaff
@@ -2524,8 +2588,8 @@
       document.getElementById("attendanceCountBadge").textContent = visibleAttendance.length + " records";
       const today=getTodayDDMMYYYY(), active=visibleAttendance.filter(a=>!a.outTimestamp), counts=new Map();
       for(const a of active)counts.set(a.userId||a.name,(counts.get(a.userId||a.name)||0)+1);
-      document.getElementById("staffDutyCount").textContent=new Set(active.filter(a=>a.date===today).map(a=>a.userId||a.name)).size;
-      document.getElementById("staffPendingCount").textContent=active.filter(a=>a.date!==today||counts.get(a.userId||a.name)>1).length;
+      document.getElementById("staffDutyCount").textContent=new Set(active.filter(isCurrentManualShift).map(a=>a.userId||a.name)).size;
+      document.getElementById("staffPendingCount").textContent=active.filter(a=>!isCurrentManualShift(a)||counts.get(a.userId||a.name)>1).length;
       const tbody = document.getElementById("attendanceTable");
       const loadBtn = document.getElementById("loadMoreAttBtn");
       if (!visibleAttendance.length) {
@@ -2535,7 +2599,7 @@
       const slice = visibleAttendance.slice(0, attLimit);
       tbody.innerHTML = slice.map(a => {
         const isOpen = !a.outTimestamp;
-        return `<tr><td><b>${a.name}</b></td><td>${a.date}</td><td style="color:var(--green);font-weight:700;">${a.inTime}</td><td>${isOpen ? `<span class="status-pill status-in">${a.date!==getTodayDDMMYYYY()?"Pending OUT":counts.get(a.userId||a.name)>1?"Duplicate IN":"Active (IN)"}</span>` : `<b>${a.outTime}</b>`}</td><td>${a.duration || "-"}</td><td><small style="color:var(--muted);">${a.device || ""}</small>${isOpen ? `<button class="mini-btn del" style="margin-left:4px;" onclick="punchOutByUid('${a.uid}')">Out</button>` : ""}</td></tr>`;
+        return `<tr><td><b>${a.name}</b></td><td>${a.date}</td><td style="color:var(--green);font-weight:700;">${a.inTime}</td><td>${isOpen ? `<span class="status-pill status-in">${!isCurrentManualShift(a)?"Pending OUT":counts.get(a.userId||a.name)>1?"Duplicate IN":"Active (IN)"}</span>` : `<b>${a.outTime}</b>`}</td><td>${a.duration || "-"}</td><td><small style="color:var(--muted);">${a.device || ""}</small>${isOpen ? `<button class="mini-btn del" style="margin-left:4px;" onclick="punchOutByUid('${a.uid}')">Out</button>` : ""}</td></tr>`;
       }).join("");
       if (loadBtn) loadBtn.style.display = visibleAttendance.length > attLimit ? "block" : "none";
     }
@@ -2567,6 +2631,7 @@
     }
 
     function showSettingsPanel(panel) {
+      if(panel!=="shop"&&shopDraftDirty){if(!discardShopDraft())return;applySettingsToInputs();}
       if(panel==="sync") { document.getElementById("driveExportSetup").open=true; refreshDriveStorage(); }
       const settingsTab = document.getElementById("tab-settings");
       if(panel==="users")showTeamPanel("users");else{const pwd=document.getElementById("cloudStaffPassword");if(pwd){pwd.value="";pwd.hidden=true;}}
@@ -2599,6 +2664,7 @@
     }
 
     function switchTab(tab, btn) {
+      if(activeTabName==="settings"&&tab!=="settings"&&shopDraftDirty){if(!discardShopDraft())return;applySettingsToInputs();}
       if (tab === "my-bills" && !isCloudStaff()) return;
       const manager = getLoggedAccount().role === "Manager";
       if(tab==="summary"&&manager&&managerPerm("salesReports"))tab="manager-report";
@@ -2711,10 +2777,10 @@
     }
 
     function clearCart() {
-      cart = [];
+      cart = [];activeHeldId="";kitchenNote="";
       document.getElementById("packChargeDesk").value = ""; document.getElementById("packChargeMob").value = "";
       document.getElementById("discountDesk").value = ""; document.getElementById("discountMob").value = "";
-      renderCart(); renderMenu();
+      renderCart(); renderMenu();updateCounterFeatures();
     }
 
     function selectBillPayment(mode) {
@@ -2771,6 +2837,7 @@
         ? `<div style="color:var(--muted);text-align:center;padding:28px 0;font-size:13px;">Tap menu items to add to bill</div>`
         : cart.map(c => `<div class="cart-row"><div style="min-width:0;"><strong>${c.name}</strong><br/><small style="color:var(--muted);">₹${c.price} x ${c.qty}</small></div><div class="qty-box"><button class="qty-btn" onclick="updateQty(${c.id}, -1)">-</button><strong>${c.qty}</strong><button class="qty-btn" onclick="updateQty(${c.id}, 1)">+</button><strong style="width:48px;text-align:right;">₹${c.price * c.qty}</strong></div></div>`).join("");
       document.getElementById("cartListDesk").innerHTML = rowsHtml; document.getElementById("cartListMob").innerHTML = rowsHtml;
+      updateCounterFeatures();
       const { totalQty, itemsSub, packing, discount, gst, grand } = getCartTotals();
       let extraHtml = "";
       if (packing > 0) extraHtml += `<span>Packing: +₹${packing}</span>`;
@@ -2792,6 +2859,44 @@
         : cart.map(c => `<div class="live-chip"><button onclick="updateQty(${c.id}, -1)">-</button><span><b>${c.name}</b> x${c.qty} (₹${c.price * c.qty})</span><button onclick="updateQty(${c.id}, 1)">+</button></div>`).join("");
     }
 
+    function heldBillKey(){return "tc_held_bills:"+(isCloudStaff()&&typeof RaviCloud!=="undefined"?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+sessionStorage.getItem("tc_logged_uid");}
+    function heldBillUid(id){return isCloudStaff()?"s:"+getLoggedAccount().username+":"+id:id;}
+    function heldBills(){const rows=safeStorageGet(heldBillKey(),[]);if(!rows.length)return [];const saved=new Set(bills.map(b=>b.uid));return rows.filter(d=>!saved.has(heldBillUid(d.id)));}
+    function updateCounterFeatures(){
+      const logged=sessionStorage.getItem("tc_session_logged")==="1",p=activeReceiptProfile();
+      document.getElementById("holdBillButton").hidden=!logged||!p.holdBills;
+      const drafts=logged?heldBills():[];
+      document.getElementById("heldBillButton").hidden=!logged||(!p.holdBills&&!drafts.length);
+      document.getElementById("heldBillButton").textContent="Held bills ("+drafts.length+")";
+      document.getElementById("holdBillButton").disabled=!cart.length;
+      document.getElementById("kitchenOrderButton").hidden=!logged||!p.kitchenOrder;
+      document.getElementById("kitchenOrderButton").disabled=!cart.length;
+    }
+    function holdCurrentBill(){
+      if(!activeReceiptProfile().holdBills||!cart.length||sessionStorage.getItem("tc_session_logged")!=="1")return;
+      const id=activeHeldId||crypto.randomUUID(),fields={};for(const key of ["orderType","payMode","custName","splitCash","packCharge","discount"]){fields[key]=document.getElementById(key+"Desk").value;}
+      const row={id,at:Date.now(),items:cart.map(i=>({...i})),fields,gst:document.getElementById("applyGstDesk").checked,kitchenNote,total:getCartTotals().grand};
+      const next=[row,...heldBills().filter(d=>d.id!==id)];if(next.length>100)return showToast("Resume an existing held bill first.");
+      if(!safeStorageSet(heldBillKey(),next))return;clearCart();for(const id of ["custNameDesk","custNameMob"])document.getElementById(id).value="";syncSplitCash("");syncOrderFields("desk");showToast("Bill held — no sale recorded.");
+    }
+    function openHeldBills(){
+      if(sessionStorage.getItem("tc_session_logged")!=="1")return;
+      const list=document.getElementById("heldBillRows");list.replaceChildren();
+      const rows=heldBills();if(!rows.length)list.textContent="No held bills.";
+      for(const row of rows){const e=document.createElement("div");e.className="staff-bill-row";const t=document.createElement("span");t.textContent=(row.fields.custName||"Walk-in")+" · "+row.items.reduce((n,i)=>n+i.qty,0)+" items · ₹"+row.total+" · "+new Date(row.at).toLocaleString();const resume=document.createElement("button");resume.className="mini-btn";resume.textContent="Resume";resume.onclick=()=>resumeHeldBill(row.id);const remove=document.createElement("button");remove.className="mini-btn del";remove.textContent="Discard";remove.onclick=()=>{if(activeHeldId===row.id)return showToast("This draft is open in the counter.");if(confirm("Discard this unpaid draft?")&&safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==row.id))){document.getElementById("heldBillDialog").close();updateCounterFeatures();openHeldBills();}};e.append(t,resume,remove);list.append(e);}
+      document.getElementById("heldBillDialog").showModal();
+    }
+    function resumeHeldBill(id){
+      if(sessionStorage.getItem("tc_session_logged")!=="1")return;
+      if(cart.length)return showToast("Hold or clear the current bill before resuming.");
+      const row=heldBills().find(d=>d.id===id);if(!row)return;
+      activeHeldId=id;cart=row.items.map(i=>({...i}));kitchenNote=row.kitchenNote||"";
+      for(const [key,value] of Object.entries(row.fields))document.getElementById(key+"Desk").value=value;
+      syncOrderFields("desk");syncExtras("desk");syncSplitCash(row.fields.splitCash||"");document.getElementById("applyGstDesk").checked=row.gst;syncGst("desk");renderCart();updateMenuCartBadges();document.getElementById("heldBillDialog").close();showToast("Held bill resumed.");
+    }
+    function openKitchenOrder(){if(!activeReceiptProfile().kitchenOrder||!cart.length)return;document.getElementById("kitchenOrderNote").value=kitchenNote;document.getElementById("kitchenOrderDialog").showModal();}
+    function saveKitchenNote(){if(!activeReceiptProfile().kitchenOrder)return;kitchenNote=document.getElementById("kitchenOrderNote").value.trim().slice(0,240);document.getElementById("kitchenOrderDialog").close();}
+    function previewKitchenTicket(){if(!activeReceiptProfile().kitchenOrder||!cart.length)return;saveKitchenNote();renderReceipt({customer:document.getElementById("custNameDesk").value.trim()||"Walk-in",type:document.getElementById("orderTypeDesk").value,items:cart,sub:0,total:0,kitchenNote},"kot");}
     function openBillDrawer() { document.getElementById("billDrawerOverlay").classList.add("open"); }
     function closeBillDrawer() { document.getElementById("billDrawerOverlay").classList.remove("open"); }
 
@@ -2867,22 +2972,23 @@
         if (!value || !(cashPaid > 0 && cashPaid < grand)) return showToast("Enter a cash amount smaller than the bill total.");
       }
       const bill = {
-        uid: crypto.randomUUID(), timestamp: now, updatedAt: now, billNo: getNextBillNo(),
+        uid: activeHeldId||crypto.randomUUID(), timestamp: now, updatedAt: now, billNo: getNextBillNo(),
         date: getTodayDDMMYYYY(new Date(now)), time: getNowTimeIST(new Date(now)),
         type: document.getElementById("orderTypeDesk").value, mode, ...(mode === "Split" ? { cashPaid } : {}),
         customer: document.getElementById("custNameDesk").value.trim().slice(0, 120) || "Walk-in",
-        ...(customerPhone ? { customerPhone } : {}),
+        ...(customerPhone ? { customerPhone } : {}), ...(kitchenNote?{kitchenNote}:{}),
         staff: currentShift ? currentShift.name : loggedAccount, billedBy: actorName(), actorName: actorName(), device: DEVICE_LABEL,
         items: Object.freeze(cart.map(c => Object.freeze({ id: c.id, name: c.name, cat: c.cat, price: c.price, qty: c.qty }))),
         sub: itemsSub, packing, discount, gst, total: grand
       };
-      RaviCloud.tagRecord(bill);
+      RaviCloud.tagRecord(bill,activeHeldId||undefined);
       if (bills.some(existing => existing.uid === bill.uid)) return;
       Object.freeze(bill);
       const next = [{ ...bill, items: bill.items.map(item => ({ ...item })) }, ...bills];
       // The persisted bill is also the sync outbox entry, so checkout needs only one durable write.
       if (!safeStorageSet("tc_bills", next)) return;
       bills = next;
+      if(activeHeldId)safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==activeHeldId));
       logMajorAction("Bill saved: " + bill.billNo); refreshHomeMetrics();
       syncSplitCash("");
       lastBill = next[0]; clearCart();
@@ -2926,28 +3032,36 @@
 
     function openReceipt(b) {
       if (sessionStorage.getItem("tc_session_logged") !== "1" || !RaviCloud.ownsRecord(b)) return;
-      lastBill = b;
+      lastBill = b;renderReceipt(b);
+    }
+    function renderReceipt(b,kind="sale") {
+      const p=activeReceiptProfile();
       const area = document.getElementById("receiptPrintArea");
       area.classList.toggle("paper-58", settings.paperSize === "58mm");
-      document.getElementById("rCafeName").textContent = (settings.name || "MY SHOP").toUpperCase();
-      document.getElementById("rAddress").textContent = settings.address || "";
-      document.getElementById("rPhone").textContent = settings.phone ? ("Ph: " + settings.phone) : "";
-      document.getElementById("rGstin").textContent = settings.gstin ? ("GSTIN/FSSAI: " + settings.gstin) : "";
-      document.getElementById("rMeta").innerHTML = `Bill: <b>${b.billNo}</b> | ${b.date} ${b.time}<br/>Type: ${b.type} | Mode: ${b.mode} | Staff: ${b.staff || "Staff"}`;
-      document.getElementById("rItems").innerHTML = b.items.map(i => `<div style="display:flex;justify-content:space-between;"><span>${i.name} x${i.qty}</span><span>₹${i.price * i.qty}</span></div>`).join("");
+      document.getElementById("rCafeName").textContent = (p.name || "MY SHOP").toUpperCase();applyReceiptLogo("rLogo",p.receiptLogo);
+      document.getElementById("rAddress").textContent = p.address || "";
+      document.getElementById("rPhone").textContent = p.phone ? ("Ph: " + p.phone) : "";
+      document.getElementById("rGstin").textContent = p.gstin ? ("GSTIN: " + p.gstin) : "";document.getElementById("rFssai").textContent=p.fssai?"FSSAI: "+p.fssai:"";document.getElementById("rFooter").textContent=p.receiptFooter;
+      document.getElementById("rMeta").textContent = "Bill: "+(b.billNo||"")+" | "+(b.date||"")+" "+(b.time||"")+" · Type: "+b.type+" | Mode: "+(b.mode||"")+" | Staff: "+(b.staff||"Staff");
+      document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:6px";const name=document.createElement("span"),value=document.createElement("span");name.textContent=i.name+" × "+i.qty;value.textContent="₹"+i.price*i.qty;row.append(name,value);return row;}));
       document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>GST (5%)</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
       const qrBox = document.getElementById("rQrBox");
-      if (settings.upi && settings.upi.trim()) {
+      if (kind==="sale"&&p.receiptQr&&p.upi&&p.upi.trim()) {
         qrBox.style.display = "block";
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi.trim())}&pn=${encodeURIComponent(settings.name || "SHOP")}&am=${b.total}&cu=INR`;
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(p.upi.trim())}&pn=${encodeURIComponent(p.name || "SHOP")}&am=${b.total}&cu=INR`;
         document.getElementById("rQr").src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(upiUrl)}`;
-        document.getElementById("rUpiText").textContent = `UPI: ${settings.upi.trim()}`;
+        document.getElementById("rUpiText").textContent = `UPI: ${p.upi.trim()}`;
       } else { qrBox.style.display = "none"; }
-      updateWhatsAppBillingUI();
+      if(kind!=="sale"){document.getElementById("rMeta").textContent=kind==="kot"?"KITCHEN ORDER · "+b.customer+" · "+b.type:"TEST RECEIPT — NOT A SALE";if(kind==="kot"){document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const e=document.createElement("div");e.textContent=i.qty+" × "+i.name;return e;}));document.getElementById("rTotals").textContent=b.kitchenNote||"";document.getElementById("rFooter").textContent="Kitchen copy · not a bill";}}
+      previewReceiptKind=kind;
+      updateWhatsAppBillingUI();updatePrinterControls();
+      document.querySelector('[onclick="printBluetoothThermal()"]').hidden=kind!=="sale"||!settings.printerEnabled;
       document.getElementById("receiptModal").classList.add("open");
     }
 
-    function closeModal() { document.getElementById("receiptModal").classList.remove("open"); }
+    let previewReceiptKind="sale";
+    function closeModal() { document.getElementById("receiptModal").classList.remove("open");previewReceiptKind="sale"; }
+    function openTestReceipt(){if(!canConfigureBilling()||!settings.printerEnabled)return;renderReceipt({billNo:"TEST",date:getTodayDDMMYYYY(),time:getNowTimeIST(),type:"Sample",mode:"Sample",items:[{name:"Sample coffee",price:20,qty:2}],sub:40,total:40},"test");}
 
     function promptDeleteBill(uid) {
       if (sessionStorage.getItem("tc_session_logged") !== "1" || !getLoggedAccount().isOwnerOrMgr) return;
@@ -3001,7 +3115,7 @@
       triggerBackgroundSync();
     }
 
-    function savePrinterPrefs() { settings.paperSize = document.getElementById("paperSizeSelect").value; settings.updatedAt = Date.now(); safeStorageSet("tc_settings", settings); showToast("Paper size set to " + settings.paperSize); }
+    function savePrinterPrefs() { settings.paperSize = document.getElementById("paperSizeSelect").value; settings.updatedAt = Date.now(); safeStorageSet("tc_settings", settings); updateLiveReceiptPreview(false);triggerBackgroundSync();showToast("Paper size set to " + settings.paperSize); }
     function setReceiptPrinter(enabled) {
       if (sessionStorage.getItem("tc_session_logged") !== "1" || !getLoggedAccount().isOwnerOrMgr) return;
       settings.printerEnabled = enabled === true;
@@ -3036,21 +3150,24 @@
     }
 
     async function printBluetoothThermal() {
+      if (previewReceiptKind!=="sale")return showToast("For a kitchen or test slip, use System / USB Print.");
       if (!lastBill || safeStorageGet("tc_receipt_printer", false) !== true) return;
+      const p=activeReceiptProfile();
       if (!btCharacteristic) { await connectBluetoothPrinter(); if (!btCharacteristic) return; }
       const w = settings.paperSize === "58mm" ? 32 : 48, line = "-".repeat(w) + "\n";
       const pad = (l, r) => l + " ".repeat(Math.max(1, w - l.length - r.length)) + r + "\n";
       const ESC = "\x1B", GS = "\x1D";
-      let txt = ESC + "@" + ESC + "a\x01" + (settings.name || "MY SHOP").toUpperCase() + "\n" + (settings.address || "") + "\n";
-      if (settings.phone) txt += "Ph: " + settings.phone + "\n";
-      if (settings.gstin) txt += "GSTIN/FSSAI: " + settings.gstin + "\n";
+      let txt = ESC + "@" + ESC + "a\x01" + (p.name || "MY SHOP").toUpperCase() + "\n" + (p.address || "") + "\n";
+      if (p.phone) txt += "Ph: " + p.phone + "\n";
+      if (p.gstin) txt += "GSTIN: " + p.gstin + "\n";
+      if(p.fssai)txt+="FSSAI: "+p.fssai+"\n";
       txt += ESC + "a\x00" + line + `Bill: ${lastBill.billNo}  ${lastBill.date} ${lastBill.time}\nType: ${lastBill.type} (${lastBill.mode})\n` + line;
       lastBill.items.forEach(i => { txt += pad(`${i.name} x${i.qty}`, `Rs.${i.price * i.qty}`); });
       txt += line + pad("Subtotal", `Rs.${Number(lastBill.sub).toFixed(2)}`);
       if (lastBill.packing) txt += pad("Packing Charge", `+Rs.${Number(lastBill.packing).toFixed(2)}`);
       if (lastBill.discount) txt += pad("Discount", `-Rs.${Number(lastBill.discount).toFixed(2)}`);
       if (lastBill.gst) txt += pad("GST (5%)", `Rs.${Number(lastBill.gst).toFixed(2)}`);
-      txt += ESC + "E\x01" + pad("GRAND TOTAL", `Rs.${lastBill.total}`) + ESC + "E\x00" + line + ESC + "a\x01Thank You! Visit Again\n\n\n" + GS + "V\x00";
+      txt += ESC + "E\x01" + pad("GRAND TOTAL", `Rs.${lastBill.total}`) + ESC + "E\x00" + line + ESC + "a\x01"+p.receiptFooter+"\n\n\n" + GS + "V\x00";
       const bytes = new TextEncoder().encode(txt);
       for (let i = 0; i < bytes.length; i += 100) await btCharacteristic.writeValue(bytes.slice(i, i + 100));
       showToast("Printed to Bluetooth Thermal Printer!");
@@ -3318,16 +3435,19 @@
         ? dayRows.slice(0, 60).map(d => `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(computeDrawer(d.iso).available)}${computeDrawer(d.iso).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(computeDrawer(d.iso).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
         : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No records for selected dates</td></tr>`;
 
-      document.getElementById("totalBillsBadge").textContent = fBills.length + " bills";
-      const visibleBills = fBills.slice(0, billsLimit);
+      const query=document.getElementById("billRegisterQuery").value.trim().toLowerCase();
+      const registerBills=query?fBills.filter(b=>[b.billNo,b.customer,b.customerPhone].some(v=>String(v||"").toLowerCase().includes(query))):fBills;
+      document.getElementById("totalBillsBadge").textContent = registerBills.length + " bills";
+      const visibleBills = registerBills.slice(0, billsLimit);
+      const escapeRegister=v=>String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       document.getElementById("billsTable").innerHTML = visibleBills.length
         ? visibleBills.map(b => {
             const key = b.uid || b.billNo, modeClass = b.mode === "Cash" ? "cash" : "upi";
-            return `<tr><td><b>${b.billNo}</b></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">🗑️ Del</button></div></td></tr>`;
+            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">🗑️ Del</button></div></td></tr>`;
           }).join("")
         : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No saved bills found</td></tr>`;
       const loadBtn = document.getElementById("loadMoreBillsBtn");
-      if (loadBtn) loadBtn.style.display = fBills.length > billsLimit ? "block" : "none";
+      if (loadBtn) loadBtn.style.display = registerBills.length > billsLimit ? "block" : "none";
       if (reportDetail) renderReportDetail();
     }
 
@@ -4188,7 +4308,7 @@
           ...(currentShopAppearance() ? { shopAppearance: currentShopAppearance() } : {}),
           stockAlerts: stockAlertPreferences(),
           ...(settings.billingPreferences ? { billingPreferences: settings.billingPreferences } : {}),
-          settings: { name: settings.name, shopNameConfigured: Boolean(configuredShopName(settings)), phone: settings.phone || "", address: settings.address, upi: settings.upi, gstin: settings.gstin, paperSize: settings.paperSize, updatedAt: settings.updatedAt || 0 }
+          settings: { name: settings.name, shopNameConfigured: Boolean(configuredShopName(settings)), phone: settings.phone || "", address: settings.address, upi: settings.upi, gstin: settings.gstin, fssai:settings.fssai, receiptLogo:settings.receiptLogo,receiptFooter:settings.receiptFooter,receiptQr:settings.receiptQr,holdBills:settings.holdBills,kitchenOrder:settings.kitchenOrder, paperSize: settings.paperSize, updatedAt: settings.updatedAt || 0 }
         };
         const endpoint = settings.gdriveUrl;
         const { delta, next } = ownerRecordDelta(endpoint, payload);
@@ -4288,6 +4408,7 @@
       if (remote.settings && (remote.settings.updatedAt || 0) > (settings.updatedAt || 0)) {
         settings.name = remote.settings.name || settings.name; settings.phone = remote.settings.phone || ""; settings.address = remote.settings.address || settings.address; settings.upi = remote.settings.upi || ""; settings.gstin = remote.settings.gstin || ""; settings.updatedAt = remote.settings.updatedAt;
         settings.shopNameConfigured = Boolean(configuredShopName(remote.settings));
+        for(const key of ["fssai","receiptLogo","receiptFooter","receiptQr","holdBills","kitchenOrder"])if(Object.prototype.hasOwnProperty.call(remote.settings,key))settings[key]=remote.settings[key];
         if (remote.settings.paperSize) settings.paperSize = remote.settings.paperSize;
         safeStorageSet("tc_settings", settings); applySettingsToInputs();
       }
@@ -4312,10 +4433,14 @@
         address: document.getElementById("setAddress").value.trim(),
         upi: document.getElementById("setUpi").value.trim(),
         gstin: document.getElementById("setGstin").value.trim(),
+        fssai: document.getElementById("setFssai").value.trim(),
+        receiptLogo:shopDraftLogo,receiptFooter:document.getElementById("setReceiptFooter").value.trim(),
+        receiptQr:document.getElementById("setReceiptQr").checked,
+        holdBills:document.getElementById("setHoldBills").checked,kitchenOrder:document.getElementById("setKitchenOrder").checked,
         updatedAt: Date.now()
       };
       if (!safeStorageSet("tc_settings", updated)) return;
-      settings = updated;
+      settings = updated;shopDraftDirty=false;document.getElementById("shopDraftStatus").textContent="Saved on this device";
       applySettingsToInputs(); triggerBackgroundSync();
       showToast(navigator.onLine ? "Shop details saved." : "Shop details saved offline.");
     }

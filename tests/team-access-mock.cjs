@@ -94,3 +94,19 @@ assert.equal(allowed.expensePermissionDenied,false);
 assert.equal(allowed.managerReport,undefined);
 assert.ok(ctx.snapshot.expenses.some(row=>row.uid===expense.uid));
 console.log('PASS manager sales report scope and expense permission enforced by backend; expense retained when permission restored');
+
+// Old unfinished and legacy auto-punch records are preserved, never silently active.
+const oldShift={uid:crypto.randomUUID(),name:'owner',userId:'owner',date:'28/11/2026',inTimestamp:Date.now()-86400000,inTime:'10:00 am',outTimestamp:0,updatedAt:1};
+ctx.snapshot.attendance.push(oldShift);
+const prior=ctx.snapshot.attendance.length;
+assert.equal(req('staff.login',rotated).ok,true);
+assert.equal(ctx.snapshot.attendance.length,prior);
+const newShift=req('staff.shift',{...rotated,direction:'in'});
+assert.equal(newShift.ok,true);assert.equal(ctx.snapshot.attendance.length,prior+1);
+assert.equal(ctx.snapshot.attendance.find(a=>a.uid===oldShift.uid).outTimestamp,0);
+assert.equal(req('staff.shift',{...rotated,direction:'in'}).reason,'shift-active');
+assert.equal(req('staff.shift',{...rotated,direction:'out',uid:newShift.changed[0].uid}).ok,true);
+const auto={uid:'s:active:'+crypto.randomUUID(),date:'29/11/2026',inTimestamp:Date.now(),outTimestamp:0,updatedAt:Date.now(),loginPunch:true};
+assert.equal(req('staff.sync',{...active,bills:[],attendance:[auto],expenses:[],stock:[]}).ok,true);
+assert.ok(!ctx.snapshot.attendance.some(a=>a.uid===auto.uid));
+console.log('PASS manual-only shift: prior open shift retained, explicit new IN allowed, duplicate same-day IN denied, legacy auto-punch rejected');

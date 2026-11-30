@@ -860,3 +860,17 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .storage-links,.storage-counts{display:flex;flex-wrap:wrap;gap:8px}
 .storage-links a,.storage-dashboard a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .storage-counts span{border:1px solid var(--border);border-radius:8px;padding:7px 10px}
+/* Shop profile and optional counter features */
+.shop-setup-section h3 small{font-weight:400;color:var(--muted);margin-left:8px}
+.receipt-shop-logo{display:block;max-width:88px;max-height:70px;object-fit:contain;margin:3px auto}
+.receipt-shop-logo[hidden]{display:none}
+.receipt-preview-box.paper-58{max-width:230px;font-size:11px}
+.receipt-sample-line{display:flex;justify-content:space-between;gap:6px;border-top:1px dashed #bbb;padding:6px 0;margin-top:5px;text-align:left}
+.counter-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.counter-toolbar .counter-title{margin-bottom:0}
+.counter-tools{display:flex;gap:6px;flex-wrap:wrap}
+.counter-tools button[hidden]{display:none}
+#shopDraftStatus{font-size:12px;color:var(--muted);margin:8px 0 0}
+#heldBillRows{max-height:55vh;overflow-y:auto}
+#heldBillRows .staff-bill-row{flex-wrap:wrap}
+#kitchenOrderNote{width:100%}
