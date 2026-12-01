@@ -128,10 +128,10 @@ const drawerBefore=ctx.raviDrawerSummary(ctx.snapshot).withdrawals;
 const refund=req('bill.cancel.refund',approval);
 assert.equal(ctx.raviDrawerSummary(ctx.snapshot).withdrawals,drawerBefore+30);
 assert.equal(refund.cancellation.cashRefund,30);assert.equal(refund.cancellation.onlineRefund,70);
-assert.equal(req('bill.cancel.refund',approval).ok,false);
+assert.equal(req('bill.cancel.refund',approval).alreadyRecorded,true);
 assert.equal(ctx.snapshot.shopEntries.filter(e=>e.refundBillId===cancelId).length,1);
 assert.ok(req('bill.cancel.restock',approval).cancellation.restockAt);
-assert.equal(req('bill.cancel.restock',approval).ok,false);
+assert.equal(req('bill.cancel.restock',approval).alreadyRecorded,true);
 assert.equal(req('staff.sync',{...active,bills:[],attendance:[],expenses:[],stock:[]}).ownBillCancellations.find(c=>c.billId===cancelId).refundStatus,'refunded');
 assert.equal(JSON.stringify(ctx.snapshot.bills.find(b=>b.uid===cancelId)),oldBill);
 console.log('PASS cancellation: staff isolation, owner reauthentication, original bill retained, cash/online refund once, restock once and cross-device staff status');
@@ -195,3 +195,22 @@ assert.equal(req('staff.sync',{...active,bills:[guarded],attendance:[],expenses:
 assert.equal(req('staff.sync',{...active,bills:[{...guarded,uid:'s:active:'+crypto.randomUUID()}],attendance:[],expenses:[],stock:[]}).reason,'discount-unapproved');
 assert.ok(req('ops.read',active).schedules.some(s=>s.day==='2026-12-01'));
 console.log('PASS credit cancellation refund of actual collected amount, staff schedule scope, Owner discount approval and replay rejection');
+
+// Legacy enrolled device PIN, managed PIN and current password are all independently reauthenticated.
+const legacyToken='c'.repeat(64),legacyKey=ctx.raviPinDeviceKey('b'.repeat(64),'owner',legacyToken);
+m.delete('owner-pin:owner');
+m.set(legacyKey,JSON.stringify({account:m.get('staff:owner'),pinHash:digest(legacyKey,'2468'),expires:Date.now()+600000,failures:0}));
+const extraBill={uid:'pin-test',billNo:'PIN-TEST',date:'29/11/2026',mode:'Cash',total:10,items:[]};
+ctx.snapshot.bills.push(extraBill);
+assert.equal(req('bill.cancel.approve',{id:'owner',deviceToken:legacyToken,pin:'2468',billId:extraBill.uid,reason:'test',approvalCredential:'2468'}).cancellation.status,'cancelled');
+assert.equal(req('owner.credential.change',{...rotated,kind:'pin',newPin:'8642'}).ok,true);
+const secondBill={...extraBill,uid:'pin-test2',billNo:'PIN-TEST2'};ctx.snapshot.bills.push(secondBill);
+assert.equal(req('bill.cancel.approve',{...rotated,billId:secondBill.uid,reason:'test',approvalCredential:'2468'}).reason,'approval-invalid');
+assert.equal(req('bill.cancel.approve',{...rotated,billId:secondBill.uid,reason:'test',approvalCredential:'8642'}).ok,true);
+const thirdBill={...extraBill,uid:'pin-test3',billNo:'PIN-TEST3'};ctx.snapshot.bills.push(thirdBill);
+assert.equal(req('bill.cancel.approve',{...rotated,billId:thirdBill.uid,reason:'test',approvalCredential:rotated.password}).ok,true);
+const fourthBill={...extraBill,uid:'pin-test4',billNo:'PIN-TEST4'};ctx.snapshot.bills.push(fourthBill);
+const origWrite=ctx.writeBackup;ctx.writeBackup=()=>{throw Error('Drive inaccessible');};
+assert.equal(req('bill.cancel.approve',{...rotated,billId:fourthBill.uid,reason:'test',approvalCredential:'8642'}).reason,'cancel-storage-error');
+ctx.writeBackup=origWrite;
+console.log('PASS legacy device PIN, current managed PIN, old PIN blocked, current online password, storage-error classification and idempotent retries');

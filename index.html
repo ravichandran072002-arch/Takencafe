@@ -1657,15 +1657,26 @@
       "    if (liveFiles.hasNext()) liveFiles.next().setContent(jsonStr); else folder.createFile(LIVE_FILE, jsonStr, MimeType.PLAIN_TEXT);",
       "    properties.setProperty(\"RAVI_REPORT_REVISION\", revision);",
       "    properties.deleteProperty(\"RAVI_SHEET_DIRTY\");",
-      "    return;",
+      "    return {reportPending:true};",
       "  }",
       "  if (changes && properties.getProperty(\"RAVI_SHEET_DIRTY\")) changes = undefined;",
       "  properties.setProperty(\"RAVI_SHEET_DIRTY\", \"1\");",
       "  if (liveFiles.hasNext()) liveFiles.next().setContent(jsonStr); else folder.createFile(LIVE_FILE, jsonStr, MimeType.PLAIN_TEXT);",
-      "  if (archive && body.backupFileName) raviWriteArchive(folder, body.backupFileName, jsonStr);",
-      "  updateLiveSheetFromBody(folder, body, changes);",
-      "  properties.deleteProperty(\"RAVI_SHEET_DIRTY\");",
-      "  if (body.exportSettings?.autoExcel) properties.setProperty(\"RAVI_XLSX_REVISION\", Utilities.getUuid());",
+      "  // The live JSON is already durable. A derived report/Excel failure must not",
+      "  // masquerade as failed authentication or cause an already saved action to be repeated.",
+      "  try {",
+      "    if (archive && body.backupFileName) raviWriteArchive(folder, body.backupFileName, jsonStr);",
+      "    updateLiveSheetFromBody(folder, body, changes);",
+      "    properties.deleteProperty(\"RAVI_SHEET_DIRTY\");",
+      "    properties.deleteProperty(\"RAVI_LAST_REPORT_ERROR\");",
+      "    if (body.exportSettings?.autoExcel) properties.setProperty(\"RAVI_XLSX_REVISION\", Utilities.getUuid());",
+      "    return {reportPending:false};",
+      "  } catch (_) {",
+      "    properties.setProperty(\"RAVI_SHEET_DIRTY\",\"1\");",
+      "    properties.setProperty(\"RAVI_LAST_REPORT_ERROR\",\"1\");",
+      "    properties.setProperty(\"RAVI_REPORT_REVISION\",Utilities.getUuid());",
+      "    return {reportPending:true};",
+      "  }",
       "}",
       "",
       "function raviWriteArchive(folder, name, contents) {",
@@ -1717,6 +1728,7 @@
       "      updateLiveSheetFromBody(folder, current);",
       "      if (current.exportSettings?.autoExcel) raviExportWorkbook(current, props);",
       "      props.setProperty(\"RAVI_REPORT_EXPORTED_REVISION\", revision);",
+      "      if(props.getProperty(\"RAVI_REPORT_REVISION\")===revision)props.deleteProperty(\"RAVI_SHEET_DIRTY\");",
       "      props.setProperty(\"RAVI_LAST_REPORT_AT\",new Date().toISOString());",
       "      props.deleteProperty(\"RAVI_LAST_REPORT_ERROR\");",
       "      return;",
@@ -3276,7 +3288,7 @@
       document.getElementById("cancelRejectBtn").hidden=!owner||c?.status!=="pending";
       document.getElementById("cancelRefundBtn").hidden=!owner||c?.status!=="cancelled"||c.refundStatus!=="pending";
       document.getElementById("cancelRestockBtn").hidden=!owner||c?.status!=="cancelled"||!!c.restockAt;
-      document.getElementById("cancelBillHelp").textContent=owner?"Re-enter your online Owner PIN (or online password if no PIN is set). Refund and restock are separate manual confirmations.":"Request approval from the Owner. No refund or stock change until the Owner acts.";
+      document.getElementById("cancelBillHelp").textContent=owner?"Re-enter your current online Owner PIN or online password. Refund and restock are separate manual confirmations.":"Request approval from the Owner. No refund or stock change until the Owner acts.";
       if(!dialog.open)dialog.showModal();
     }
     async function submitCancellation(event){
@@ -3299,7 +3311,7 @@
         receiveBillCancellations([result.cancellation]);
         if(owner)await syncNowBothWays(false);else await RaviCloud.syncStaff();
         document.getElementById("billCancellationDialog").close();if(activeTabName==="summary")renderSummary();if(activeTabName==="my-bills")renderMyBills();renderStaffActivity();refreshHomeMetrics();
-        showToast(action==="request"?"Request sent to Owner.":"Cancellation record updated.");
+        showToast(result.reportPending?"Cancellation saved. Google Sheet update queued.":action==="request"?"Request sent to Owner.":"Cancellation record updated.");
       }catch(error){showToast(error.message||"Could not update cancellation.");}finally{form.elements.approvalCredential.value="";button.disabled=false;}
     }
     function renderCancellationRequests(){
@@ -4558,7 +4570,7 @@
         if (saved.data) await mergeTwoWayData(saved.data);
         if (!stillConnected()) return;
         setSyncBadge("synced");
-        showOwnerSyncStatus("synced", saved.data?.exportSettings?.backgroundReports
+        showOwnerSyncStatus("synced", saved.reportPending||saved.data?.exportSettings?.backgroundReports
           ? `Data synced at ${getNowTimeIST()}. Reports refresh in the background.`
           : `Synced at ${getNowTimeIST()}. Google Sheet updated.`);
         if (notify) showToast("Cloud backup synced ✓");

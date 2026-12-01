@@ -46,9 +46,19 @@ const RaviCloud = (() => {
     "function raviCancellationAuth(req,props,pepper){",
     "  const key=\"cancel-auth:\"+req.id,now=Date.now(),state=JSON.parse(props.getProperty(key)||\"{}\");",
     "  if(state.until>now&&state.failures>=5)return false;",
-    "  const credential=String(req.approvalCredential||\"\"), managed=JSON.parse(props.getProperty(\"owner-pin:\"+req.id)||\"null\");",
-    "  const ok=managed ? /^\\d{4}$/.test(credential)&&raviEqual(managed.account,props.getProperty(\"staff:\"+req.id))&&raviEqual(managed.digest,raviStaffDigest(pepper,\"owner-pin:\"+req.id,credential)) :",
-    "    /^[A-Za-z0-9_-]{24}$/.test(credential)&&raviEqual(props.getProperty(\"staff:\"+req.id),raviStaffDigest(pepper,req.id,credential));",
+    "  const credential=String(req.approvalCredential||\"\").trim(), managed=JSON.parse(props.getProperty(\"owner-pin:\"+req.id)||\"null\"),account=props.getProperty(\"staff:\"+req.id);",
+    "  const passwordOK=/^[A-Za-z0-9_-]{24}$/.test(credential)&&raviEqual(account,raviStaffDigest(pepper,req.id,credential));",
+    "  let pinOK=false;",
+    "  if(/^\\d{4}$/.test(credential)&&account&&!props.getProperty(\"revoked:\"+req.id)){",
+    "    if(managed)pinOK=managed.approved===true&&raviEqual(managed.account,account)&&raviEqual(managed.digest,raviStaffDigest(pepper,\"owner-pin:\"+req.id,credential));",
+    "    // An existing legacy device PIN may be re-entered only when the authenticated",
+    "    // session supplies its own valid enrolled device token and no newer PIN exists.",
+    "    else if(/^[a-f0-9]{64}$/.test(req.deviceToken||\"\")){",
+    "      const deviceKey=raviPinDeviceKey(pepper,req.id,req.deviceToken),device=JSON.parse(props.getProperty(deviceKey)||\"null\");",
+    "      pinOK=!!device&&device.expires>now&&raviEqual(device.account,account)&&raviEqual(device.pinHash,raviStaffDigest(pepper,deviceKey,credential));",
+    "    }",
+    "  }",
+    "  const ok=!props.getProperty(\"revoked:\"+req.id)&&(passwordOK||pinOK);",
     "  if(!ok){props.setProperty(key,JSON.stringify({until:state.until>now?state.until:now+15*60000,failures:(state.until>now?state.failures:0)+1}));return false;}",
     "  props.deleteProperty(key);return true;",
     "}",
@@ -73,19 +83,21 @@ const RaviCloud = (() => {
     "      next={billId,billNo:String(bill.billNo),reason:reason||old.reason,requestedAt:old?.requestedAt||now,requestedBy:old?.requestedBy||req.id,",
     "        status:\"cancelled\",decidedBy:req.id,decidedAt:now,updatedAt:now,refundStatus:(bill.mode===\"Khata\"?Object.values(raviOpsCreditPaid(current,billId)).reduce((n,v)=>n+v,0)<=0:Number(bill.total)<=0)?\"not required\":\"pending\",restockAt:0};",
     "    }else if(kind===\"bill.cancel.refund\"){",
+    "      if(old?.status===\"cancelled\"&&old.refundStatus===\"refunded\")return {ok:true,cancellation:old,alreadyRecorded:true};",
     "      if(old?.status!==\"cancelled\"||old.refundStatus!==\"pending\")return {ok:false,reason:\"cancel-state\"};",
     "      const creditPaid=raviOpsCreditPaid(current,billId),cash=bill.mode===\"Cash\"?Number(bill.total):bill.mode===\"Split\"?Math.max(0,Math.min(Number(bill.total),Number(bill.cashPaid)||0)):bill.mode===\"Khata\"?creditPaid.cash:0;",
     "      if(cash>0){current.shopEntries=[...(current.shopEntries||[]),{uid:Utilities.getUuid(),kind:\"cash\",movement:\"withdrawal\",amount:cash,date:raviMessageDay(),by:req.id,actorName:req.id,updatedAt:now,note:\"Refund for \"+String(bill.billNo),refundBillId:billId}];}",
     "      next={...old,refundStatus:\"refunded\",refundAt:now,refundBy:req.id,cashRefund:cash,onlineRefund:bill.mode===\"Khata\"?creditPaid.online:Math.max(0,Number(bill.total)-cash),updatedAt:now};",
     "    }else if(kind===\"bill.cancel.restock\"){",
-    "      if(old?.status!==\"cancelled\"||old.restockAt)return {ok:false,reason:\"cancel-state\"};",
+    "      if(old?.status===\"cancelled\"&&old.restockAt)return {ok:true,cancellation:old,alreadyRecorded:true};",
+    "      if(old?.status!==\"cancelled\")return {ok:false,reason:\"cancel-state\"};",
     "      next={...old,restockAt:now,restockBy:req.id,updatedAt:now};",
     "    }else return {ok:false};",
     "  }",
     "  current.billCancellations=[...rows.filter(c=>c.billId!==billId),next];",
     "  current.majorActions=[...(current.majorActions||[]),{uid:Utilities.getUuid(),at:now,actorName:req.id,device:String(req.deviceLabel||\"Device\").slice(0,32),action:kind+\" \"+bill.billNo}];",
-    "  writeBackup(current,true);",
-    "  return {ok:true,cancellation:next};",
+    "  const saved=writeBackup(current,true);",
+    "  return {ok:true,cancellation:next,reportPending:saved?.reportPending===true};",
     "}",
     "",
     "// Advanced optional tools. Authoritative settings and append-only entries, never overwrite legacy data.",
@@ -627,7 +639,11 @@ const RaviCloud = (() => {
     "      }",
     "      if(req.action===\"staff.shift\")return verified?raviChangeShift(req,props):raviReply(bad);",
     "      if(req.action.startsWith(\"ops.\"))return raviReply(verified?raviOpsAction(req,props,raviRole(props,req.id)):bad);",
-    "      if(req.action.startsWith(\"bill.cancel.\"))return raviReply(verified?raviBillCancellation(req,props,staffPepper,raviRole(props,req.id)):bad);",
+    "      if(req.action.startsWith(\"bill.cancel.\")){",
+    "        if(!verified)return raviReply({ok:false,reason:\"approval-invalid\"});",
+    "        try{return raviReply(raviBillCancellation(req,props,staffPepper,raviRole(props,req.id)));}",
+    "        catch(_){return raviReply({ok:false,reason:\"cancel-storage-error\"});}",
+    "      }",
     "      if (req.action === \"staff.login\") return raviReply(verified",
     "        ? { ok: true, staffId: req.id, role: raviRole(props, req.id) } : bad);",
     "      if (req.action === \"staff.activity\") {",
@@ -796,7 +812,8 @@ const RaviCloud = (() => {
     "        fields.delete(\"syncedAt\");",
     "        const changed = [...fields].some(field => JSON.stringify(current[field]) !== JSON.stringify(merged[field]));",
     "        if (changed || props.getProperty(\"RAVI_SHEET_DIRTY\")) writeBackup(merged, true);",
-    "        return raviReply({ ok: true, data: raviOwnerData(merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty(\"RAVI_STAFF_ACTIVITY\") || \"[]\") });",
+    "        const reportPending=props.getProperty(\"RAVI_SHEET_DIRTY\")===\"1\"||props.getProperty(\"RAVI_REPORT_REVISION\")!==props.getProperty(\"RAVI_REPORT_EXPORTED_REVISION\");",
+    "        return raviReply({ ok: true, reportPending, data: raviOwnerData(merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty(\"RAVI_STAFF_ACTIVITY\") || \"[]\") });",
     "      }",
     "",
     "      const target = accountLogin ? req.target : req.id;",
@@ -969,9 +986,10 @@ const RaviCloud = (() => {
     }
     if (!response.ok || result?.ok !== true) {
       const opsErrors={"ops-conflict":"Settings changed on another device or settlement already exists. Sync and try again.","ops-disabled":"This optional feature is disabled.","ops-balance":"Amount exceeds the outstanding balance.","table-busy":"Table is already occupied or no longer available.","discount-unapproved":"A bill needs Owner discount approval; the local bill is retained.","invalid-backup":"Backup is unavailable or belongs to a different shop."};if(opsErrors[result?.reason])throw Error(opsErrors[result.reason]);
-      const cancelErrors={"approval-invalid":"Owner verification failed or temporarily locked.","bill-missing":"Bill must be synced and belong to your account.","cancel-state":"This bill already changed. Sync and check status."};if(cancelErrors[result?.reason])throw Error(cancelErrors[result.reason]);
+      const cancelErrors={"approval-invalid":"Enter your current online Owner PIN or online password. If locked, wait 15 minutes. Do not enter the 64-character Owner key.","cancel-storage-error":"Cancellation could not be verified in Drive. Sync now and check the bill status before retrying.","bill-missing":"Bill must be synced and belong to your account.","cancel-state":"This bill already changed. Sync and check status."};if(cancelErrors[result?.reason])throw Error(cancelErrors[result.reason]);
       const storageErrors={"storage-owner":"Only the primary Owner can manage live storage.","storage-invalid":"Invalid folder ID or report settings.","storage-access":"The script owner cannot access this Drive folder.","storage-conflict":"This folder already contains POS data. Choose a new empty folder.","storage-confirm":"Confirm storage migration first.","storage-verify":"Storage could not be verified. Refresh active storage status; the previous folder is retained."};
       if(storageErrors[result?.reason])throw Error(storageErrors[result.reason]);
+      if(action.startsWith("bill.cancel.")&&!result?.reason)throw Error("Cancellation could not be completed. Sync and check bill status, then verify the current online Owner credentials.");
       if (result?.reason === "exists") throw Error("That Staff ID already exists. Deactivate it before replacing the password.");
       if (result?.reason === "revoked") {
         const error = Error("Online access changed. Sign in again.");

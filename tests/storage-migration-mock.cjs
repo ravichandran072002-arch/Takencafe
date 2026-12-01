@@ -43,3 +43,12 @@ assert.equal(ctx.raviRestoreMissing({backupId:restoreFile.getId(),confirmRestore
 const after=ctx.readBackup();assert.equal(after.bills.find(b=>b.uid==='old').total,20);assert.equal(after.bills.find(b=>b.uid==='restored').total,20);assert.ok(!after.bills.some(b=>b.uid==='deleted'));
 assert.ok(!after.attendance.some(a=>a.uid==='open-shift'));assert.equal(ctx.raviRestoreMissing({backupId:restoreFile.getId()}).counts.bills,0);
 console.log('PASS restore preview, merge-only, tombstone and open-shift exclusion, repeated restore idempotent');
+const liveBeforeReportError=ctx.readBackup(),reportFixture={...liveBeforeReportError,exportSettings:{...liveBeforeReportError.exportSettings,backgroundReports:false},majorActions:[{uid:'report-fault-action'}]};
+ctx.updateLiveSheetFromBody=()=>{throw Error('Spreadsheet service unavailable');};
+const durable=ctx.writeBackup(reportFixture,false);
+assert.equal(durable.reportPending,true);assert.equal(ctx.readBackup().majorActions[0].uid,'report-fault-action');
+assert.equal(values.get('RAVI_SHEET_DIRTY'),'1');assert.equal(values.get('RAVI_LAST_REPORT_ERROR'),'1');
+ctx.updateLiveSheetFromBody=()=>{};
+assert.equal(ctx.writeBackup(reportFixture,false).reportPending,false);
+assert.equal(values.has('RAVI_SHEET_DIRTY'),false);
+console.log('PASS live data remains committed when Google Sheets update fails; derived report retry pending');

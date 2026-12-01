@@ -62,3 +62,6 @@ Deploy matching Code.gs as a new version of the same existing deployment, retain
 - Optional online Owner reauthentication for staff discounts over the configured INR threshold. Offline approval is not allowed.
 - Backup history has a missing-record-only restore preview; active shifts and deleted IDs are excluded. Existing records/settings remain unchanged.
 - Android package ID and signing configuration unchanged, versionCode 12, versionName 1.2.0. Native iOS build not included.
+
+## 1.2.1 — Cancellation verification hotfix
+Deploy Code.gs as a new version of the same existing Web App. Current online Owner PIN/password and legacy enrolled device PIN are supported; expired/rotated credentials remain invalid. A failed Google Sheet refresh no longer turns a durable bill cancellation into a false owner-key error. Refund and restock retries are idempotent. If any action has an uncertain result, sync and check status before retrying. Android versionCode 13; package and signing key unchanged.

@@ -110,15 +110,26 @@ function writeBackup(body, archive, changes) {
     if (liveFiles.hasNext()) liveFiles.next().setContent(jsonStr); else folder.createFile(LIVE_FILE, jsonStr, MimeType.PLAIN_TEXT);
     properties.setProperty("RAVI_REPORT_REVISION", revision);
     properties.deleteProperty("RAVI_SHEET_DIRTY");
-    return;
+    return {reportPending:true};
   }
   if (changes && properties.getProperty("RAVI_SHEET_DIRTY")) changes = undefined;
   properties.setProperty("RAVI_SHEET_DIRTY", "1");
   if (liveFiles.hasNext()) liveFiles.next().setContent(jsonStr); else folder.createFile(LIVE_FILE, jsonStr, MimeType.PLAIN_TEXT);
-  if (archive && body.backupFileName) raviWriteArchive(folder, body.backupFileName, jsonStr);
-  updateLiveSheetFromBody(folder, body, changes);
-  properties.deleteProperty("RAVI_SHEET_DIRTY");
-  if (body.exportSettings?.autoExcel) properties.setProperty("RAVI_XLSX_REVISION", Utilities.getUuid());
+  // The live JSON is already durable. A derived report/Excel failure must not
+  // masquerade as failed authentication or cause an already saved action to be repeated.
+  try {
+    if (archive && body.backupFileName) raviWriteArchive(folder, body.backupFileName, jsonStr);
+    updateLiveSheetFromBody(folder, body, changes);
+    properties.deleteProperty("RAVI_SHEET_DIRTY");
+    properties.deleteProperty("RAVI_LAST_REPORT_ERROR");
+    if (body.exportSettings?.autoExcel) properties.setProperty("RAVI_XLSX_REVISION", Utilities.getUuid());
+    return {reportPending:false};
+  } catch (_) {
+    properties.setProperty("RAVI_SHEET_DIRTY","1");
+    properties.setProperty("RAVI_LAST_REPORT_ERROR","1");
+    properties.setProperty("RAVI_REPORT_REVISION",Utilities.getUuid());
+    return {reportPending:true};
+  }
 }
 
 function raviWriteArchive(folder, name, contents) {
@@ -170,6 +181,7 @@ function raviRefreshExcel() {
       updateLiveSheetFromBody(folder, current);
       if (current.exportSettings?.autoExcel) raviExportWorkbook(current, props);
       props.setProperty("RAVI_REPORT_EXPORTED_REVISION", revision);
+      if(props.getProperty("RAVI_REPORT_REVISION")===revision)props.deleteProperty("RAVI_SHEET_DIRTY");
       props.setProperty("RAVI_LAST_REPORT_AT",new Date().toISOString());
       props.deleteProperty("RAVI_LAST_REPORT_ERROR");
       return;
@@ -305,9 +317,19 @@ function raviOwnCancellations(current,id){const own=new Set((current.bills||[]).
 function raviCancellationAuth(req,props,pepper){
   const key="cancel-auth:"+req.id,now=Date.now(),state=JSON.parse(props.getProperty(key)||"{}");
   if(state.until>now&&state.failures>=5)return false;
-  const credential=String(req.approvalCredential||""), managed=JSON.parse(props.getProperty("owner-pin:"+req.id)||"null");
-  const ok=managed ? /^\d{4}$/.test(credential)&&raviEqual(managed.account,props.getProperty("staff:"+req.id))&&raviEqual(managed.digest,raviStaffDigest(pepper,"owner-pin:"+req.id,credential)) :
-    /^[A-Za-z0-9_-]{24}$/.test(credential)&&raviEqual(props.getProperty("staff:"+req.id),raviStaffDigest(pepper,req.id,credential));
+  const credential=String(req.approvalCredential||"").trim(), managed=JSON.parse(props.getProperty("owner-pin:"+req.id)||"null"),account=props.getProperty("staff:"+req.id);
+  const passwordOK=/^[A-Za-z0-9_-]{24}$/.test(credential)&&raviEqual(account,raviStaffDigest(pepper,req.id,credential));
+  let pinOK=false;
+  if(/^\d{4}$/.test(credential)&&account&&!props.getProperty("revoked:"+req.id)){
+    if(managed)pinOK=managed.approved===true&&raviEqual(managed.account,account)&&raviEqual(managed.digest,raviStaffDigest(pepper,"owner-pin:"+req.id,credential));
+    // An existing legacy device PIN may be re-entered only when the authenticated
+    // session supplies its own valid enrolled device token and no newer PIN exists.
+    else if(/^[a-f0-9]{64}$/.test(req.deviceToken||"")){
+      const deviceKey=raviPinDeviceKey(pepper,req.id,req.deviceToken),device=JSON.parse(props.getProperty(deviceKey)||"null");
+      pinOK=!!device&&device.expires>now&&raviEqual(device.account,account)&&raviEqual(device.pinHash,raviStaffDigest(pepper,deviceKey,credential));
+    }
+  }
+  const ok=!props.getProperty("revoked:"+req.id)&&(passwordOK||pinOK);
   if(!ok){props.setProperty(key,JSON.stringify({until:state.until>now?state.until:now+15*60000,failures:(state.until>now?state.failures:0)+1}));return false;}
   props.deleteProperty(key);return true;
 }
@@ -332,19 +354,21 @@ function raviBillCancellation(req,props,pepper,role){
       next={billId,billNo:String(bill.billNo),reason:reason||old.reason,requestedAt:old?.requestedAt||now,requestedBy:old?.requestedBy||req.id,
         status:"cancelled",decidedBy:req.id,decidedAt:now,updatedAt:now,refundStatus:(bill.mode==="Khata"?Object.values(raviOpsCreditPaid(current,billId)).reduce((n,v)=>n+v,0)<=0:Number(bill.total)<=0)?"not required":"pending",restockAt:0};
     }else if(kind==="bill.cancel.refund"){
+      if(old?.status==="cancelled"&&old.refundStatus==="refunded")return {ok:true,cancellation:old,alreadyRecorded:true};
       if(old?.status!=="cancelled"||old.refundStatus!=="pending")return {ok:false,reason:"cancel-state"};
       const creditPaid=raviOpsCreditPaid(current,billId),cash=bill.mode==="Cash"?Number(bill.total):bill.mode==="Split"?Math.max(0,Math.min(Number(bill.total),Number(bill.cashPaid)||0)):bill.mode==="Khata"?creditPaid.cash:0;
       if(cash>0){current.shopEntries=[...(current.shopEntries||[]),{uid:Utilities.getUuid(),kind:"cash",movement:"withdrawal",amount:cash,date:raviMessageDay(),by:req.id,actorName:req.id,updatedAt:now,note:"Refund for "+String(bill.billNo),refundBillId:billId}];}
       next={...old,refundStatus:"refunded",refundAt:now,refundBy:req.id,cashRefund:cash,onlineRefund:bill.mode==="Khata"?creditPaid.online:Math.max(0,Number(bill.total)-cash),updatedAt:now};
     }else if(kind==="bill.cancel.restock"){
-      if(old?.status!=="cancelled"||old.restockAt)return {ok:false,reason:"cancel-state"};
+      if(old?.status==="cancelled"&&old.restockAt)return {ok:true,cancellation:old,alreadyRecorded:true};
+      if(old?.status!=="cancelled")return {ok:false,reason:"cancel-state"};
       next={...old,restockAt:now,restockBy:req.id,updatedAt:now};
     }else return {ok:false};
   }
   current.billCancellations=[...rows.filter(c=>c.billId!==billId),next];
   current.majorActions=[...(current.majorActions||[]),{uid:Utilities.getUuid(),at:now,actorName:req.id,device:String(req.deviceLabel||"Device").slice(0,32),action:kind+" "+bill.billNo}];
-  writeBackup(current,true);
-  return {ok:true,cancellation:next};
+  const saved=writeBackup(current,true);
+  return {ok:true,cancellation:next,reportPending:saved?.reportPending===true};
 }
 
 // Advanced optional tools. Authoritative settings and append-only entries, never overwrite legacy data.
@@ -886,7 +910,11 @@ function doPost(e) {
       }
       if(req.action==="staff.shift")return verified?raviChangeShift(req,props):raviReply(bad);
       if(req.action.startsWith("ops."))return raviReply(verified?raviOpsAction(req,props,raviRole(props,req.id)):bad);
-      if(req.action.startsWith("bill.cancel."))return raviReply(verified?raviBillCancellation(req,props,staffPepper,raviRole(props,req.id)):bad);
+      if(req.action.startsWith("bill.cancel.")){
+        if(!verified)return raviReply({ok:false,reason:"approval-invalid"});
+        try{return raviReply(raviBillCancellation(req,props,staffPepper,raviRole(props,req.id)));}
+        catch(_){return raviReply({ok:false,reason:"cancel-storage-error"});}
+      }
       if (req.action === "staff.login") return raviReply(verified
         ? { ok: true, staffId: req.id, role: raviRole(props, req.id) } : bad);
       if (req.action === "staff.activity") {
@@ -1055,7 +1083,8 @@ function doPost(e) {
         fields.delete("syncedAt");
         const changed = [...fields].some(field => JSON.stringify(current[field]) !== JSON.stringify(merged[field]));
         if (changed || props.getProperty("RAVI_SHEET_DIRTY")) writeBackup(merged, true);
-        return raviReply({ ok: true, data: raviOwnerData(merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty("RAVI_STAFF_ACTIVITY") || "[]") });
+        const reportPending=props.getProperty("RAVI_SHEET_DIRTY")==="1"||props.getProperty("RAVI_REPORT_REVISION")!==props.getProperty("RAVI_REPORT_EXPORTED_REVISION");
+        return raviReply({ ok: true, reportPending, data: raviOwnerData(merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty("RAVI_STAFF_ACTIVITY") || "[]") });
       }
 
       const target = accountLogin ? req.target : req.id;
