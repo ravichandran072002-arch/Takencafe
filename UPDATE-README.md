@@ -65,3 +65,6 @@ Deploy matching Code.gs as a new version of the same existing deployment, retain
 
 ## 1.2.1 — Cancellation verification hotfix
 Deploy Code.gs as a new version of the same existing Web App. Current online Owner PIN/password and legacy enrolled device PIN are supported; expired/rotated credentials remain invalid. A failed Google Sheet refresh no longer turns a durable bill cancellation into a false owner-key error. Refund and restock retries are idempotent. If any action has an uncertain result, sync and check status before retrying. Android versionCode 13; package and signing key unchanged.
+
+## 1.2.2 — Clear cancellation and refund UI
+Bill management now shows separate bill, refund and optional stock-return states. Choose an action before entering the Owner credential; cancellation reason is only requested for cancellation. The original bill stays in history. Refund records actual money returned; stock return is optional and only for physically returned items. Completed actions cannot be repeated via the UI. Same Code.gs as 1.2.1; no new Apps Script deployment required if already deployed. Android versionCode 14, same application ID and signing key.

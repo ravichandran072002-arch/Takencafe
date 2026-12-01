@@ -1341,16 +1341,23 @@
   <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsOrdersDialog" class="team-dialog"><h2>Tables & kitchen orders</h2><p>Orders are synced; held unpaid bill drafts stay on the originating device. A kitchen order is not a sale.</p><div id="opsTablesGrid" class="team-actions"></div><button class="btn btn-primary" onclick="opsOpenOrder().then(opsRenderOrders)">Open order from current bill</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="billCancellationDialog" class="team-dialog">
-    <h3 id="cancelBillTitle">Bill cancellation</h3><p id="cancelBillStatus" role="status"></p><p id="cancelBillHelp"></p>
-    <form id="billCancellationForm" class="shop-entry-form" onsubmit="submitCancellation(event)">
-      <label>Cancellation reason<textarea name="reason" maxlength="240" rows="3"></textarea></label>
-      <label id="cancelOwnerCredential">Online Owner PIN / password<input name="approvalCredential" type="password" autocomplete="off" maxlength="24" /></label>
-      <button class="btn btn-primary" type="submit" value="request" id="cancelRequestBtn">Send request to Owner</button>
-      <button class="btn btn-red" type="submit" value="approve" id="cancelApproveBtn">Confirm cancellation</button>
-      <button class="btn btn-outline" type="submit" value="reject" id="cancelRejectBtn" formnovalidate>Reject request</button>
-      <button class="btn btn-outline" type="submit" value="refund" id="cancelRefundBtn" formnovalidate>Record full refund</button>
-      <button class="btn btn-outline" type="submit" value="restock" id="cancelRestockBtn" formnovalidate>Record returned stock</button>
-    </form><form method="dialog"><button class="mini-btn">Close</button></form>
+    <div class="cancel-dialog-head"><h3 id="cancelBillTitle">Bill management</h3><button type="button" class="mini-btn" id="cancelCloseBtn" onclick="document.getElementById('billCancellationDialog').close()" autofocus>Close</button></div>
+    <div id="cancelBillStatus" role="status" class="cancel-bill-status"></div>
+    <p id="cancelBillHelp"></p>
+    <div id="cancelActionChoices" class="cancel-action-choices">
+      <button class="btn btn-primary" type="button" id="cancelRequestBtn" onclick="selectCancellationAction('request')">Request bill cancellation</button>
+      <button class="btn btn-red" type="button" id="cancelApproveBtn" onclick="selectCancellationAction('approve')">Cancel bill</button>
+      <button class="btn btn-outline" type="button" id="cancelRejectBtn" onclick="selectCancellationAction('reject')">Decline request</button>
+      <button class="btn btn-primary" type="button" id="cancelRefundBtn" onclick="selectCancellationAction('refund')">Record refund</button>
+      <button class="btn btn-outline" type="button" id="cancelRestockBtn" onclick="selectCancellationAction('restock')">Record stock return (optional)</button>
+    </div>
+    <form id="billCancellationForm" class="shop-entry-form cancel-confirm-form" onsubmit="submitCancellation(event)" hidden>
+      <h4 id="cancelConfirmTitle"></h4><p id="cancelConfirmHelp"></p>
+      <label id="cancelReasonLabel">Cancellation reason<textarea name="reason" maxlength="240" rows="2"></textarea></label>
+      <label id="cancelOwnerCredential">Current Owner PIN / password<input name="approvalCredential" type="password" autocomplete="off" maxlength="24" /></label>
+      <button class="btn btn-primary" type="submit" id="cancelConfirmBtn">Confirm</button>
+      <button class="btn btn-outline" type="button" id="cancelBackBtn" onclick="resetCancellationAction()">Back</button>
+    </form>
   </dialog>
   <dialog id="heldBillDialog" class="team-dialog"><h3>Held bills on this device</h3><p>Unpaid drafts are not included in sales or stock deductions.</p><div id="heldBillRows" class="shop-entry-list"></div><form method="dialog"><button class="btn btn-outline">Close</button></form></dialog>
   <dialog id="kitchenOrderDialog" class="team-dialog"><h3>Kitchen order / notes</h3><p>Use customer / table number in the current bill. A KOT does not save a sale.</p><label>Cooking instructions<textarea id="kitchenOrderNote" maxlength="240" rows="3"></textarea></label><div class="team-actions"><button class="btn btn-outline" onclick="saveKitchenNote()">Save note</button><button class="btn btn-primary" onclick="previewKitchenTicket()">Preview KOT</button></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
@@ -3268,39 +3275,78 @@
     function receiveBillCancellations(rows){if(!Array.isArray(rows))return;const map=new Map(cancellationRows().map(c=>[c.billId,c]));for(const row of rows){if(row?.billId&&(row.updatedAt||0)>=(map.get(row.billId)?.updatedAt||0))map.set(row.billId,row);}safeStorageSet(cancellationScope(),[...map.values()]);}
     function cancellationFor(bill){const id=String(bill?.uid||bill?.billNo||"");return cancellationRows().find(c=>c.billId===id);}
     function activeSales(rows=bills){const cancelled=new Set(cancellationRows().filter(c=>c.status==="cancelled").map(c=>c.billId));return rows.filter(b=>!cancelled.has(String(b.uid||b.billNo)));}
-    function cancellationLabel(b){const c=cancellationFor(b);return c?.status==="cancelled"?"Cancelled · Refund "+c.refundStatus:c?.status==="pending"?"Pending owner approval":c?.status==="rejected"?"Request rejected":"Paid";}
-    let cancellationTarget="";
+    function cancellationLabel(b){
+      const c=cancellationFor(b);
+      return c?.status==="cancelled"?"Cancelled · "+(c.refundStatus==="refunded"?"Refund recorded":c.refundStatus==="not required"?"No refund needed":"Refund pending"):c?.status==="pending"?"Awaiting Owner approval":c?.status==="rejected"?"Cancellation declined":"Paid";
+    }
+    let cancellationTarget="",cancellationAction="",cancellationBusy=false;
+    const cancelActionIds={request:"cancelRequestBtn",approve:"cancelApproveBtn",reject:"cancelRejectBtn",refund:"cancelRefundBtn",restock:"cancelRestockBtn"};
+    function resetCancellationAction(){
+      const form=document.getElementById("billCancellationForm");
+      cancellationAction="";form.reset();form.hidden=true;
+      document.getElementById("cancelActionChoices").hidden=false;
+    }
     function openCancellationDialog(uid){
-      if(sessionStorage.getItem("tc_session_logged")!=="1")return;
+      if(cancellationBusy||sessionStorage.getItem("tc_session_logged")!=="1")return;
       const bill=bills.find(b=>String(b.uid||b.billNo)===String(uid));
       if(!bill||!RaviCloud.ownsRecord(bill))return;
       cancellationTarget=String(uid);
-      const owner=canConfigureBilling(),c=cancellationFor(bill),dialog=document.getElementById("billCancellationDialog"),form=document.getElementById("billCancellationForm");
-      form.reset();form.elements.reason.value=c?.reason||"";
+      const owner=canConfigureBilling(),c=cancellationFor(bill),dialog=document.getElementById("billCancellationDialog");
+      resetCancellationAction();
+      const cancelled=c?.status==="cancelled",pending=c?.status==="pending";
       document.getElementById("cancelBillTitle").textContent="Bill "+bill.billNo+" · "+moneyLabel(bill.total);
-      document.getElementById("cancelBillStatus").textContent=cancellationLabel(bill)+(c?.decidedBy?" · by "+c.decidedBy:"");
-      document.getElementById("cancelOwnerCredential").hidden=!owner;
-      form.elements.approvalCredential.required=owner;
-      form.elements.reason.required=!c||c.status==="rejected";
-      form.elements.reason.disabled=c?.status==="cancelled";
-      document.getElementById("cancelRequestBtn").hidden=owner||["pending","cancelled"].includes(c?.status);
-      document.getElementById("cancelApproveBtn").hidden=!owner||c?.status==="cancelled";
-      document.getElementById("cancelRejectBtn").hidden=!owner||c?.status!=="pending";
-      document.getElementById("cancelRefundBtn").hidden=!owner||c?.status!=="cancelled"||c.refundStatus!=="pending";
-      document.getElementById("cancelRestockBtn").hidden=!owner||c?.status!=="cancelled"||!!c.restockAt;
-      document.getElementById("cancelBillHelp").textContent=owner?"Re-enter your current online Owner PIN or online password. Refund and restock are separate manual confirmations.":"Request approval from the Owner. No refund or stock change until the Owner acts.";
+      const status=document.getElementById("cancelBillStatus");status.replaceChildren();
+      function row(label,value,tone){
+        const line=document.createElement("div"),name=document.createElement("span"),badge=document.createElement("strong");
+        name.textContent=label;badge.textContent=value;badge.className="cancel-status-tag "+tone;line.append(name,badge);status.append(line);
+      }
+      row("Bill status",cancelled?"Cancelled":pending?"Approval pending":c?.status==="rejected"?"Request declined":"Paid",cancelled?"neutral":pending?"warning":"good");
+      if(cancelled){
+        row("Customer refund",c.refundStatus==="refunded"?"Recorded":c.refundStatus==="not required"?"Not required":"Pending",c.refundStatus==="pending"?"warning":"good");
+        row("Stock return",c.restockAt?"Recorded":"Optional · not recorded",c.restockAt?"good":"neutral");
+        if(c.refundStatus==="refunded"){
+          const details=document.createElement("p");details.textContent="Cash "+moneyLabel(c.cashRefund||0)+" · Online "+moneyLabel(c.onlineRefund||0);status.append(details);
+        }
+      }
+      if(c?.reason){const details=document.createElement("p");details.textContent="Reason: "+c.reason+(c.decidedBy?" · "+c.decidedBy:"");status.append(details);}
+      const available={request:!owner&&!pending&&!cancelled,approve:owner&&!cancelled,reject:owner&&pending,refund:owner&&cancelled&&c.refundStatus==="pending",restock:owner&&cancelled&&!c.restockAt};
+      for(const [action,id] of Object.entries(cancelActionIds))document.getElementById(id).hidden=!available[action];
+      document.getElementById("cancelApproveBtn").textContent=pending?"Approve cancellation":"Cancel bill";
+      document.getElementById("cancelBillHelp").textContent=cancelled?
+        (owner?"Original bill is kept in history. Record a refund only after returning money; stock return is optional.":"The original bill is kept in history. Only the Owner can record a refund or stock return."):
+        owner?"Cancelling removes the sale from reports, not the original bill. It does not refund money or return stock automatically.":pending?"Your request is awaiting Owner approval. No money or stock has changed.":"Ask the Owner to cancel this bill. No money or stock changes until the Owner acts.";
       if(!dialog.open)dialog.showModal();
+      document.getElementById("cancelCloseBtn").focus();
+    }
+    function selectCancellationAction(action){
+      if(cancellationBusy||!cancelActionIds[action]||document.getElementById(cancelActionIds[action]).hidden)return;
+      const form=document.getElementById("billCancellationForm"),bill=bills.find(b=>String(b.uid||b.billNo)===cancellationTarget),c=cancellationFor(bill);
+      if(!bill)return;
+      cancellationAction=action;form.reset();
+      const owner=canConfigureBilling(),reasonNeeded=action==="approve"||action==="request";
+      const copy={
+        request:["Request cancellation","The Owner must approve. The bill remains paid until approval.","Send request"],
+        approve:["Confirm bill cancellation","This removes the sale from reports but keeps the original bill. Refund and stock return are separate.","Confirm cancellation"],
+        reject:["Decline cancellation","The bill stays paid. The staff request will be marked declined.","Confirm decline"],
+        refund:["Confirm money has been returned","Only confirm AFTER returning the full amount actually collected. This records the refund; it does not send a UPI or card payment. Cash refunds reduce the cash drawer.","Confirm refund recorded"],
+        restock:["Confirm physical stock return","Only confirm if all billed items were physically returned and can be added back to stock. Skip if they were consumed or discarded.","Confirm stock returned"]
+      }[action];
+      document.getElementById("cancelConfirmTitle").textContent=copy[0];document.getElementById("cancelConfirmHelp").textContent=copy[1];
+      const button=document.getElementById("cancelConfirmBtn");button.textContent=copy[2];button.className="btn "+(action==="approve"?"btn-red":"btn-primary");
+      document.getElementById("cancelReasonLabel").hidden=!reasonNeeded;
+      form.elements.reason.required=reasonNeeded;form.elements.reason.disabled=!reasonNeeded;form.elements.reason.value=reasonNeeded?(c?.reason||""):"";
+      document.getElementById("cancelOwnerCredential").hidden=!owner;form.elements.approvalCredential.required=owner;form.elements.approvalCredential.disabled=!owner;
+      document.getElementById("cancelActionChoices").hidden=true;form.hidden=false;
+      document.getElementById("cancelConfirmTitle").scrollIntoView({block:"nearest"});
     }
     async function submitCancellation(event){
-      event.preventDefault();const form=event.currentTarget,action=event.submitter?.value,button=event.submitter,uid=cancellationTarget;
-      if(!action||!uid||button.disabled)return;
+      event.preventDefault();const form=event.currentTarget,action=cancellationAction,button=document.getElementById("cancelConfirmBtn"),uid=cancellationTarget;
+      if(!action||!uid||cancellationBusy)return;
       const owner=canConfigureBilling(),reason=form.elements.reason.value.trim(),approvalCredential=form.elements.approvalCredential.value;
       if(action!=="request"&&!owner)return;
       if((action==="request"||action==="approve")&&!reason)return showToast("Enter a cancellation reason.");
-      if(action==="refund"&&!confirm("Confirm that the amount actually collected has been refunded in full? Cash portion is deducted from the drawer; online portion must be refunded manually."))return;
-      if(action==="restock"&&!confirm("Confirm all items were physically returned to stock?"))return;
-      if(action==="approve"&&!confirm("Cancel this bill? The original bill will remain in history."))return;
-      button.disabled=true;
+      cancellationBusy=true;const close=document.getElementById("cancelCloseBtn"),back=document.getElementById("cancelBackBtn");
+      button.disabled=close.disabled=back.disabled=true;let completed=false;
       try{
         if(!navigator.onLine)throw Error("Internet required for secure cancellation.");
         const bill=bills.find(b=>String(b.uid||b.billNo)===uid);
@@ -3308,12 +3354,18 @@
         if(owner){await syncNowBothWays(false);}
         else await RaviCloud.syncStaff();
         const result=owner?await RaviCloud.owner(settings.gdriveUrl,"bill.cancel."+action,{billId:uid,reason,approvalCredential}):await RaviCloud.requestBillCancellation(uid,reason);
-        receiveBillCancellations([result.cancellation]);
+        receiveBillCancellations([result.cancellation]);completed=true;
         if(owner)await syncNowBothWays(false);else await RaviCloud.syncStaff();
-        document.getElementById("billCancellationDialog").close();if(activeTabName==="summary")renderSummary();if(activeTabName==="my-bills")renderMyBills();renderStaffActivity();refreshHomeMetrics();
-        showToast(result.reportPending?"Cancellation saved. Google Sheet update queued.":action==="request"?"Request sent to Owner.":"Cancellation record updated.");
-      }catch(error){showToast(error.message||"Could not update cancellation.");}finally{form.elements.approvalCredential.value="";button.disabled=false;}
+        if(activeTabName==="summary")renderSummary();if(activeTabName==="my-bills")renderMyBills();renderStaffActivity();refreshHomeMetrics();
+        const message={request:"Request sent to Owner.",approve:"Bill cancelled. Original bill retained.",reject:"Cancellation request declined.",refund:"Refund recorded.",restock:"Stock return recorded."}[action];
+        showToast(message+(result.reportPending?" Google Sheet update queued.":""));
+      }catch(error){showToast(error.message||"Could not update cancellation.");}finally{
+        form.elements.approvalCredential.value="";button.disabled=close.disabled=back.disabled=false;cancellationBusy=false;
+        if(completed&&document.getElementById("billCancellationDialog").open)openCancellationDialog(uid);
+      }
     }
+    document.getElementById("billCancellationDialog").addEventListener("cancel",e=>{if(cancellationBusy)e.preventDefault();});
+    document.getElementById("billCancellationDialog").addEventListener("close",()=>{resetCancellationAction();cancellationTarget="";});
     function renderCancellationRequests(){
       const node=document.getElementById("cancellationRequestList");node.replaceChildren();
       if(!canConfigureBilling())return;
@@ -3690,7 +3742,7 @@
       document.getElementById("billsTable").innerHTML = visibleBills.length
         ? visibleBills.map(b => {
             const key = b.uid || b.billNo, modeClass = b.mode === "Cash" ? "cash" : "upi";
-            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small><br/><small>${escapeRegister(cancellationLabel(b))}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">${cancellationFor(b)?.status==="cancelled"?"Details / refund":"Cancel"}</button></div></td></tr>`;
+            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small><br/><small>${escapeRegister(cancellationLabel(b))}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">${cancellationFor(b)?.status==="cancelled"?"Cancellation details":cancellationFor(b)?.status==="pending"?"Review request":"Cancel bill"}</button></div></td></tr>`;
           }).join("")
         : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No saved bills found</td></tr>`;
       const loadBtn = document.getElementById("loadMoreBillsBtn");

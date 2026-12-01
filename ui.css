@@ -886,3 +886,20 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #opsComponentHelp,#opsIngredientHelp{display:block;max-height:100px;overflow:auto;overflow-wrap:anywhere}
 #opsFeatureToggles .team-toggle{padding:10px 0}
 #opsCustomerRows details{padding:10px 0;border-bottom:1px solid var(--border)}
+
+/* Bill cancellation: status first, explicit action second, no automatic keyboard. */
+.ravi-post-login #billCancellationDialog{width:min(460px,92vw);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
+#billCancellationDialog [hidden]{display:none!important}
+.cancel-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.cancel-dialog-head h3{margin:0;min-width:0;overflow-wrap:anywhere;font-size:1.05rem}
+.cancel-bill-status{display:grid;gap:8px;border:1px solid var(--border);background:var(--input-bg,var(--card));padding:12px;border-radius:12px}
+.cancel-bill-status>div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.85rem}
+.cancel-bill-status p{margin:3px 0 0;font-size:.78rem;overflow-wrap:anywhere}
+.cancel-status-tag{border-radius:8px;padding:4px 8px;text-align:right;font-size:.76rem}
+.cancel-status-tag.good{color:#047857;background:#d1fae5}
+.cancel-status-tag.warning{color:#92400e;background:#fef3c7}
+.cancel-status-tag.neutral{color:var(--text);background:var(--card);border:1px solid var(--border)}
+.cancel-action-choices,.cancel-confirm-form{display:grid;gap:10px}
+#billCancellationDialog .btn{width:100%;white-space:normal;min-height:44px}
+#billCancellationDialog #cancelConfirmTitle{margin:0}
+#billCancellationDialog #cancelConfirmHelp{margin:0}
