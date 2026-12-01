@@ -351,6 +351,24 @@ const server=http.createServer((r,s)=>{
  await p.screenshot({path:'prototype-ui-qa/deactivate-modal.png'});
  await p.locator('#deactivateTeamDialog button[value="cancel"]').click();
  console.log('UI_AUDIT PASS deactivate confirmation cancellation');
+
+ await p.evaluate(async()=>{await opsCall("ops.read");switchTab("settings",document.getElementById("nav-settings"));showSettingsPanel("advanced")});
+ assert.equal(await p.locator("#opsFeatureToggles input").count(),9);
+ await p.evaluate(async()=>{await opsSaveConfig(c=>{c.flags.variants=true;c.flags.targets=true;c.flags.tables=true;c.flags.customers=true;c.target=5000;c.tables=["Table 1","Table 2"];c.products["1000"]={variants:[{name:"Large",price:80}],addOns:[{name:"Extra cheese",price:15}],recipe:[],components:[]};});});
+ assert.ok(await p.locator("#opsFeatureToggles input").first().isChecked());
+ await p.screenshot({path:"prototype-ui-qa/optional-features.png"});
+ await p.evaluate(()=>{switchTab("pos",document.getElementById("nav-pos"));clearCart();addToCart(1000);});
+ await p.locator("#opsProductDialog").waitFor({state:"visible"});
+ await p.locator("#opsProductDialog select").selectOption("0");await p.locator("#opsAddOnChoices input").check();
+ await p.locator("#opsProductDialog button[type=submit],#opsProductDialog .btn-primary").click();
+ assert.equal(await p.evaluate(()=>cart[0].price),95);assert.match(await p.evaluate(()=>cart[0].name),/Large.*Extra cheese/);
+ await p.locator("#opsUndo").click();assert.equal(await p.evaluate(()=>cart.length),0);
+ await p.locator("#opsDetails").click();await p.locator("#opsDetailsDialog input[name=customerRef]").fill("QA member");await p.locator("#opsDetailsDialog select").selectOption("Table 1");await p.locator("#opsDetailsDialog .btn-primary").click();
+ assert.match(await p.locator("#opsCurrentOrder").textContent(),/Table 1.*QA member/);
+ await p.evaluate(()=>{switchTab("summary",document.getElementById("nav-summary"));});
+ assert.ok(await p.locator("#opsTargetPanel").isVisible());assert.ok(await p.locator("#opsCustomerPanel").isVisible());
+ await p.screenshot({path:"prototype-ui-qa/advanced-reports.png"});
+ console.log("PASS optional features owner settings, variants/add-ons, undo, table and customer details, target and customer report");
  await p.evaluate(()=>logoutApp());
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
  assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 177, 92)');

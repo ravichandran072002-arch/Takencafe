@@ -51,3 +51,14 @@ Separate GSTIN/FSSAI, optional compressed receipt logo (system/USB printing), fo
 - Cancelled sales are excluded from sales totals. Record the actual refund manually (cash portion deducted once) and returned stock separately. Both actions are audited.
 - Peak billing windows use AM/PM time ranges ranked by sales value, with bill count.
 - Android application ID and signing configuration unchanged; versionCode 11, versionName 1.1.9.
+
+## 1.2.0 — Optional shop tools
+Deploy matching Code.gs as a new version of the same existing deployment, retaining its URL, folder and spreadsheet. Optional Features in Settings starts with every added module off. Online Owner changes use server revisions; staff use the existing login. No automatic punch, no bill deletion, no default data overwrite.
+- Menu item options (variants/add-ons), combo composition, ingredient recipes and purchase/wastage ledger.
+- Owner-configured table names and shared kitchen order status; held drafts remain on the originating device. Orders close on synced bills. Undo last added item.
+- Daily target, monthly comparison, average bill and pre-expense gross margin for cost-known bills; older uncosted sales are not estimated.
+- Customer reference, purchase history, credit payments allocated to bills, loyalty points derived from noncancelled bills. Manual refund handles only amounts actually collected.
+- Primary Owner payroll settlement, overtime calculator, advances deductions, upcoming schedule and audited attendance-hour corrections. No automatic salary payment or punch.
+- Optional online Owner reauthentication for staff discounts over the configured INR threshold. Offline approval is not allowed.
+- Backup history has a missing-record-only restore preview; active shifts and deleted IDs are excluded. Existing records/settings remain unchanged.
+- Android package ID and signing configuration unchanged, versionCode 12, versionName 1.2.0. Native iOS build not included.

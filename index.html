@@ -557,7 +557,7 @@
       <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><button class="mini-btn" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');showTeamPanel('activity')">View all →</button></div><ul id="homeMajorActions"></ul></section>
     </section>
     <div id="tab-pos" class="section active">
-      <div class="counter-toolbar"><h2 class="counter-title">Billing Counter</h2><div class="counter-tools"><button class="mini-btn" id="heldBillButton" onclick="openHeldBills()" hidden>Held bills</button><button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button><button class="mini-btn" id="kitchenOrderButton" onclick="openKitchenOrder()" hidden>KOT / notes</button></div></div>
+      <div class="counter-toolbar"><h2 class="counter-title">Billing Counter</h2><div class="counter-tools"><button class="mini-btn" id="opsUndo" onclick="opsUndoLast()" hidden>Undo item</button><button class="mini-btn" id="opsDetails" onclick="opsOpenDetails()" hidden>Order details</button><button class="mini-btn" id="opsOrdersButton" onclick="opsOrderList()" hidden>Tables / Kitchen</button><span id="opsCurrentOrder" hidden></span><button class="mini-btn" id="heldBillButton" onclick="openHeldBills()" hidden>Held bills</button><button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button><button class="mini-btn" id="kitchenOrderButton" onclick="openKitchenOrder()" hidden>KOT / notes</button></div></div>
       <div class="grid-pos">
         <div class="card pos-menu-card">
           <div class="search-wrap">
@@ -616,7 +616,7 @@
           </div>
           </div>
           <div class="desktop-checkout-actions">
-            <button class="btn btn-outline" onclick="clearCart()">Clear</button>
+            <button class="btn btn-outline" onclick="opsClearCart()">Clear</button>
             <button class="btn btn-green" data-primary-checkout onclick="checkoutBill(settings.printerEnabled === true)">Save</button>
 
 
@@ -646,6 +646,15 @@
         <h2 class="card-title" id="staffEntryTitle">Staff activity</h2><form id="staffReplyForm" class="shop-entry-form" hidden onsubmit="sendStaffReply(event)"><label>Message to owners<textarea name="note" maxlength="300" required></textarea></label><button type="submit" class="btn btn-primary">Send message to owners</button></form>
         <button class="mini-btn" id="enableMessageAlerts" type="button" hidden style="display:none!important"></button>
         <div class="shop-entry-list" id="staffEntryList"></div>
+      </section>
+      <section class="card" id="opsSchedulePanel" data-staff-panel="messages attendance" hidden><h2>My upcoming work schedule</h2><div id="opsScheduleRows" class="shop-entry-list"></div></section>
+      <section class="card" id="opsPayrollPanel" data-staff-panel="advances" hidden><h2>Payroll & schedule</h2><p>Primary Owner only. No automatic attendance or payout. Confirm actual salary payment; net payout records an expense, and advance deduction reduces the outstanding advance.</p>
+        <form class="shop-entry-form" id="opsPayrollForm" oninput="opsPayrollPreview()" onsubmit="opsEntrySubmit(event,'payroll')">
+          <label>Staff<select name="staff" data-staff-recipient required></select></label><label>Month<input name="month" type="month" required></label><label>Base salary ₹<input name="base" type="number" min="0" step="0.01" required></label><div class="team-actions"><label>Regular hours<input name="regularHours" type="number" min="0" value="0"></label><label>Overtime rate ₹/h<input name="overtimeRate" type="number" min="0" step="0.01" value="0"></label><button class="mini-btn" type="button" onclick="opsCalculateOvertime()">Calculate overtime</button></div><label>Overtime amount ₹<input name="overtime" type="number" min="0" step="0.01" value="0" required></label><label>Advance deduction ₹<input name="deduction" type="number" min="0" step="0.01" value="0" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><p id="opsPayrollPreview"></p><button class="btn btn-primary">Record salary as paid</button>
+        </form>
+        <details><summary>Work schedule</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'schedule')"><label>Staff<select name="staff" data-staff-recipient required></select></label><label>Date<input name="day" type="date" required></label><label>From<input name="start" type="time" required></label><label>To<input name="end" type="time" required></label><button class="btn btn-primary">Record shift schedule</button></form></details>
+        <details><summary>Attendance correction (audit only)</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'attendanceCorrection')"><label>Staff<select name="staff" id="opsCorrectionStaff" data-staff-recipient onchange="opsRenderPayroll()" required></select></label><label>Completed shift<select name="shiftId" id="opsCorrectionShift" required></select></label><label>Corrected hours<input name="hours" type="number" min="0" max="24" step="0.1" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Record correction</button></form></details>
+        <div id="opsPayrollRows" class="shop-entry-list"></div>
       </section>
       <div class="card" data-staff-panel="attendance" style="border:2px solid var(--amber);">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -741,6 +750,10 @@
         <div class="shop-entry-list" id="cashEntryList"></div>
       </details>
       <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
+      <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
+      <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div>
+        <details><summary>Receive credit payment</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'payment')"><label>Customer<select name="customerRef" id="opsPaymentCustomer" required></select></label><label>Amount ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><button class="btn btn-primary">Record repayment</button></form></details>
+      </section>
       <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button></div>
       <label class="card sales-filter">Sales by staff<select id="salesStaffFilter" onchange="billsLimit=60;renderSummary()"><option value="">All staff</option></select></label>
       <div class="card">
@@ -817,6 +830,13 @@
         </form>
       </section>
       <section class="card"><h2 class="card-title">Stock batches</h2><div class="shop-entry-list" id="stockEntryList"></div></section>
+      <section class="card" id="opsRecipePanel" hidden><h2>Ingredient inventory</h2><p>Recipe stock is separate from finished-item batches. Purchases/waste are inventory records; record actual purchase payments under Expenses separately.</p>
+        <div class="shop-entry-list" id="opsIngredientsList"></div>
+        <details><summary>Add ingredient</summary><form class="shop-entry-form" onsubmit="opsAddIngredient(event)"><label>Ingredient name<input name="name" maxlength="60" required></label><label>Unit<select name="unit"><option>g</option><option>ml</option><option>pcs</option></select></label><label>Low stock threshold<input name="low" type="number" min="0" step="0.01" value="0" required></label><button class="btn btn-primary">Add ingredient</button></form></details>
+        <details><summary>Purchase stock</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'purchase')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Purchase cost (total ₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Supplier<input name="supplier" maxlength="80"></label><label>Invoice no.<input name="invoice" maxlength="80"></label><button class="btn btn-primary">Record purchase</button></form></details>
+        <details><summary>Record wastage</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'waste')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Record wastage</button></form></details>
+        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div>
+      </section>
     </div>
     <div id="tab-expenses" class="section">
       <div class="card">
@@ -863,6 +883,17 @@
         <input type="text" id="manageSearch" placeholder="Search item to edit price or delete..." oninput="debouncedRenderMenuManager()" style="margin-bottom:8px;" />
         <div id="menuManagerList" style="max-height:50vh;overflow-y:auto;"></div>
       </div>
+      <section class="card" id="opsMenuPanel" hidden><h2>Item options & recipe</h2><p>Configure existing menu items — no duplicate menu. Variant prices are full prices; add-ons are extra. Combo component IDs deduct finished-item stock. Recipe quantities use ingredient units.</p>
+        <form id="opsProductForm" class="shop-entry-form" onsubmit="opsProductSubmit(event)">
+          <label>Menu item<select name="product" onchange="opsLoadProduct()" required></select></label>
+          <label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
+          <label>Add-ons (Name | extra price)<textarea name="addOns" rows="3" placeholder="Extra cheese | 25"></textarea></label>
+          <label>Combo components (Menu item ID | qty)<textarea name="components" rows="3"></textarea><small id="opsComponentHelp"></small></label>
+          <label>Recipe (Ingredient ID | qty)<textarea name="recipe" rows="3"></textarea><small id="opsIngredientHelp"></small></label>
+          <label>Optional direct unit cost (₹) — blank to derive recipe cost<input name="cost" type="number" min="0" step="0.01"></label>
+          <button class="btn btn-primary">Save item options</button>
+        </form>
+      </section>
     </div>
 
     <div id="tab-settings" class="section">
@@ -870,6 +901,7 @@
         <button type="button" data-settings-button="shop" onclick="showSettingsPanel('shop')">Shop Setup</button>
         <button type="button" id="billingPreferencesNav" data-settings-button="billing" onclick="showSettingsPanel('billing')" hidden>Billing Preferences</button>
         <button type="button" data-settings-button="users" onclick="showSettingsPanel('users')">Team Access</button>
+        <button type="button" data-settings-button="advanced" onclick="showSettingsPanel('advanced')">Optional Features</button>
         <button type="button" data-settings-button="appearance" onclick="showSettingsPanel('appearance')">Appearance</button>
         <button type="button" data-settings-button="sync" onclick="showSettingsPanel('sync')">Cloud &amp; Sync</button>
         <button type="button" data-settings-button="printer" onclick="showSettingsPanel('printer')">Receipt Printer</button>
@@ -877,6 +909,17 @@
         <button type="button" data-settings-button="about" onclick="showSettingsPanel('about')">About</button>
       </nav>
       <div class="settings-panels">
+      <section class="card cloud-settings-card" data-settings-panel="advanced">
+        <h2>Optional features</h2><p>All advanced modules start OFF. Changes sync to your shop; disabling a module preserves its history.</p>
+        <div id="opsFeatureToggles"></div>
+        <form id="opsConfigForm" class="shop-entry-form" onsubmit="opsConfigSubmit(event)">
+          <label>Staff discount approval above (₹)<input name="discountLimit" type="number" min="0" max="100000000" step="0.01" value="0"></label>
+          <label>Daily sales target (₹)<input name="target" type="number" min="0" max="100000000" step="1"></label>
+          <label>Loyalty · spend ₹ per point<input name="pointsRate" type="number" min="1" max="100000" step="1"></label>
+          <label>Table names (comma separated)<input name="tables" placeholder="Table 1, Table 2, Patio"></label>
+          <button class="btn btn-primary">Save optional settings</button>
+        </form>
+      </section>
       <div class="card cloud-settings-card shop-setup" data-settings-panel="shop">
         <h2>Shop Setup</h2>
         <section class="shop-setup-section" aria-labelledby="shopNameHeading">
@@ -1226,7 +1269,7 @@
         </div>
       </div>
       <div class="mobile-checkout-actions">
-        <button class="btn btn-outline" onclick="clearCart()">Clear</button>
+        <button class="btn btn-outline" onclick="opsClearCart()">Clear</button>
         <button class="btn btn-green" data-primary-checkout onclick="checkoutBill(settings.printerEnabled === true)">Save</button>
 
 
@@ -1293,6 +1336,10 @@
     </div>
   </div>
 
+  <dialog id="opsDiscountDialog" class="team-dialog"><h2>Owner discount approval</h2><p id="opsDiscountSummary"></p><form class="shop-entry-form"><label>Owner login ID<input name="approver" required autocomplete="off"></label><label>Current Owner PIN/password<input name="credential" type="password" maxlength="24" required autocomplete="off"></label><button class="btn btn-primary">Approve &amp; save</button></form><form method="dialog"><button class="mini-btn">Cancel</button></form></dialog>
+  <dialog id="opsProductDialog" class="team-dialog"><h2 id="opsChooseTitle">Item options</h2><form class="shop-entry-form"><label>Variant<select name="variant"></select></label><div id="opsAddOnChoices"></div><button class="btn btn-primary">Add to bill</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="opsOrdersDialog" class="team-dialog"><h2>Tables & kitchen orders</h2><p>Orders are synced; held unpaid bill drafts stay on the originating device. A kitchen order is not a sale.</p><div id="opsTablesGrid" class="team-actions"></div><button class="btn btn-primary" onclick="opsOpenOrder().then(opsRenderOrders)">Open order from current bill</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="billCancellationDialog" class="team-dialog">
     <h3 id="cancelBillTitle">Bill cancellation</h3><p id="cancelBillStatus" role="status"></p><p id="cancelBillHelp"></p>
     <form id="billCancellationForm" class="shop-entry-form" onsubmit="submitCancellation(event)">
@@ -1968,7 +2015,7 @@
       document.getElementById("staffAdvanceTab").hidden=!primaryOwnerControls();
       document.getElementById("ownerStaffEntries").classList.toggle("ravi-panel-hidden",staffPanel==="attendance");
       [...document.querySelectorAll("#staffPanelTabs button")].forEach((b,i)=>b.classList.toggle("selected",["attendance","advances","messages"][i]===staffPanel));
-      renderShopEntries();
+      renderShopEntries();opsRender();
     }
     function refreshHomeMetrics(){
       const shown=sessionStorage.getItem("tc_session_logged")==="1"&&getLoggedAccount().role==="Owner";
@@ -2018,6 +2065,123 @@
     function notificationType(row){const title=inboxTitle(row);return /expir/i.test(title)?"expiry":/stock/i.test(title)?"stock":"staff";}
     function setNoticeFilter(filter){noticeFilter=filter;[...document.querySelectorAll("#noticeFilters button")].forEach((b,i)=>b.classList.toggle("selected",["all","stock","expiry","staff"][i]===filter));renderStaffActivity();}
 
+    // Optional modules (shop-scoped, server-authoritative). Old records are never migrated destructively.
+    const opsFlags={variants:"Item variants & add-ons",combos:"Combo offers",recipe:"Recipe inventory & purchase costs",targets:"Sales target & comparisons",payroll:"Payroll, roster & attendance corrections",customers:"Customers, loyalty & credit",tables:"Table management",kitchen:"Kitchen order status",discountGuard:"Owner approval for large discounts"};
+    let opsOrderId="",opsTable="",opsCustomer="",opsCartSeq=-1,opsLastAdded=null,opsRequestBusy=false,opsDiscountApproval=null;
+    function opsScope(){return "tc_ops:"+((isCloudStaff()&&typeof RaviCloud!=="undefined")?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+(isCloudStaff()?getLoggedAccount().username:"owner:"+getLoggedAccount().username);}
+    function opsData(){return safeStorageGet(opsScope(),{config:{flags:{},ingredients:{},products:{},tables:[],target:0,pointsRate:100,revision:0},entries:[],orders:[]});}
+    function opsConfig(){return opsData().config;}
+    function opsEnabled(k){return opsConfig()?.flags?.[k]===true;}
+    function opsNode(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+    function opsButton(label,fn){const b=opsNode("button",label,"mini-btn");b.type="button";b.onclick=fn;return b;}
+    function opsOptions(sel,values,placeholder){const val=sel.value;sel.replaceChildren(...(placeholder?[new Option(placeholder,"")]:[]),...values.map(r=>new Option(r[1],r[0])));if([...sel.options].some(o=>o.value===val))sel.value=val;}
+    function opsReceive(remote){if(!remote?.config)return;const prev=opsData();if((remote.config.revision||0)<(prev.config?.revision||0))return;safeStorageSet(opsScope(),{config:remote.config,entries:Array.isArray(remote.entries)?remote.entries:[],orders:remote.orders||[],schedules:remote.schedules||[]});opsRender();}
+    async function opsCall(action,fields={}){
+      if(sessionStorage.getItem("tc_session_logged")!=="1")throw Error("Sign in first.");
+      const scope=opsScope(),uid=sessionStorage.getItem("tc_logged_uid");
+      const result=isCloudStaff()?await RaviCloud.opsAction(action,fields):await RaviCloud.owner(settings.gdriveUrl,action,fields);
+      if(scope!==opsScope()||uid!==sessionStorage.getItem("tc_logged_uid"))throw Error("Account changed. Sync again.");
+      opsReceive(result);return result;
+    }
+    async function opsSaveConfig(change){if(!canConfigureBilling()||opsRequestBusy)return;opsRequestBusy=true;try{const c=structuredClone(opsConfig());change(c);await opsCall("ops.config",{config:c});showToast("Optional settings saved.");}catch(e){showToast(e.message);void opsCall("ops.read").catch(()=>{});}finally{opsRequestBusy=false;}}
+    function opsRender(){
+      if(sessionStorage.getItem("tc_session_logged")!=="1")return;
+      const owner=canConfigureBilling(),cfg=opsConfig(),flags=cfg.flags||{};
+      for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
+      const label=document.getElementById("opsCurrentOrder");label.textContent=[opsTable,opsCustomer,opsOrderId?"Open order":""].filter(Boolean).join(" · ");label.hidden=!label.textContent;
+      if(activeTabName==="settings"&&document.querySelector('[data-settings-button="advanced"]')?.getAttribute("aria-pressed")==="true")opsRenderSettings();
+      if(activeTabName==="menu"&&owner)opsRenderMenu();
+      if(activeTabName==="stock"&&owner)opsRenderInventory();
+      if(activeTabName==="staff"&&primaryOwnerControls()&&flags.payroll)opsRenderPayroll();if(activeTabName==="staff"&&isCloudStaff()&&flags.payroll){const h=document.getElementById("opsScheduleRows");h.replaceChildren(...(opsData().schedules||[]).filter(r=>r.day>=parseAnyDateToISO(getTodayDDMMYYYY())).sort((a,b)=>a.day.localeCompare(b.day)).map(r=>opsNode("p",r.day+" · "+r.start+" – "+r.end+(r.note?" · "+r.note:""))));if(!h.childElementCount)h.textContent="No upcoming schedule.";}
+      if(activeTabName==="summary"&&owner){if(flags.customers)opsRenderCustomers();if(flags.targets)opsRenderTargets();}
+    }
+    function opsRenderSettings(){
+      if(!canConfigureBilling())return;
+      const c=opsConfig(),host=document.getElementById("opsFeatureToggles");host.replaceChildren();
+      for(const [key,label] of Object.entries(opsFlags)){const row=opsNode("label",undefined,"team-toggle");row.append(opsNode("strong",label));const input=document.createElement("input");input.type="checkbox";input.checked=!!c.flags[key];input.onchange=()=>opsSaveConfig(cfg=>cfg.flags[key]=input.checked);row.append(input);host.append(row);}
+      const form=document.getElementById("opsConfigForm");form.elements.target.value=c.target||0;form.elements.discountLimit.value=c.discountLimit||0;form.elements.pointsRate.value=c.pointsRate||100;form.elements.tables.value=(c.tables||[]).join(", ");
+    }
+    function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);});}
+    function opsRenderMenu(){
+      const f=document.getElementById("opsProductForm");opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
+      document.getElementById("opsIngredientHelp").textContent=Object.entries(opsConfig().ingredients).map(([id,r])=>id+" = "+r.name+" ("+r.unit+")").join(" · ")||"Add ingredients in Stock first.";
+    }
+    function opsLoadProduct(){
+      const f=document.getElementById("opsProductForm"),v=opsConfig().products[f.elements.product.value]||{};
+      const opt=a=>(a||[]).map(x=>x.name+" | "+x.price).join("\n"),parts=a=>(a||[]).map(x=>x.id+" | "+x.qty).join("\n");
+      f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";
+      document.getElementById("opsComponentHelp").textContent=menu.map(m=>m.id+" = "+m.name).join(" · ");
+    }
+    function opsParseLines(v,kind){const lines=v.split("\n").map(x=>x.trim()).filter(Boolean);return lines.map(s=>{const [name,n,...extra]=s.split("|").map(x=>x.trim());if(!name||!n||extra.length||!Number.isFinite(Number(n))||Number(n)<0||(kind==="part"&&Number(n)<=0))throw Error("Use one name or ID | number per line.");return kind==="part"?{id:name,qty:Number(n)}:{name,price:Number(n)};});}
+    function opsProductSubmit(e){e.preventDefault();const f=e.currentTarget.elements,id=f.product.value;if(!id)return;try{
+      const v={variants:opsParseLines(f.variants.value,"opt"),addOns:opsParseLines(f.addOns.value,"opt"),components:opsParseLines(f.components.value,"part"),recipe:opsParseLines(f.recipe.value,"part"),...(f.cost.value!==""?{cost:Number(f.cost.value)}:{})};
+      if(v.components.some(p=>p.id===id||!menu.some(m=>String(m.id)===p.id)||opsConfig().products[p.id]?.components?.length))throw Error("Choose existing non-combo component IDs.");
+      if(v.recipe.some(p=>!opsConfig().ingredients[p.id]))throw Error("Unknown ingredient ID.");
+      void opsSaveConfig(c=>c.products[id]=v);
+    }catch(err){showToast(err.message);}}
+    function opsProductSnapshot(item){
+      const c=opsConfig(),p=c.products[String(item.id)]||{},components=opsEnabled("combos")?(p.components||[]):[];
+      let recipe=opsEnabled("recipe")?(p.recipe||[]):[];
+      if(opsEnabled("recipe")&&components.length&&!recipe.length){const map=new Map();for(const part of components)for(const r of c.products[part.id]?.recipe||[])map.set(r.id,(map.get(r.id)||0)+part.qty*r.qty);recipe=[...map].map(([id,qty])=>({id,qty}));}
+      let cost=p.cost;
+      if(cost===undefined&&recipe.length&&recipe.every(r=>c.ingredients[r.id]?.cost>0))cost=recipe.reduce((n,r)=>n+r.qty*c.ingredients[r.id].cost,0);
+      return {...(c.revision?{opsRevision:c.revision}:{}),...(components.length?{components}:{}),...(recipe.length?{recipe}:{}),...(Number.isFinite(cost)&&opsEnabled("recipe")?{unitCost:cost}:{})};
+    }
+    function opsChooseProduct(item){
+      const p=opsConfig().products[String(item.id)]||{},variants=p.variants||[],addons=p.addOns||[];
+      if(!opsEnabled("variants")||(!variants.length&&!addons.length)){opsAddLine(item,item.name,item.price,opsProductSnapshot(item));return;}
+      const d=document.getElementById("opsProductDialog"),f=d.querySelector("form"),host=document.getElementById("opsAddOnChoices");document.getElementById("opsChooseTitle").textContent=item.name;
+      opsOptions(f.elements.variant,[["","Standard · "+moneyLabel(item.price)],...variants.map((v,i)=>[i,v.name+" · "+moneyLabel(v.price)])]);
+      host.replaceChildren();addons.forEach((a,i)=>{const l=opsNode("label",undefined,"team-toggle"),x=document.createElement("input");x.type="checkbox";x.value=i;l.append(opsNode("span",a.name+" +"+moneyLabel(a.price)),x);host.append(l);});
+      f.onsubmit=e=>{e.preventDefault();const v=f.elements.variant.value===""?null:variants[Number(f.elements.variant.value)],on=[...host.querySelectorAll("input:checked")].map(x=>addons[Number(x.value)]);const name=[item.name,v?.name,...on.map(a=>a.name)].filter(Boolean).join(" · ");opsAddLine(item,name,(v?v.price:item.price)+on.reduce((n,a)=>n+a.price,0),opsProductSnapshot(item));d.close();};
+      d.showModal();
+    }
+    function opsAddLine(item,name,price,extra){
+      const existing=cart.find(r=>String(r.menuId||r.id)===String(item.id)&&r.name===name&&r.price===price&&r.opsRevision===extra.opsRevision&&JSON.stringify(r.components||[])===JSON.stringify(extra.components||[])&&JSON.stringify(r.recipe||[])===JSON.stringify(extra.recipe||[]));
+      const id=existing?.id??(name===item.name&&price===item.price&&!cart.some(r=>r.id===item.id)?item.id:Math.min(opsCartSeq--,...cart.map(r=>r.id-1),-1));
+      if(existing)existing.qty++;else cart.push({...item,id,menuId:item.id,name,price,qty:1,...extra});
+      opsLastAdded=id;renderCart();updateMenuCartBadges();
+      const list=document.getElementById("cartListDesk"),row=list.children[cart.findIndex(c=>c.id===id)];if(row&&list.clientHeight){const box=list.getBoundingClientRect(),r=row.getBoundingClientRect();if(r.bottom>box.bottom)list.scrollTop+=r.bottom-box.bottom;}
+    }
+    function opsAskDiscount(print,t){
+      const d=document.getElementById("opsDiscountDialog"),f=d.querySelector("form");f.reset();document.getElementById("opsDiscountSummary").textContent="Discount "+moneyLabel(t.discount)+" · total "+moneyLabel(t.grand);
+      f.onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b.disabled)return;b.disabled=true;try{const stableId=activeHeldId||crypto.randomUUID(),billUid="s:"+getLoggedAccount().username+":"+stableId;
+        const r=await opsCall("ops.approveDiscount",{approver:f.elements.approver.value,approvalCredential:f.elements.credential.value,billUid,discount:t.discount,total:t.grand,sub:t.itemsSub});opsDiscountApproval={token:r.token,expires:r.expires,stableId,discount:t.discount,total:t.grand,sub:t.itemsSub};d.close();checkoutBill(print);}catch(err){showToast(err.message);}finally{f.elements.credential.value="";b.disabled=false;}};d.showModal();
+    }
+    function opsClearCart(){if(opsOrderId&&!confirm("Clear this local cart? The synced kitchen order remains open until cancelled or paid."))return;clearCart();}
+    function opsUndoLast(){if(opsLastAdded===null||!cart.some(c=>c.id===opsLastAdded))return showToast("No last item to undo.");updateQty(opsLastAdded,-1);opsLastAdded=null;}
+    function opsBillItem(c){return {id:c.menuId||c.id,name:c.name,cat:c.cat,price:c.price,qty:c.qty,...(Number.isSafeInteger(c.opsRevision)?{opsRevision:c.opsRevision}:{}),...(c.components?{components:c.components}:{}),...(c.recipe?{recipe:c.recipe}:{}),...(Number.isFinite(c.unitCost)?{unitCost:c.unitCost}:{})};}
+    function opsCartMap(){const m=new Map();for(const c of cart){const id=Number(c.menuId||c.id);m.set(id,(m.get(id)||0)+c.qty);}return m;}
+    function opsBillMeta(total){return {...(opsConfig().revision?{opsRevision:opsConfig().revision}:{}),...(opsDiscountApproval?{discountApproval:opsDiscountApproval.token}:{}),...(opsCustomer&&opsEnabled("customers")?{customerRef:opsCustomer,loyaltyPoints:Math.floor(total/Math.max(1,opsConfig().pointsRate||100))}:{}),...(opsTable?{tableName:opsTable}:{}),...(opsOrderId?{orderId:opsOrderId}:{})};}
+    function opsResetCart(){opsOrderId="";opsTable="";opsCustomer="";opsLastAdded=null;opsDiscountApproval=null;opsRender();}
+    function opsOpenDetails(){const d=document.getElementById("opsDetailsDialog"),f=d.querySelector("form");f.elements.customerRef.value=opsCustomer;f.elements.customerRef.parentElement.hidden=!opsEnabled("customers");opsOptions(f.elements.table,(opsConfig().tables||[]).map(t=>[t,t]),"No table");f.elements.table.value=opsTable;f.elements.table.parentElement.hidden=!opsEnabled("tables");f.elements.table.disabled=!!opsOrderId;d.showModal();}
+    function opsSaveDetails(e){e.preventDefault();const f=e.currentTarget.elements;opsCustomer=f.customerRef.value.trim().slice(0,48);if(!opsOrderId)opsTable=f.table.value;document.getElementById("opsDetailsDialog").close();opsRender();}
+    async function opsOpenOrder(){if(!cart.length)return showToast("Add items first.");if(opsOrderId)return showToast("Order already registered.");if(!opsEnabled("tables")&&!opsEnabled("kitchen"))return;try{const id=crypto.randomUUID();await opsCall("ops.order",{orderId:id,status:"open",tableName:opsTable,items:cart.map(opsBillItem),note:kitchenNote});opsOrderId=id;opsRender();showToast("Order opened. Hold bill to keep the unpaid draft.");}catch(e){showToast(e.message);}}
+    function opsOrderList(){const d=document.getElementById("opsOrdersDialog");opsRenderOrders();if(!d.open)d.showModal();void opsCall("ops.read").then(opsRenderOrders).catch(e=>showToast(e.message));}
+    function opsRenderOrders(){const host=document.getElementById("opsOrderRows");host.replaceChildren();for(const o of opsData().orders.filter(x=>!["closed","cancelled"].includes(x.status))){const box=opsNode("div",undefined,"ops-list-row");box.append(opsNode("strong",(o.tableName||"Takeaway")+" · "+o.status),opsNode("p",o.items?.map(i=>i.name+" × "+i.qty).join(", ")||""));if(o.note)box.append(opsNode("small",o.note));
+      const buttons=opsNode("div",undefined,"team-actions");for(const status of ["preparing","ready","served","cancelled"]){if(status==="cancelled"&&!canConfigureBilling()&&o.actor!==getLoggedAccount().username)continue;if(status===o.status)continue;buttons.append(opsButton(status==="cancelled"?"Cancel order":status,async()=>{if(status==="cancelled"&&!confirm("Cancel unpaid kitchen order? This does not cancel a saved bill."))return;try{await opsCall("ops.order",{orderId:o.id,status});if(status==="cancelled"&&o.id===opsOrderId){opsOrderId="";opsTable="";}opsRenderOrders();opsRender();}catch(e){showToast(e.message);}}));}box.append(buttons);host.append(box);}
+      if(!host.childElementCount)host.textContent="No open orders.";const tables=document.getElementById("opsTablesGrid");tables.replaceChildren();if(opsEnabled("tables"))for(const t of opsConfig().tables){const open=opsData().orders.find(o=>o.tableName===t&&!["closed","cancelled"].includes(o.status));const b=opsButton(t+" · "+(open?open.status:"Available"),()=>{if(open)return showToast("Table already has an open order.");if(opsOrderId)return showToast("Close or hold the current order first.");opsTable=t;opsRender();dClose("opsOrdersDialog");});b.disabled=!!open;tables.append(b);}}
+    function dClose(id){document.getElementById(id).close();}
+    async function opsEntrySubmit(e,kind){e.preventDefault();if(!canConfigureBilling()||opsRequestBusy)return;const f=e.currentTarget,raw=Object.fromEntries(new FormData(f));for(const k of ["qty","amount","base","overtime","deduction","hours"])if(k in raw)raw[k]=Number(raw[k]);if(!confirm(kind==="payroll"?"Record salary as paid, including the stated advance deduction?":kind==="payment"?"Confirm actual repayment received?":"Save "+kind+" entry?"))return;opsRequestBusy=true;try{await opsCall("ops.entry",{entry:{id:crypto.randomUUID(),kind,...raw}});f.reset();await syncNowBothWays(false);opsRender();showToast("Entry saved.");}catch(err){showToast(err.message);}finally{opsRequestBusy=false;}}
+    function opsAddIngredient(e){e.preventDefault();const f=e.currentTarget.elements,id=f.name.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!id)return showToast("Enter an ingredient name.");if(opsConfig().ingredients[id])return showToast("Ingredient already exists.");void opsSaveConfig(c=>c.ingredients[id]={name:f.name.value,unit:f.unit.value,low:Number(f.low.value),cost:0});}
+    function opsIngredientBalances(){const c=opsConfig(),map=Object.fromEntries(Object.keys(c.ingredients).map(k=>[k,0]));for(const e of opsData().entries)if(["purchase","waste"].includes(e.kind))map[e.ingredient]=(map[e.ingredient]||0)+e.qty*(e.kind==="waste"?-1:1);
+      const returned=new Set(cancellationRows().filter(x=>x.restockAt).map(x=>x.billId));for(const b of bills)if(!returned.has(String(b.uid||b.billNo)))for(const i of b.items||[])for(const r of i.recipe||[])map[r.id]=(map[r.id]||0)-r.qty*i.qty;return map;}
+    function opsRenderInventory(){const cfg=opsConfig(),balances=opsIngredientBalances(),h=document.getElementById("opsIngredientsList");h.replaceChildren();for(const [id,v] of Object.entries(cfg.ingredients)){const qty=balances[id]||0;const p=opsNode("p",v.name+" · "+qty.toLocaleString("en-IN",{maximumFractionDigits:2})+" "+v.unit+(qty<=v.low?" · Low stock":"")+(v.cost?" · "+moneyLabel(v.cost)+" / "+v.unit:""));h.append(p);}
+      for(const sel of document.querySelectorAll("[data-ops-ingredient]"))opsOptions(sel,Object.entries(cfg.ingredients).map(([id,v])=>[id,v.name+" ("+v.unit+")"]),"Choose ingredient");
+      const log=document.getElementById("opsInventoryLog");log.replaceChildren();for(const e of opsData().entries.filter(x=>["purchase","waste"].includes(x.kind)).slice().reverse().slice(0,40))log.append(opsNode("p",[e.date,e.kind,cfg.ingredients[e.ingredient]?.name||e.ingredient,e.qty,e.amount?moneyLabel(e.amount):"",e.supplier,e.invoice,e.note].filter(Boolean).join(" · ")));
+    }
+    function opsStaffHours(staff,month){const corrections=opsData().entries.filter(e=>e.kind==="attendanceCorrection");return attendance.filter(a=>(a.userId||a.name)===staff&&parseAnyDateToISO(a.date)?.startsWith(month)&&a.outTimestamp>a.inTimestamp&&!a.loginPunch).reduce((n,a)=>n+(corrections.filter(e=>e.shiftId===a.uid).slice(-1)[0]?.hours??(a.outTimestamp-a.inTimestamp)/3600000),0);}
+    function opsRenderPayroll(){const log=document.getElementById("opsPayrollRows"),entries=opsData().entries;log.replaceChildren();for(const e of entries.filter(x=>["payroll","schedule","attendanceCorrection"].includes(x.kind)).slice().reverse().slice(0,50))log.append(opsNode("p",[e.staff,e.kind,e.month||e.day||e.shiftId,e.amount!==undefined?moneyLabel(e.amount):e.hours!==undefined?e.hours+" h":e.start+"–"+e.end,e.note].filter(Boolean).join(" · ")));opsPayrollPreview();const sel=document.getElementById("opsCorrectionShift");const staff=document.getElementById("opsCorrectionStaff").value;opsOptions(sel,attendance.filter(a=>(a.userId||a.name)===staff&&a.outTimestamp>a.inTimestamp).map(a=>[a.uid,a.date+" · "+a.inTime+" – "+a.outTime]),"Select completed shift");}
+    function opsCalculateOvertime(){const f=document.getElementById("opsPayrollForm").elements;f.overtime.value=(Math.max(0,opsStaffHours(f.staff.value,f.month.value)-Number(f.regularHours.value||0))*Number(f.overtimeRate.value||0)).toFixed(2);opsPayrollPreview();}
+    function opsPayrollPreview(){const f=document.getElementById("opsPayrollForm").elements,id=f.staff.value,month=f.month.value;const n=Math.max(0,shopEntries.filter(e=>e.kind==="advance"&&e.recipient===id).reduce((sum,e)=>sum+Number(e.amount||0)*(e.movement==="repayment"?-1:1),0));document.getElementById("opsPayrollPreview").textContent="Closed shift hours: "+opsStaffHours(id,month).toFixed(1)+" h · Outstanding advance: "+moneyLabel(n)+" · Net salary: "+moneyLabel(Math.max(0,Number(f.base.value||0)+Number(f.overtime.value||0)-Number(f.deduction.value||0)));}
+    function opsCustomerRows(){const m=new Map();for(const b of activeSales()){if(!b.customerRef)continue;const r=m.get(b.customerRef)||{ref:b.customerRef,total:0,count:0,credit:0,points:0};r.total+=Number(b.total||0);r.count++;r.points+=Number(b.loyaltyPoints||0);if(b.mode==="Khata")r.credit+=Number(b.total||0);m.set(b.customerRef,r);}const active=new Set(activeSales().map(b=>String(b.uid||b.billNo)));for(const e of opsData().entries)if(e.kind==="payment"&&m.has(e.customerRef))m.get(e.customerRef).credit-=Array.isArray(e.allocations)?e.allocations.filter(a=>active.has(a.billId)).reduce((n,a)=>n+a.amount,0):e.amount;return [...m.values()].sort((a,b)=>b.total-a.total);}
+    function opsRenderCustomers(){const h=document.getElementById("opsCustomerRows"),filter=document.getElementById("opsCustomerSearch").value.toLowerCase(),rows=opsCustomerRows();h.replaceChildren();for(const r of rows.filter(r=>r.ref.toLowerCase().includes(filter)).slice(0,100)){const d=opsNode("details");d.append(opsNode("summary",r.ref+" · "+r.count+" bills · "+moneyLabel(r.total)+" · "+r.points+" points · Due "+moneyLabel(Math.max(0,r.credit))));for(const b of activeSales().filter(x=>x.customerRef===r.ref).slice(0,30))d.append(opsNode("p",b.date+" · "+b.billNo+" · "+moneyLabel(b.total)));h.append(d);}opsOptions(document.getElementById("opsPaymentCustomer"),rows.filter(r=>r.credit>0).map(r=>[r.ref,r.ref+" · "+moneyLabel(r.credit)]),"Choose customer");}
+    function opsAnalytics(rows){const total=rows.reduce((n,b)=>n+Number(b.total||0),0),complete=rows.filter(b=>b.items?.length&&b.items.every(i=>Number.isFinite(i.unitCost))),knownRevenue=complete.reduce((n,b)=>n+Number(b.total||0)-Number(b.gst||0),0),cost=complete.reduce((n,b)=>n+b.items.reduce((s,i)=>s+i.unitCost*i.qty,0),0);return {total,avg:rows.length?total/rows.length:0,complete:complete.length,margin:knownRevenue-cost};}
+    function opsRenderTargets(){const h=document.getElementById("opsTargetRows");h.replaceChildren();if(!opsEnabled("targets"))return;const all=activeSales(),today=parseAnyDateToISO(getTodayDDMMYYYY()),month=today.slice(0,7),prev=new Date(month+"-01T00:00:00Z");prev.setUTCMonth(prev.getUTCMonth()-1);const prior=prev.toISOString().slice(0,7),daily=opsAnalytics(all.filter(b=>parseAnyDateToISO(b.date)===today)),thisMonth=opsAnalytics(all.filter(b=>parseAnyDateToISO(b.date)?.startsWith(month))),last=opsAnalytics(all.filter(b=>parseAnyDateToISO(b.date)?.startsWith(prior))),target=opsConfig().target||0;
+      h.append(opsNode("p","Today "+moneyLabel(daily.total)+" · Average bill "+moneyLabel(daily.avg)));if(target){const bar=document.createElement("progress");bar.max=target;bar.value=Math.min(target,daily.total);h.append(bar,opsNode("p",Math.round(daily.total/target*100)+"% of "+moneyLabel(target)+" daily target"));}
+      h.append(opsNode("p","This month "+moneyLabel(thisMonth.total)+" · Last month "+moneyLabel(last.total)),opsNode("p","Cost-known gross margin "+moneyLabel(thisMonth.margin)+" · "+thisMonth.complete+" costed bills only (pre-expense; excludes GST). Uncosted history not estimated."));
+    }
+    async function opsRestoreBackup(id){if(!primaryOwnerControls())return;try{const result=await RaviCloud.owner(settings.gdriveUrl,"storage.restore",{backupId:id});const msg=Object.entries(result.counts).map(([k,v])=>k+": "+v).join("\n");if(!confirm("Restore missing records only? Existing records and settings will not be replaced.\n"+msg))return;await RaviCloud.owner(settings.gdriveUrl,"storage.restore",{backupId:id,counts:result.counts,confirmRestore:true});await syncNowBothWays(false);showToast("Missing records restored.");}catch(e){showToast(e.message);}}
     function initAuthUsers() {
       let savedUsers = safeStorageGet("tc_auth_users", null);
       if (Array.isArray(savedUsers) && savedUsers.length > 0) {
@@ -2175,7 +2339,7 @@
       badge.dataset.tone = status[1];
       badge.setAttribute("aria-label","Cloud sync: " + status[0]);
       if(state==="synced") {safeStorageSet("tc_last_sync_at",Date.now());}
-      const label=document.getElementById("homeSyncInfo"); if(label) label.textContent=state==="synced"?"Last synced "+getNowTimeIST() : status[0]+" · Saved locally";
+      const label=document.getElementById("homeSyncInfo"); if(label){const last=safeStorageGet("tc_last_sync_at",0),pending=bills.filter(b=>b.cloud&&b.cloud.uploadedAt!==(b.updatedAt||0)&&(typeof RaviCloud==="undefined"||RaviCloud.ownsRecord(b))).length;label.textContent=state==="synced"?"Last synced "+getNowTimeIST():status[0]+" · Saved locally"+(pending?" · "+pending+" bill(s) queued":"")+(last?" · Last sync "+getNowTimeIST(new Date(last)):"");}
     }
 
     function showToast(msg, tone) {
@@ -2318,6 +2482,7 @@
     }
 
     function logoutApp() {
+      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
       shopDraftDirty=false;shopLogoSelection++;document.getElementById("shopDraftStatus").textContent="";
       activeHeldId="";kitchenNote="";clearCart();
       sessionStorage.removeItem("tc_session_logged");
@@ -2661,6 +2826,7 @@
 
     function showSettingsPanel(panel) {
       if(panel!=="shop"&&shopDraftDirty){if(!discardShopDraft())return;applySettingsToInputs();}
+      if(panel==="advanced")opsRenderSettings();
       if(panel==="sync") { document.getElementById("driveExportSetup").open=true; refreshDriveStorage(); }
       const settingsTab = document.getElementById("tab-settings");
       if(panel==="users")showTeamPanel("users");else{const pwd=document.getElementById("cloudStaffPassword");if(pwd){pwd.value="";pwd.hidden=true;}}
@@ -2726,6 +2892,7 @@
       if (tab === "summary") { closeReportDetail(); renderSummary(); renderShopEntries(); }
       if (tab === "expenses") renderExpenses();
       if (tab === "menu") renderMenuManager();
+      opsRender();
       if (tab === "settings") {
         applySettingsToInputs();
         if (typeof RaviCloud !== "undefined" && RaviCloud.ownerConnected()) document.getElementById("listCloudStaff").click();
@@ -2767,7 +2934,7 @@
 
     function renderMenu() {
       const q = document.getElementById("searchMenu").value.toLowerCase();
-      const cartMap = new Map(cart.map(c => [c.id, c.qty]));
+      const cartMap = opsCartMap();
       const filtered = menu.filter(m => (activeCat === "All" || (activeCat === "★ Favorites" ? favoriteItems.has(m.id) : m.cat === activeCat)) && m.name.toLowerCase().includes(q));
       document.getElementById("menuGrid").innerHTML = filtered.map(m => {
         const qty = cartMap.get(m.id);
@@ -2775,25 +2942,12 @@
       }).join("");
     }
 
-    function addToCart(id) {
-      const item = menu.find(m => m.id === id);
-      if (!item) return;
-      const found = cart.find(c => c.id === id);
-      if (found) found.qty++; else cart.push({ ...item, qty: 1 });
-      renderCart(); updateMenuCartBadges();
-      const list = document.getElementById("cartListDesk");
-      const row = list.children[cart.findIndex(c => c.id === id)];
-      if (row && list.clientHeight) {
-        const viewport = list.getBoundingClientRect(), item = row.getBoundingClientRect();
-        if (item.bottom > viewport.bottom) list.scrollTop += item.bottom - viewport.bottom;
-        else if (item.top < viewport.top) list.scrollTop -= viewport.top - item.top;
-      }
-    }
+    function addToCart(id) {const item=menu.find(m=>m.id===id);if(item)opsChooseProduct(item);}
 
     function updateMenuCartBadges() {
-      const quantities = new Map(cart.map(row => [String(row.id), row.qty]));
+      const quantities = opsCartMap();
       for (const button of document.querySelectorAll(".menu-item[data-id]")) {
-        const qty = quantities.get(button.dataset.id) || 0;
+        const qty = quantities.get(Number(button.dataset.id)) || 0;
         button.classList.toggle("in-cart", qty > 0);
         const badge = button.querySelector(".menu-add"); if (badge) badge.textContent = "Add +" + (qty ? " (" + qty + ")" : "");
       }
@@ -2806,7 +2960,7 @@
     }
 
     function clearCart() {
-      cart = [];activeHeldId="";kitchenNote="";
+      cart = [];activeHeldId="";kitchenNote="";opsResetCart();
       document.getElementById("packChargeDesk").value = ""; document.getElementById("packChargeMob").value = "";
       document.getElementById("discountDesk").value = ""; document.getElementById("discountMob").value = "";
       renderCart(); renderMenu();updateCounterFeatures();
@@ -2864,7 +3018,7 @@
     function renderCart() {
       const rowsHtml = !cart.length
         ? `<div style="color:var(--muted);text-align:center;padding:28px 0;font-size:13px;">Tap menu items to add to bill</div>`
-        : cart.map(c => `<div class="cart-row"><div style="min-width:0;"><strong>${c.name}</strong><br/><small style="color:var(--muted);">₹${c.price} x ${c.qty}</small></div><div class="qty-box"><button class="qty-btn" onclick="updateQty(${c.id}, -1)">-</button><strong>${c.qty}</strong><button class="qty-btn" onclick="updateQty(${c.id}, 1)">+</button><strong style="width:48px;text-align:right;">₹${c.price * c.qty}</strong></div></div>`).join("");
+        : cart.map(c => `<div class="cart-row"><div style="min-width:0;"><strong>${xmlEsc(c.name)}</strong><br/><small style="color:var(--muted);">₹${c.price} x ${c.qty}</small></div><div class="qty-box"><button class="qty-btn" onclick="updateQty(${c.id}, -1)">-</button><strong>${c.qty}</strong><button class="qty-btn" onclick="updateQty(${c.id}, 1)">+</button><strong style="width:48px;text-align:right;">₹${c.price * c.qty}</strong></div></div>`).join("");
       document.getElementById("cartListDesk").innerHTML = rowsHtml; document.getElementById("cartListMob").innerHTML = rowsHtml;
       updateCounterFeatures();
       const { totalQty, itemsSub, packing, discount, gst, grand } = getCartTotals();
@@ -2885,7 +3039,7 @@
       const chipsRow = document.getElementById("liveChipsRow");
       chipsRow.innerHTML = !cart.length
         ? `<span style="font-size:11px;color:#cbd5e1;">Tap items above — live bill updates right here</span>`
-        : cart.map(c => `<div class="live-chip"><button onclick="updateQty(${c.id}, -1)">-</button><span><b>${c.name}</b> x${c.qty} (₹${c.price * c.qty})</span><button onclick="updateQty(${c.id}, 1)">+</button></div>`).join("");
+        : cart.map(c => `<div class="live-chip"><button onclick="updateQty(${c.id}, -1)">-</button><span><b>${xmlEsc(c.name)}</b> x${c.qty} (₹${c.price * c.qty})</span><button onclick="updateQty(${c.id}, 1)">+</button></div>`).join("");
     }
 
     function heldBillKey(){return "tc_held_bills:"+(isCloudStaff()&&typeof RaviCloud!=="undefined"?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+sessionStorage.getItem("tc_logged_uid");}
@@ -2904,7 +3058,7 @@
     function holdCurrentBill(){
       if(!activeReceiptProfile().holdBills||!cart.length||sessionStorage.getItem("tc_session_logged")!=="1")return;
       const id=activeHeldId||crypto.randomUUID(),fields={};for(const key of ["orderType","payMode","custName","splitCash","packCharge","discount"]){fields[key]=document.getElementById(key+"Desk").value;}
-      const row={id,at:Date.now(),items:cart.map(i=>({...i})),fields,gst:document.getElementById("applyGstDesk").checked,kitchenNote,total:getCartTotals().grand};
+      const row={id,at:Date.now(),items:cart.map(i=>({...i})),fields,opsMeta:{orderId:opsOrderId,table:opsTable,customer:opsCustomer},gst:document.getElementById("applyGstDesk").checked,kitchenNote,total:getCartTotals().grand};
       const next=[row,...heldBills().filter(d=>d.id!==id)];if(next.length>100)return showToast("Resume an existing held bill first.");
       if(!safeStorageSet(heldBillKey(),next))return;clearCart();for(const id of ["custNameDesk","custNameMob"])document.getElementById(id).value="";syncSplitCash("");syncOrderFields("desk");showToast("Bill held — no sale recorded.");
     }
@@ -2919,7 +3073,7 @@
       if(sessionStorage.getItem("tc_session_logged")!=="1")return;
       if(cart.length)return showToast("Hold or clear the current bill before resuming.");
       const row=heldBills().find(d=>d.id===id);if(!row)return;
-      activeHeldId=id;cart=row.items.map(i=>({...i}));kitchenNote=row.kitchenNote||"";
+      activeHeldId=id;cart=row.items.map(i=>({...i}));kitchenNote=row.kitchenNote||"";opsOrderId=row.opsMeta?.orderId||"";opsTable=row.opsMeta?.table||"";opsCustomer=row.opsMeta?.customer||"";opsRender();
       for(const [key,value] of Object.entries(row.fields))document.getElementById(key+"Desk").value=value;
       syncOrderFields("desk");syncExtras("desk");syncSplitCash(row.fields.splitCash||"");document.getElementById("applyGstDesk").checked=row.gst;syncGst("desk");renderCart();updateMenuCartBadges();document.getElementById("heldBillDialog").close();showToast("Held bill resumed.");
     }
@@ -2976,6 +3130,7 @@
     let isSaving = false;
 
     function checkoutBill(openPrintAfter) {
+      if(isCloudStaff()&&opsEnabled("discountGuard")&&cart.length){const t=getCartTotals();if(t.discount>(opsConfig().discountLimit||0)){const a=opsDiscountApproval;if(!a||a.expires<Date.now()||a.discount!==t.discount||a.total!==t.grand||a.sub!==t.itemsSub){opsDiscountApproval=null;return opsAskDiscount(openPrintAfter,t);}}}
       if (isSaving || sessionStorage.getItem("tc_session_logged") !== "1") return;
       isSaving = true;
       try { saveCurrentBill(openPrintAfter === true); }
@@ -2994,6 +3149,7 @@
       const { itemsSub, packing, discount, gst, grand } = getCartTotals();
       const now = Date.now(), currentShift = getCurrentActiveShift(), loggedAccount = sessionStorage.getItem("tc_logged_username") || "Staff";
       const mode = document.getElementById("payModeDesk").value;
+      if(opsEnabled("customers")&&mode==="Khata"&&!opsCustomer)return showToast("Set a customer reference in Order details before saving credit.");
       let cashPaid;
       if (mode === "Split") {
         const value = document.getElementById("splitCashDesk").value;
@@ -3001,16 +3157,16 @@
         if (!value || !(cashPaid > 0 && cashPaid < grand)) return showToast("Enter a cash amount smaller than the bill total.");
       }
       const bill = {
-        uid: activeHeldId||crypto.randomUUID(), timestamp: now, updatedAt: now, billNo: getNextBillNo(),
+        uid: activeHeldId||opsDiscountApproval?.stableId||crypto.randomUUID(), timestamp: now, updatedAt: now, billNo: getNextBillNo(),
         date: getTodayDDMMYYYY(new Date(now)), time: getNowTimeIST(new Date(now)),
         type: document.getElementById("orderTypeDesk").value, mode, ...(mode === "Split" ? { cashPaid } : {}),
         customer: document.getElementById("custNameDesk").value.trim().slice(0, 120) || "Walk-in",
         ...(customerPhone ? { customerPhone } : {}), ...(kitchenNote?{kitchenNote}:{}),
         staff: currentShift ? currentShift.name : loggedAccount, billedBy: actorName(), actorName: actorName(), device: DEVICE_LABEL,
-        items: Object.freeze(cart.map(c => Object.freeze({ id: c.id, name: c.name, cat: c.cat, price: c.price, qty: c.qty }))),
+        ...opsBillMeta(grand), items: Object.freeze(cart.map(c => Object.freeze(opsBillItem(c)))),
         sub: itemsSub, packing, discount, gst, total: grand
       };
-      RaviCloud.tagRecord(bill,activeHeldId||undefined);
+      RaviCloud.tagRecord(bill,activeHeldId||opsDiscountApproval?.stableId||undefined);
       if (bills.some(existing => existing.uid === bill.uid)) return;
       Object.freeze(bill);
       const next = [{ ...bill, items: bill.items.map(item => ({ ...item })) }, ...bills];
@@ -3129,7 +3285,7 @@
       const owner=canConfigureBilling(),reason=form.elements.reason.value.trim(),approvalCredential=form.elements.approvalCredential.value;
       if(action!=="request"&&!owner)return;
       if((action==="request"||action==="approve")&&!reason)return showToast("Enter a cancellation reason.");
-      if(action==="refund"&&!confirm("Confirm that the full refund was actually paid? Cash portion is deducted from the drawer; online portion must be refunded manually."))return;
+      if(action==="refund"&&!confirm("Confirm that the amount actually collected has been refunded in full? Cash portion is deducted from the drawer; online portion must be refunded manually."))return;
       if(action==="restock"&&!confirm("Confirm all items were physically returned to stock?"))return;
       if(action==="approve"&&!confirm("Cancel this bill? The original bill will remain in history."))return;
       button.disabled=true;
@@ -3508,7 +3664,7 @@
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
       });
       const dayRows = buildDayWiseMap(fBills, fExpenses, cashEntries);
-      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();
+      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
         ? dayRows.slice(0, 60).map(d => `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(computeDrawer(d.iso).available)}${computeDrawer(d.iso).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(computeDrawer(d.iso).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
@@ -3584,11 +3740,7 @@
       const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
       for (const bill of bills) {
         for (const item of bill.items || []) {
-          const id = Number(item.id);
-          if (!items.has(id)) continue;
-          if (!movements.has(id)) movements.set(id, []);
-          movements.get(id).push({ at: bill.timestamp, quantity: item.qty });
-          const at=returned.get(String(bill.uid||bill.billNo));if(at)movements.get(id).push({at,quantity:item.qty,stock:true});
+          for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]){const id=Number(part.id),qty=part.qty*item.qty;if(!items.has(id))continue;if(!movements.has(id))movements.set(id,[]);movements.get(id).push({at:bill.timestamp,quantity:qty});const at=returned.get(String(bill.uid||bill.billNo));if(at)movements.get(id).push({at,quantity:qty,stock:true});}
         }
       }
       for (const [id, balance] of items) {
@@ -3828,7 +3980,7 @@
       for (const bill of bills) {
         if (!RaviCloud.ownsRecord(bill) || bill.cloud.uploadedAt === (bill.updatedAt || 0)) continue;
         for (const item of bill.items) {
-          if (balances[item.id]) balances[item.id].quantity = Math.max(0, balances[item.id].quantity - item.qty);
+          for(const part of item.components?.length?item.components:[{id:item.id,qty:1}])if(balances[part.id])balances[part.id].quantity=Math.max(0,balances[part.id].quantity-part.qty*item.qty);
         }
       }
       return balances;
@@ -4298,7 +4450,7 @@
         for(const row of result.rows){
           const item=document.createElement("div");const a=driveStorageLink(row.id,row.name);
           if(a.href)a.href="https://drive.google.com/file/d/"+row.id+"/view";
-          item.append(a,document.createTextNode(" · "+new Date(row.date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})));panel.append(item);
+          item.append(a,document.createTextNode(" · "+new Date(row.date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})),opsButton("Restore missing",()=>opsRestoreBackup(row.id)));panel.append(item);
         }
       }catch(error){panel.textContent=error.message;}finally{button.disabled=false;}
     }
@@ -4423,7 +4575,7 @@
     }
 
     function mergeTwoWayData(remote) {
-      receiveBillCancellations(remote.billCancellations);
+      receiveBillCancellations(remote.billCancellations);opsReceive(remote.ops);
       if(Array.isArray(remote.majorActions)){const map=new Map(safeStorageGet("tc_major_actions",[]).map(a=>[a.uid,a]));for(const a of remote.majorActions)if(a?.uid&&!map.has(a.uid))map.set(a.uid,{...a,endpoint:settings.gdriveUrl});safeStorageSet("tc_major_actions",[...map.values()]);renderMajorActions();}
       if (Array.isArray(remote.deletedUserIds)) { remote.deletedUserIds.forEach(uid => { if (!deletedUserIds.includes(uid)) deletedUserIds.push(uid); }); safeStorageSet("tc_deleted_user_ids", deletedUserIds); }
       if (Array.isArray(remote.authUsers) && remote.authUsers.length) {
@@ -4452,7 +4604,7 @@
       if (Array.isArray(remote.bills)) {
         const billMap = new Map();
         bills.forEach(b => { const key = b.uid || b.billNo; if (!deletedBillIds.includes(key)) billMap.set(key, b); });
-        remote.bills.forEach(rb => { const key = rb.uid || rb.billNo; if (deletedBillIds.includes(key)) return; if (!billMap.has(key)) billMap.set(key, restoreBillDateTime(rb)); });
+        remote.bills.forEach(rb => { const key = rb.uid || rb.billNo; if (deletedBillIds.includes(key)) return; if (!billMap.has(key)||String(key).startsWith("s:")) billMap.set(key, restoreBillDateTime(rb)); });
         bills = Array.from(billMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); safeStorageSet("tc_bills", bills);
       }
       if (Array.isArray(remote.expenses)) {

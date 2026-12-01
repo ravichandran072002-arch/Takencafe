@@ -877,3 +877,12 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .peak-sales-row{grid-template-columns:minmax(115px,1.2fr) minmax(36px,1fr) minmax(92px,auto);gap:8px}
 .peak-sales-row strong{text-align:right}
 @media(max-width:430px){.peak-sales-row{grid-template-columns:1fr auto}.peak-sales-row>div{display:none}}
+
+/* Optional tools reuse the standard responsive cards and fixed checkout. */
+.ops-list-row{padding:12px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+#opsTablesGrid{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#opsCurrentOrder{font-size:.78rem;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#opsTargetRows progress{width:100%;accent-color:var(--amber);height:14px}
+#opsComponentHelp,#opsIngredientHelp{display:block;max-height:100px;overflow:auto;overflow-wrap:anywhere}
+#opsFeatureToggles .team-toggle{padding:10px 0}
+#opsCustomerRows details{padding:10px 0;border-bottom:1px solid var(--border)}
