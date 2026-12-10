@@ -51,7 +51,7 @@ panel.addEventListener("click",e=>{
 });
 panel.addEventListener("submit",e=>{
  e.preventDefault();if(!logged())return;const f=e.target,a=f.dataset.action,v=Object.fromEntries(new FormData(f));if(a!=="kot"&&!manager())return;
- if(a==="kot"){if(!cart.length)return showToast("Add POS items first");data.orders.push({id:id(),table:v.table.trim(),status:"Pending",items:cart.map(i=>({name:i.name,qty:i.qty})),created:Date.now()});}
+ if(a==="kot"){if(!cart.length)return showToast("Add POS items first");if(!v.table.trim())return showToast("Enter table or token");data.orders.push({id:id(),table:v.table.trim(),status:"Pending",items:cart.map(i=>({name:i.name,qty:i.qty})),created:Date.now()});}
  if(a==="stock"){if(!v.name.trim()||!v.unit.trim()||[v.qty,v.min,v.cost].some(x=>!Number.isFinite(num(x))||num(x)<0))return;data.stock.push({id:id(),name:v.name.trim(),unit:v.unit.trim(),qty:num(v.qty),min:num(v.min),cost:num(v.cost)});}
  if(a==="move"){const s=data.stock.find(x=>x.id===v.stock),q=num(v.qty),negative=["Return to supplier","Wastage"].includes(v.kind);if(!s||!Number.isFinite(q)||q<=0||negative&&s.qty<q)return showToast("Invalid stock quantity");s.qty+=negative?-q:q;data.moves.push({id:id(),name:s.name,kind:v.kind,qty:negative?-q:q,at:Date.now()});}
  if(a==="recipe"){const q=num(v.qty);if(!Number.isFinite(q)||q<=0||!data.stock.some(s=>s.id===v.stock)||!menu.some(m=>String(m.id)===v.item))return;data.recipes=data.recipes.filter(r=>r.item!==v.item||r.stock!==v.stock);data.recipes.push({id:id(),item:v.item,stock:v.stock,qty:q});}
@@ -59,8 +59,10 @@ panel.addEventListener("submit",e=>{
  save();render();
 });
 const original=window.checkoutBill;
+window.addEventListener("storage",e=>{if(e.key===key&&e.newValue){try{const next=JSON.parse(e.newValue);if(Object.keys(empty()).every(k=>Array.isArray(next[k]))){data=next;if(panel.classList.contains("active"))render();}}catch(_){}}});
 window.checkoutBill=function(...args){
  if(!logged())return;
+ try{const current=JSON.parse(localStorage.getItem(key));if(current&&Object.keys(empty()).every(k=>Array.isArray(current[k])))data=current;}catch(_){}
  const usage=new Map();for(const item of cart)for(const r of data.recipes.filter(r=>r.item===String(item.id)))usage.set(r.stock,(usage.get(r.stock)||0)+r.qty*item.qty);
  for(const [sid,q] of usage){const s=data.stock.find(x=>x.id===sid);if(!s||s.qty+1e-8<q)return showToast("Insufficient stock: "+(s?.name||sid));}
  const previous=bills[0]?.uid;const result=original.apply(this,args);const bill=bills[0];
