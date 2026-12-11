@@ -578,14 +578,14 @@
             <select id="orderTypeDesk" onchange="syncOrderFields('desk')">
               <option value="Dine-In">🍽️ Dine-In</option>
               <option value="Takeaway">🛍️ Takeaway</option>
-              <option value="Delivery">🛵 Delivery</option>
+              <option value="Delivery">🛵 Delivery</option><option value="Swiggy">Swiggy (manual)</option><option value="Zomato">Zomato (manual)</option>
             </select>
             <select id="payModeDesk" onchange="syncOrderFields('desk')">
               <option value="UPI">📱 UPI</option>
               <option value="Cash">💵 Cash</option>
               <option value="Split">Split (Cash + UPI)</option>
               <option value="Card">💳 Card</option>
-              <option value="Khata">📒 Khata (Credit)</option>
+              <option value="Khata">📒 Khata (Credit)</option><option value="Platform" hidden disabled>Platform settlement</option>
             </select>
           </div>
           <div class="desktop-customer-fields"><label class="desktop-split-field" data-split-payment hidden>Cash in split<input id="splitCashDesk" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="syncSplitCash(this.value)" /></label>
@@ -750,6 +750,7 @@
         <div class="shop-entry-list" id="cashEntryList"></div>
       </details>
       <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
+      <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
         <details><summary>Receive credit payment</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'payment')"><label>Customer<select name="customerRef" id="opsPaymentCustomer" required></select></label><label>Amount ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><button class="btn btn-primary">Record repayment</button></form></details>
@@ -1233,14 +1234,14 @@
         <select id="orderTypeMob" onchange="syncOrderFields('mob')">
           <option value="Dine-In">🍽️ Dine-In</option>
           <option value="Takeaway">🛍️ Takeaway</option>
-          <option value="Delivery">🛵 Delivery</option>
+          <option value="Delivery">🛵 Delivery</option><option value="Swiggy">Swiggy (manual)</option><option value="Zomato">Zomato (manual)</option>
         </select>
         <select id="payModeMob" onchange="syncOrderFields('mob')">
           <option value="UPI">📱 UPI</option>
           <option value="Cash">💵 Cash</option>
               <option value="Split">Split (Cash + UPI)</option>
           <option value="Card">💳 Card</option>
-          <option value="Khata">📒 Khata (Credit)</option>
+          <option value="Khata">📒 Khata (Credit)</option><option value="Platform" hidden disabled>Platform settlement</option>
         </select>
       </div>
       <div class="desktop-customer-fields"><label class="desktop-split-field" data-split-payment hidden>Cash in split<input id="splitCashDrawer" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="syncSplitCash(this.value)" /></label><div class="checkout-customer">
@@ -1340,6 +1341,7 @@
   <dialog id="opsProductDialog" class="team-dialog"><h2 id="opsChooseTitle">Item options</h2><form class="shop-entry-form"><label>Variant<select name="variant"></select></label><div id="opsAddOnChoices"></div><button class="btn btn-primary">Add to bill</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsOrdersDialog" class="team-dialog"><h2>Tables & kitchen orders</h2><p>Orders are synced; held unpaid bill drafts stay on the originating device. A kitchen order is not a sale.</p><div id="opsTablesGrid" class="team-actions"></div><button class="btn btn-primary" onclick="opsOpenOrder().then(opsRenderOrders)">Open order from current bill</button><button type="button" class="mini-btn" onclick="raviKitchenOpen()">Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="raviPlatformDialog" class="team-dialog"><h2>Platform record</h2><form class="shop-entry-form"><label data-fees>Commission base ₹<input name="base" type="number" min="0" step="0.01" required></label><label data-fees>Commission %<input name="rate" type="number" min="0" max="100" step="0.01" required></label><label data-fees>Other deductions ₹<input name="charges" type="number" min="0" step="0.01" value="0" required></label><label data-fees>Food cost ₹ (optional)<input name="foodCost" type="number" min="0" step="0.01"></label><label data-settlement>Amount actually received ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label data-settlement>Settlement / bank reference<input name="reference" maxlength="80" required></label><button class="btn btn-primary">Confirm record</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="raviKitchenDialog" class="team-dialog" style="width:min(96vw,1100px);max-width:96vw"><h2>Kitchen display</h2><p id="raviKitchenStatus" role="status"></p><div id="raviKitchenRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="billCancellationDialog" class="team-dialog">
     <div class="cancel-dialog-head"><h3 id="cancelBillTitle">Bill management</h3><button type="button" class="mini-btn" id="cancelCloseBtn" onclick="document.getElementById('billCancellationDialog').close()" autofocus>Close</button></div>
@@ -2199,6 +2201,39 @@
     function raviKitchenOpen(){if(!opsEnabled("kitchen")||sessionStorage.getItem("tc_session_logged")!=="1")return showToast("Enable kitchen orders and sign in first.");const parent=document.getElementById("opsOrdersDialog"),d=document.getElementById("raviKitchenDialog");if(parent.open)parent.close();if(d.open)return;d.showModal();raviKitchenRender();d.onclose=()=>{clearInterval(raviKitchenTimer);raviKitchenTimer=null;document.getElementById("raviKitchenRows").replaceChildren();};void raviKitchenRefresh();raviKitchenTimer=setInterval(raviKitchenRefresh,15000);}
     function raviSupplierSummary(){if(!canConfigureBilling())return;const host=document.getElementById("raviSupplierRows"),map=new Map();host.replaceChildren();for(const e of opsData().entries||[]){if(e.kind!=="purchase")continue;const name=String(e.supplier||"").trim()||"Unspecified supplier",key=name.toLowerCase(),r=map.get(key)||{name,count:0,total:0};r.count++;r.total+=Number(e.amount||0);map.set(key,r);}for(const r of [...map.values()].sort((a,b)=>b.total-a.total))host.append(opsNode("p",r.name+" · "+r.count+" purchases · "+moneyLabel(r.total)));if(!host.childElementCount)host.textContent="No recorded supplier purchases.";}
     async function raviCopyCampaign(){if(!canConfigureBilling())return;const value=document.getElementById("raviCampaignText").value.trim();if(!value)return showToast("Write a campaign message first.");try{await navigator.clipboard.writeText(value);showToast("Message copied.");}catch(e){document.getElementById("raviCampaignText").select();showToast("Select Copy from your device.");}}
+    let raviPlatformBusy=false;
+    function raviPlatformMoney(n){return Math.round(n*100)/100;}
+    function raviPlatformRender(){
+      const panel=document.getElementById("raviPlatformPanel");panel.hidden=!canConfigureBilling();if(panel.hidden)return;
+      const h=document.getElementById("raviPlatformRows"),summary=document.getElementById("raviPlatformSummary");h.replaceChildren();summary.replaceChildren();
+      const entries=opsData().entries||[],filter=document.getElementById("raviPlatformFilter").value,enabled=opsConfig()?.platformLedger===true;
+      if(!enabled)summary.append(opsNode("p","Deploy the matching Apps Script update to enable shared settlement records. Existing order billing still works."));
+      const totals={Swiggy:{sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0},Zomato:{sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0}};
+      const rows=bills.filter(b=>["Swiggy","Zomato"].includes(b.type)&&b.mode==="Platform");
+      for(const b of rows){
+        const id=String(b.uid||b.billNo),fee=entries.find(e=>e.kind==="platformFees"&&e.billId===id),payments=entries.filter(e=>e.kind==="platformSettlement"&&e.billId===id),received=raviPlatformMoney(payments.reduce((n,e)=>n+Number(e.amount||0),0)),cancelled=cancellationFor(b)?.status==="cancelled",expected=fee?raviPlatformMoney(Number(b.total)-fee.amount):null,due=fee?raviPlatformMoney(expected-received):null,cost=fee?.foodCost??(b.items?.length&&b.items.every(i=>Number.isFinite(i.unitCost))?b.items.reduce((n,i)=>n+i.unitCost*i.qty,0):null);
+        const t=totals[b.type];if(!cancelled){t.count++;t.sales+=Number(b.total);t.received+=received;if(fee){t.fees+=fee.amount;t.due+=due;if(cost!==null){t.known++;t.profit+=Number(b.total)-Number(b.gst||0)-fee.amount-cost;}}else t.unknown++;}
+        if(filter&&filter!==b.type)continue;
+        const box=opsNode("details");box.append(opsNode("summary",b.type+" · "+b.customer+" · "+moneyLabel(b.total)+(cancelled?" · Cancelled":" · "+(fee?(due===0?"Settled":"Pending "+moneyLabel(due)):"Fees not recorded"))),opsNode("p","Bill "+b.billNo+" · "+b.date));
+        if(fee)box.append(opsNode("p","Commission "+moneyLabel(fee.commission)+" · Other deductions "+moneyLabel(fee.charges)+" · Expected "+moneyLabel(expected)+" · Received "+moneyLabel(received)));
+        for(const p of payments)box.append(opsNode("p",p.date+" · "+p.reference+" · "+moneyLabel(p.amount)));
+        if(cancelled){box.append(opsNode("p","Cancelled bill: review any previous platform receipts/refunds separately. Excluded from active sales and pending totals."));}
+        else if(enabled&&!fee)box.append(opsButton("Record commission and deductions",()=>raviPlatformEntry(b,"platformFees")));
+        else if(enabled&&due>0)box.append(opsButton("Record settlement",()=>raviPlatformEntry(b,"platformSettlement")));
+        h.append(box);
+      }
+      for(const [name,t] of Object.entries(totals)){if(filter&&filter!==name)continue;summary.append(opsNode("strong",name+" · "+t.count+" orders"),opsNode("p","Sales "+moneyLabel(t.sales)+" · Deductions "+moneyLabel(t.fees)+" · Received "+moneyLabel(t.received)+" · Known pending "+moneyLabel(t.due)+" · "+t.unknown+" orders awaiting fee details"),opsNode("p","Estimated contribution (before overhead, GST excluded): "+moneyLabel(t.profit)+" · "+t.known+" cost-known orders only."));}
+      if(!h.childElementCount)h.textContent="No online order bills.";
+    }
+    async function raviPlatformRefresh(){if(!canConfigureBilling()||raviPlatformBusy)return;raviPlatformBusy=true;try{await syncNowBothWays(false);await opsCall("ops.read");raviPlatformRender();}catch(e){showToast(e.message);}finally{raviPlatformBusy=false;}}
+    function raviPlatformEntry(b,kind){
+      if(!canConfigureBilling()||raviPlatformBusy||!opsConfig()?.platformLedger)return;
+      const d=document.getElementById("raviPlatformDialog"),f=d.querySelector("form");f.reset();
+      const fees=kind==="platformFees";d.querySelector("h2").textContent=fees?"Record platform deductions":"Record actual settlement";for(const field of f.querySelectorAll("[data-fees],[data-settlement]")){const on=fees?field.hasAttribute("data-fees"):field.hasAttribute("data-settlement");field.hidden=!on;for(const input of field.querySelectorAll("input"))input.disabled=!on;}
+      f.elements.base.value=Number(b.total).toFixed(2);f.elements.base.max=Number(b.total);
+      f.onsubmit=async e=>{e.preventDefault();if(raviPlatformBusy)return;const v=Object.fromEntries(new FormData(f)),entry={id:crypto.randomUUID(),kind,billId:String(b.uid||b.billNo)};if(fees){Object.assign(entry,{rate:Number(v.rate),base:Number(v.base),charges:Number(v.charges)});if(v.foodCost!=="")entry.foodCost=Number(v.foodCost);}else Object.assign(entry,{amount:Number(v.amount),reference:v.reference.trim()});if(!confirm(fees?"Confirm actual platform fee details? This creates an audited record.":"Confirm actual bank receipt allocated to this bill?"))return;raviPlatformBusy=true;e.submitter.disabled=true;try{await opsCall("ops.entry",{entry});d.close();raviPlatformRender();showToast("Platform record saved.");}catch(err){showToast(err.message+" — refresh before retrying.");}finally{raviPlatformBusy=false;e.submitter.disabled=false;}};
+      d.showModal();
+    }
     function dClose(id){document.getElementById(id).close();}
     async function opsEntrySubmit(e,kind){e.preventDefault();if(!canConfigureBilling()||opsRequestBusy)return;const f=e.currentTarget,raw=Object.fromEntries(new FormData(f));for(const k of ["qty","amount","base","overtime","deduction","hours"])if(k in raw)raw[k]=Number(raw[k]);if(!confirm(kind==="payroll"?"Record salary as paid, including the stated advance deduction?":kind==="payment"?"Confirm actual repayment received?":"Save "+kind+" entry?"))return;opsRequestBusy=true;try{await opsCall("ops.entry",{entry:{id:crypto.randomUUID(),kind,...raw}});f.reset();await syncNowBothWays(false);opsRender();showToast("Entry saved.");}catch(err){showToast(err.message);}finally{opsRequestBusy=false;}}
     function opsAddIngredient(e){e.preventDefault();const f=e.currentTarget.elements,id=f.name.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!id)return showToast("Enter an ingredient name.");if(opsConfig().ingredients[id])return showToast("Ingredient already exists.");void opsSaveConfig(c=>c.ingredients[id]={name:f.name.value,unit:f.unit.value,low:Number(f.low.value),cost:0});}
@@ -3023,10 +3058,12 @@
       document.getElementById("customerPhone" + to).value = document.getElementById("customerPhone" + from).value;
       const other = src === "desk" ? "Mob" : "Desk", cur = src === "desk" ? "Desk" : "Mob";
       document.getElementById("orderType" + other).value = document.getElementById("orderType" + cur).value;
+      const online=["Swiggy","Zomato"].includes(document.getElementById("orderType"+cur).value);
+      for(const suffix of ["Desk","Mob"]){const p=document.getElementById("payMode"+suffix),opt=p.querySelector('option[value="Platform"]');opt.hidden=!online;opt.disabled=!online;p.disabled=online;if(online)p.value="Platform";else if(p.value==="Platform")p.value="UPI";document.getElementById("custName"+suffix).placeholder=online?"Platform order ID (required)":"Customer / Table No. (Optional)";}
       const mode = document.getElementById("payMode" + cur).value;
       document.getElementById("payMode" + other).value = mode;
       for (const field of document.querySelectorAll("[data-split-payment]")) field.hidden = mode !== "Split";
-      document.getElementById("custName" + other).value = document.getElementById("custName" + cur).value;
+      document.getElementById("custName" + other).value = document.getElementById("custName" + cur).value;updateCounterFeatures();
     }
 
     function syncExtras(src) {
@@ -3090,7 +3127,7 @@
       document.getElementById("heldBillButton").hidden=!logged||(!p.holdBills&&!drafts.length);
       document.getElementById("heldBillButton").textContent="Held bills ("+drafts.length+")";
       document.getElementById("holdBillButton").disabled=!cart.length;
-      document.getElementById("kitchenOrderButton").hidden=!logged||!p.kitchenOrder;
+      document.getElementById("kitchenOrderButton").hidden=!logged||(!p.kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value));
       document.getElementById("kitchenOrderButton").disabled=!cart.length;
     }
     function holdCurrentBill(){
@@ -3115,9 +3152,9 @@
       for(const [key,value] of Object.entries(row.fields))document.getElementById(key+"Desk").value=value;
       syncOrderFields("desk");syncExtras("desk");syncSplitCash(row.fields.splitCash||"");document.getElementById("applyGstDesk").checked=row.gst;syncGst("desk");renderCart();updateMenuCartBadges();document.getElementById("heldBillDialog").close();showToast("Held bill resumed.");
     }
-    function openKitchenOrder(){if(!activeReceiptProfile().kitchenOrder||!cart.length)return;document.getElementById("kitchenOrderNote").value=kitchenNote;document.getElementById("kitchenOrderDialog").showModal();}
-    function saveKitchenNote(){if(!activeReceiptProfile().kitchenOrder)return;kitchenNote=document.getElementById("kitchenOrderNote").value.trim().slice(0,240);document.getElementById("kitchenOrderDialog").close();}
-    function previewKitchenTicket(){if(!activeReceiptProfile().kitchenOrder||!cart.length)return;saveKitchenNote();renderReceipt({customer:document.getElementById("custNameDesk").value.trim()||"Walk-in",type:document.getElementById("orderTypeDesk").value,items:cart,sub:0,total:0,kitchenNote},"kot");}
+    function openKitchenOrder(){if((!activeReceiptProfile().kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value))||!cart.length)return;document.getElementById("kitchenOrderNote").value=kitchenNote;document.getElementById("kitchenOrderDialog").showModal();}
+    function saveKitchenNote(){if(!activeReceiptProfile().kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value))return;kitchenNote=document.getElementById("kitchenOrderNote").value.trim().slice(0,240);document.getElementById("kitchenOrderDialog").close();}
+    function previewKitchenTicket(){if((!activeReceiptProfile().kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value))||!cart.length)return;if(["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)&&!document.getElementById("custNameDesk").value.trim())return showToast("Enter platform order ID first.");saveKitchenNote();renderReceipt({customer:document.getElementById("custNameDesk").value.trim()||"Walk-in",type:document.getElementById("orderTypeDesk").value,items:cart,sub:0,total:0,kitchenNote},"kot");}
     function openBillDrawer() { document.getElementById("billDrawerOverlay").classList.add("open"); }
     function closeBillDrawer() { document.getElementById("billDrawerOverlay").classList.remove("open"); }
 
@@ -3187,6 +3224,11 @@
       const { itemsSub, packing, discount, gst, grand } = getCartTotals();
       const now = Date.now(), currentShift = getCurrentActiveShift(), loggedAccount = sessionStorage.getItem("tc_logged_username") || "Staff";
       const mode = document.getElementById("payModeDesk").value;
+      const channel=document.getElementById("orderTypeDesk").value,ref=document.getElementById("custNameDesk").value.trim();
+      if(["Swiggy","Zomato"].includes(channel)){
+        if(mode!=="Platform"||!ref||ref.length>80)return showToast("Enter a valid platform order ID (up to 80 characters).");
+        if(activeSales().some(b=>b.type===channel&&String(b.customer).trim().toLowerCase()===ref.toLowerCase()))return showToast("This platform order ID is already recorded on this device.");
+      }else if(mode==="Platform")return showToast("Select a valid order payment mode.");
       if(opsEnabled("customers")&&mode==="Khata"&&!opsCustomer)return showToast("Set a customer reference in Order details before saving credit.");
       let cashPaid;
       if (mode === "Split") {
@@ -3214,7 +3256,7 @@
       if(activeHeldId)safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==activeHeldId));
       logMajorAction("Bill saved: " + bill.billNo); refreshHomeMetrics();
       syncSplitCash("");
-      lastBill = next[0]; clearCart();
+      lastBill = next[0]; clearCart();if(["Swiggy","Zomato"].includes(bill.type)){document.getElementById("orderTypeDesk").value="Dine-In";syncOrderFields("desk");}
       closeBillDrawer();
       setSyncBadge(navigator.onLine ? "queued" : "offlineQueued");
       renderStaffActivity();
@@ -3270,7 +3312,7 @@
       document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:6px";const name=document.createElement("span"),value=document.createElement("span");name.textContent=i.name+" × "+i.qty;value.textContent="₹"+i.price*i.qty;row.append(name,value);return row;}));
       document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>GST (5%)</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
       const qrBox = document.getElementById("rQrBox");
-      if (kind==="sale"&&cancellationFor(b)?.status!=="cancelled"&&p.receiptQr&&p.upi&&p.upi.trim()) {
+      if (kind==="sale"&&cancellationFor(b)?.status!=="cancelled"&&b.mode!=="Platform"&&p.receiptQr&&p.upi&&p.upi.trim()) {
         qrBox.style.display = "block";
         const upiUrl = `upi://pay?pa=${encodeURIComponent(p.upi.trim())}&pn=${encodeURIComponent(p.name || "SHOP")}&am=${b.total}&cu=INR`;
         document.getElementById("rQr").src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(upiUrl)}`;
@@ -3747,7 +3789,7 @@
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
       });
       const dayRows = buildDayWiseMap(fBills, fExpenses, cashEntries);
-      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();
+      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();raviPlatformRender();
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
         ? dayRows.slice(0, 60).map(d => `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(computeDrawer(d.iso).available)}${computeDrawer(d.iso).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(computeDrawer(d.iso).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
