@@ -1,6 +1,6 @@
 {
   "name": "takencafe",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "TakenCafe POS",
   "main": "main.cjs",
   "author": "TakenCafe",
@@ -19,7 +19,9 @@
       "ravi-fixes.js",
       "sw.js",
       "icon.png",
-      "icons/**/*"
+      "icons/**/*",
+      "restaurant-v2.js",
+      "management-v2.js"
     ],
     "mac": {
       "target": "dmg",
