@@ -10,12 +10,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Electron files
         run: |
@@ -40,7 +40,7 @@ jobs:
         run: npx @electron/packager . TakenCafe --platform=win32 --arch=x64 --out=release --overwrite
 
       - name: Upload Windows App
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: TakenCafe-Windows
           path: release/TakenCafe-win32-x64
