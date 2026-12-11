@@ -394,7 +394,7 @@ function raviOpsItem(item){
 }
 function raviOpsBillExtra(row){return {...(Number.isSafeInteger(row.opsRevision)?{opsRevision:row.opsRevision}:{}),...(row.discountApproval?{discountApproval:raviOpsId(row.discountApproval)}:{}),...(row.customerRef?{customerRef:raviOpsText(row.customerRef,48)}:{}),...(row.tableName?{tableName:raviOpsText(row.tableName,40)}:{}),...(row.orderId?{orderId:raviOpsId(row.orderId)}:{}),...(Number.isFinite(row.loyaltyPoints)&&row.loyaltyPoints>=0?{loyaltyPoints:Math.min(100000000,Math.floor(row.loyaltyPoints))}:{})};}
 function raviOpsPublic(current,role,staffId){
-  const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;
+  const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;c.supplierPayables=owner;c.platformOverhead=owner;
   if(owner)return {config:c,entries:(current.opsEntries||[]).filter(e=>role==="primary"||!["payroll","schedule","attendanceCorrection"].includes(e.kind)),orders:current.opsOrders||[]};
   delete c.platformRates;
   const products=Object.fromEntries(Object.entries(c.products).map(([id,p])=>[id,{...p}]));for(const p of Object.values(products))delete p.cost;
@@ -435,6 +435,16 @@ function raviOpsOutstanding(current,ref){
   const credit=raviSaleBills(current).filter(b=>b.mode==="Khata"&&b.customerRef===ref).reduce((n,b)=>n+Number(b.total||0),0);
   const active=new Set(raviSaleBills(current).map(raviBillKey));const paid=(current.opsEntries||[]).filter(e=>e.kind==="payment"&&e.customerRef===ref).reduce((n,e)=>n+(Array.isArray(e.allocations)?e.allocations.filter(a=>active.has(a.billId)).reduce((v,a)=>v+a.amount,0):e.amount),0);return Math.max(0,Math.round((credit-paid)*100)/100);
 }
+function raviSupplierKey(value) {
+  return raviOpsText(value).normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
+}
+
+function raviSupplierPaid(entries, purchaseId) {
+  const paise = entries.reduce((total, row) => total + (row.kind === "supplierPayment" && row.purchaseId === purchaseId
+    ? Math.round(Number(row.amount || 0) * 100) : 0), 0);
+  return paise / 100;
+}
+
 function raviOpsAction(req,props,role){
   const owner=["primary","co-owner"].includes(role),primary=role==="primary",cur=readBackup(),cfg=raviOpsConfig(cur.opsConfig),now=Date.now(),actor=req.id||"owner";
   if(req.action==="ops.read")return {ok:true,...raviOpsPublic(cur,role,req.id)};
@@ -468,15 +478,54 @@ function raviOpsAction(req,props,role){
     const kind=String(e.kind),row={id,kind,actor,at:now,date:raviMessageDay(),note:raviOpsText(e.note,200)};
     if(["purchase","waste"].includes(kind)&&cfg.flags.recipe){
       row.ingredient=raviOpsId(e.ingredient);if(!cfg.ingredients[row.ingredient])return {ok:false};row.qty=raviOpsNumber(e.qty,100000000);if(!row.qty)return {ok:false};
-      if(kind==="purchase"){row.amount=raviOpsNumber(e.amount);row.supplier=raviOpsText(e.supplier);row.invoice=raviOpsText(e.invoice);if(row.amount>0){raviOpsKeepRevision(cur,raviOpsConfig(cfg));cfg.ingredients[row.ingredient].cost=row.amount/row.qty;cfg.revision++;cur.opsConfig=cfg;}}
+      if (kind === "purchase") {
+        row.amount = Math.round(raviOpsNumber(e.amount) * 100) / 100;
+        row.supplier = raviOpsText(e.supplier);
+        row.invoice = raviOpsText(e.invoice);
+        if (e.trackPayable === true) {
+          if (!row.amount || !row.supplier || !row.invoice) return {ok:false,reason:"supplier-invoice-required"};
+          if (entries.some(x => x.kind === "purchase" && raviSupplierKey(x.supplier) === raviSupplierKey(row.supplier)
+            && raviSupplierKey(x.invoice) === raviSupplierKey(row.invoice))) return {ok:false,reason:"supplier-invoice-exists"};
+          row.trackPayable = true;
+        }
+        if (row.amount > 0) {
+          raviOpsKeepRevision(cur,raviOpsConfig(cfg));
+          cfg.ingredients[row.ingredient].cost = row.amount / row.qty;
+          cfg.revision++;
+          cur.opsConfig = cfg;
+        }
+      }
       if(kind==="waste"&&!row.note)return {ok:false};
-    }else if(kind==="platformFees"||kind==="platformSettlement"){
+    }else if (kind === "supplierPayment" && cfg.flags.recipe) {
+      const purchase = entries.find(x => x.id === String(e.purchaseId || "") && x.kind === "purchase" && x.trackPayable === true);
+      if (!purchase) return {ok:false,reason:"supplier-invoice-required"};
+      row.purchaseId = purchase.id;
+      row.amount = Math.round(raviOpsNumber(e.amount) * 100) / 100;
+      row.reference = raviOpsText(e.reference);
+      row.payment = raviOpsText(e.payment, 12);
+      if (!row.reference || !["Cash", "UPI", "Bank"].includes(row.payment)) return {ok:false,reason:"supplier-payment-details"};
+      if (entries.some(x => x.kind === "supplierPayment" && x.purchaseId === row.purchaseId
+        && raviSupplierKey(x.reference) === raviSupplierKey(row.reference))) return {ok:false,reason:"supplier-payment-reference"};
+      const due = Math.round((purchase.amount - raviSupplierPaid(entries, purchase.id)) * 100) / 100;
+      if (row.amount <= 0 || row.amount > due) return {ok:false,reason:"ops-balance"};
+      // Supplier settlement reduces the drawer once when paid in cash. Purchase costs are tracked separately.
+      if (row.payment === "Cash") cur.shopEntries = [...(cur.shopEntries || []), {
+        uid: Utilities.getUuid(),kind:"cash",movement:"withdrawal",amount:row.amount,date:row.date,
+        by:actor,actorName:actor,updatedAt:now,note:"Supplier payment " + purchase.invoice,opsEntryId:id
+      }];
+    }else if(kind==="platformFees"||kind==="platformSettlement"||kind==="platformOverhead"){
       const bill=(cur.bills||[]).find(b=>raviBillKey(b)===String(e.billId||""));
       if(!bill||!["Swiggy","Zomato"].includes(bill.type)||bill.mode!=="Platform"||raviCancellation(cur,bill)?.status==="cancelled")return {ok:false,reason:"platform-bill"};
       row.billId=raviBillKey(bill);row.platform=bill.type;
       const round=n=>Math.round(n*100)/100;
       const fees=entries.find(x=>x.kind==="platformFees"&&x.billId===row.billId);
-      if(kind==="platformFees"){
+      if (kind === "platformOverhead") {
+        if (!fees) return {ok:false,reason:"platform-fees-required"};
+        if (e.amount === undefined || e.amount === "" || e.amount === null || !row.note) return {ok:false,reason:"platform-overhead-details"};
+        const latest = entries.filter(x => x.kind === "platformOverhead" && x.billId === row.billId).pop();
+        if (String(e.previousId || "") !== (latest?.id || "")) return {ok:false,reason:"ops-conflict"};
+        row.amount = round(raviOpsNumber(e.amount));
+      } else if(kind==="platformFees"){
         if(fees)return {ok:false,reason:"platform-fees-exist"};
         row.rate=raviOpsNumber(e.rate,100);row.base=round(raviOpsNumber(e.base,Number(bill.total)));row.commission=round(row.base*row.rate/100);
         row.charges=round(raviOpsNumber(e.charges||0));row.amount=round(row.commission+row.charges);

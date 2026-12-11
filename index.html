@@ -834,9 +834,9 @@
       <section class="card" id="opsRecipePanel" hidden><h2>Ingredient inventory</h2><p>Recipe stock is separate from finished-item batches. Purchases/waste are inventory records; record actual purchase payments under Expenses separately.</p>
         <div class="shop-entry-list" id="opsIngredientsList"></div>
         <details><summary>Add ingredient</summary><form class="shop-entry-form" onsubmit="opsAddIngredient(event)"><label>Ingredient name<input name="name" maxlength="60" required></label><label>Unit<select name="unit"><option>g</option><option>ml</option><option>pcs</option></select></label><label>Low stock threshold<input name="low" type="number" min="0" step="0.01" value="0" required></label><button class="btn btn-primary">Add ingredient</button></form></details>
-        <details><summary>Purchase stock</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'purchase')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Purchase cost (total ₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Supplier<input name="supplier" maxlength="80"></label><label>Invoice no.<input name="invoice" maxlength="80"></label><button class="btn btn-primary">Record purchase</button></form></details>
+        <details><summary>Purchase stock</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'purchase')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Purchase cost (total ₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Supplier<input name="supplier" maxlength="80"></label><label>Invoice no.<input name="invoice" maxlength="80"></label><label id="raviSupplierTrack" hidden><input name="trackPayable" type="checkbox"> Track unpaid supplier invoice</label><button class="btn btn-primary">Record purchase</button></form></details>
         <details><summary>Record wastage</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'waste')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Record wastage</button></form></details>
-        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div><h3>Supplier purchase summary</h3><button type="button" class="mini-btn" onclick="raviSupplierSummary()">Refresh supplier summary</button><div id="raviSupplierRows" class="shop-entry-list"></div>
+        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div><h3>Supplier invoices and payments</h3><button type="button" class="mini-btn" onclick="raviRefreshSuppliers()">Refresh invoices</button><div id="raviSupplierRows" class="shop-entry-list"></div>
       </section>
     </div>
     <div id="tab-expenses" class="section">
@@ -1341,6 +1341,17 @@
   <dialog id="opsProductDialog" class="team-dialog"><h2 id="opsChooseTitle">Item options</h2><form class="shop-entry-form"><label>Variant<select name="variant"></select></label><div id="opsAddOnChoices"></div><button class="btn btn-primary">Add to bill</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsOrdersDialog" class="team-dialog"><h2>Tables & kitchen orders</h2><p>Orders are synced; held unpaid bill drafts stay on the originating device. A kitchen order is not a sale.</p><div id="opsTablesGrid" class="team-actions"></div><button class="btn btn-primary" onclick="opsOpenOrder().then(opsRenderOrders)">Open order from current bill</button><button type="button" class="mini-btn" onclick="raviKitchenOpen()">Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="raviLedgerDialog" class="team-dialog" aria-labelledby="raviLedgerTitle">
+    <h2 id="raviLedgerTitle"></h2>
+    <p id="raviLedgerContext"></p>
+    <form class="shop-entry-form">
+      <label>Amount ₹<input name="amount" type="number" min="0" step="0.01" required></label>
+      <label data-supplier-payment>Payment method<select name="payment"><option>Bank</option><option>UPI</option><option>Cash</option></select></label>
+      <label>Reference or note<input name="reference" maxlength="80" required></label>
+      <button class="btn btn-primary">Save record</button>
+    </form>
+    <form method="dialog"><button class="mini-btn">Close</button></form>
+  </dialog>
   <dialog id="raviPlatformDialog" class="team-dialog"><h2>Platform record</h2><form class="shop-entry-form"><label data-fees>Commission base ₹<input name="base" type="number" min="0" step="0.01" required></label><label data-fees>Commission %<input name="rate" type="number" min="0" max="100" step="0.01" required></label><label data-fees>Other deductions ₹<input name="charges" type="number" min="0" step="0.01" value="0" required></label><label data-fees>Food cost ₹ (optional)<input name="foodCost" type="number" min="0" step="0.01"></label><label data-settlement>Amount actually received ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label data-settlement>Settlement / bank reference<input name="reference" maxlength="80" required></label><button class="btn btn-primary">Confirm record</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="raviKitchenDialog" class="team-dialog" style="width:min(96vw,1100px);max-width:96vw"><h2>Kitchen display</h2><p id="raviKitchenStatus" role="status"></p><div id="raviKitchenRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="billCancellationDialog" class="team-dialog">
@@ -2199,39 +2210,160 @@
     }
     async function raviKitchenRefresh(){const d=document.getElementById("raviKitchenDialog");if(!d.open||raviKitchenBusy)return;if(sessionStorage.getItem("tc_session_logged")!=="1"){d.close();return;}raviKitchenBusy=true;try{await opsCall("ops.read");if(!d.open)return;raviKitchenRender();document.getElementById("raviKitchenStatus").textContent="Synced "+new Date().toLocaleTimeString();}catch(e){document.getElementById("raviKitchenStatus").textContent="Sync failed; showing cached orders.";}finally{raviKitchenBusy=false;}}
     function raviKitchenOpen(){if(!opsEnabled("kitchen")||sessionStorage.getItem("tc_session_logged")!=="1")return showToast("Enable kitchen orders and sign in first.");const parent=document.getElementById("opsOrdersDialog"),d=document.getElementById("raviKitchenDialog");if(parent.open)parent.close();if(d.open)return;d.showModal();raviKitchenRender();d.onclose=()=>{clearInterval(raviKitchenTimer);raviKitchenTimer=null;document.getElementById("raviKitchenRows").replaceChildren();};void raviKitchenRefresh();raviKitchenTimer=setInterval(raviKitchenRefresh,15000);}
-    function raviSupplierSummary(){if(!canConfigureBilling())return;const host=document.getElementById("raviSupplierRows"),map=new Map();host.replaceChildren();for(const e of opsData().entries||[]){if(e.kind!=="purchase")continue;const name=String(e.supplier||"").trim()||"Unspecified supplier",key=name.toLowerCase(),r=map.get(key)||{name,count:0,total:0};r.count++;r.total+=Number(e.amount||0);map.set(key,r);}for(const r of [...map.values()].sort((a,b)=>b.total-a.total))host.append(opsNode("p",r.name+" · "+r.count+" purchases · "+moneyLabel(r.total)));if(!host.childElementCount)host.textContent="No recorded supplier purchases.";}
+    async function raviRefreshSuppliers() {
+      try { await opsCall("ops.read"); raviSupplierSummary(); }
+      catch (error) { showToast(error.message); }
+    }
+
+    function raviSupplierSummary() {
+      if (!canConfigureBilling()) return;
+      const host = document.getElementById("raviSupplierRows");
+      const enabled = opsConfig()?.supplierPayables === true;
+      const entries = opsData().entries || [];
+      document.getElementById("raviSupplierTrack").hidden = !enabled;
+      host.replaceChildren();
+      if (!enabled) host.append(opsNode("p", "Update Apps Script to track supplier balances on all devices."));
+      const payments = new Map();
+      const totals = new Map();
+      for (const row of entries) {
+        if (row.kind !== "supplierPayment") continue;
+        if (!payments.has(row.purchaseId)) payments.set(row.purchaseId, []);
+        payments.get(row.purchaseId).push(row);
+      }
+      for (const purchase of entries.filter(row => row.kind === "purchase").slice().reverse()) {
+        const name = purchase.supplier || "Unspecified supplier";
+        const key = name.normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
+        const summary = totals.get(key) || { name, purchases: 0, balance: 0 };
+        summary.purchases += Number(purchase.amount || 0);
+        totals.set(key, summary);
+        if (purchase.trackPayable !== true) continue;
+        const rows = payments.get(purchase.id) || [];
+        const paid = raviPlatformMoney(rows.reduce((sum, row) => sum + row.amount, 0));
+        const due = raviPlatformMoney(purchase.amount - paid);
+        summary.balance += due;
+        const detail = opsNode("details");
+        detail.append(opsNode("summary", name + " · " + purchase.invoice + " · " + (due > 0 ? "Due " + moneyLabel(due) : "Paid")),
+          opsNode("p", purchase.date + " · Invoice " + moneyLabel(purchase.amount) + " · Paid " + moneyLabel(paid)));
+        for (const row of rows) detail.append(opsNode("p", row.date + " · " + row.payment + " · " + row.reference + " · " + moneyLabel(row.amount)));
+        if (enabled && due > 0) detail.append(opsButton("Record supplier payment", () => raviLedgerDialog({
+          kind: "supplierPayment", purchaseId: purchase.id, context: name + " · " + purchase.invoice + " · Due " + moneyLabel(due), max: due
+        })));
+        host.append(detail);
+      }
+      const summary = opsNode("div");
+      for (const row of [...totals.values()].sort((a, b) => b.balance - a.balance)) {
+        summary.append(opsNode("p", row.name + " · Purchases " + moneyLabel(row.purchases) + " · Tracked due " + moneyLabel(row.balance)));
+      }
+      host.prepend(summary);
+      if (!totals.size && enabled) host.append(opsNode("p", "No recorded supplier purchases."));
+    }
+
+    function raviLedgerDialog(details) {
+      if (!canConfigureBilling() || opsRequestBusy) return;
+      const supplier = details.kind === "supplierPayment";
+      const dialog = document.getElementById("raviLedgerDialog");
+      const form = dialog.querySelector("form");
+      form.reset();
+      document.getElementById("raviLedgerTitle").textContent = supplier ? "Record supplier payment" : "Record allocated overhead";
+      document.getElementById("raviLedgerContext").textContent = details.context;
+      form.elements.amount.min = supplier ? "0.01" : "0";
+      form.elements.amount.max = supplier ? String(details.max) : "100000000";
+      form.elements.payment.closest("label").hidden = !supplier;
+      form.elements.payment.disabled = !supplier;
+      let lastPayload, entryId;
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (!canConfigureBilling() || opsRequestBusy) return;
+        const fields = new FormData(form);
+        const amount = Number(fields.get("amount"));
+        const reference = String(fields.get("reference") || "").trim();
+        if (!reference) return showToast("Enter a payment reference or a note.");
+        const entry = supplier
+          ? { kind: details.kind, purchaseId: details.purchaseId, amount, reference, payment: fields.get("payment") }
+          : { kind: details.kind, billId: details.billId, previousId: details.previousId, amount, note: reference };
+        const payload = JSON.stringify(entry);
+        if (lastPayload !== payload) { entryId = crypto.randomUUID(); lastPayload = payload; }
+        if (!confirm(supplier ? "Record a payment that has already been made?" : "Save this overhead allocation for the order?")) return;
+        const button = event.submitter;
+        opsRequestBusy = true;
+        if (button) button.disabled = true;
+        try {
+          await opsCall("ops.entry", { entry: { id: entryId, ...entry } });
+          dialog.close();
+          if (supplier) raviSupplierSummary(); else raviPlatformRender();
+          showToast("Record saved.");
+        } catch (error) {
+          showToast(error.message);
+        } finally {
+          opsRequestBusy = false;
+          if (button) button.disabled = false;
+        }
+      };
+      dialog.showModal();
+    }
+
     async function raviCopyCampaign(){if(!canConfigureBilling())return;const value=document.getElementById("raviCampaignText").value.trim();if(!value)return showToast("Write a campaign message first.");try{await navigator.clipboard.writeText(value);showToast("Message copied.");}catch(e){document.getElementById("raviCampaignText").select();showToast("Select Copy from your device.");}}
     function raviPlatformKitchenNote(){const type=document.getElementById("orderTypeDesk").value,ref=document.getElementById("custNameDesk").value.trim();return (["Swiggy","Zomato"].includes(type)?type+" order "+ref+" · ":"")+kitchenNote;}
     let raviPlatformBusy=false;
     function raviPlatformMoney(n){return Math.round(n*100)/100;}
+    function raviPlatformOverheads(entries) {
+      const result = new Map();
+      for (const entry of entries) {
+        if (entry.kind === "platformOverhead") result.set(entry.billId, entry);
+      }
+      return result;
+    }
+
     function raviPlatformRender(){
       const panel=document.getElementById("raviPlatformPanel");panel.hidden=!canConfigureBilling();if(panel.hidden)return;
       const h=document.getElementById("raviPlatformRows"),summary=document.getElementById("raviPlatformSummary");h.replaceChildren();summary.replaceChildren();
       const entries=opsData().entries||[],filter=document.getElementById("raviPlatformFilter").value,enabled=opsConfig()?.platformLedger===true;
       if(!enabled)summary.append(opsNode("p","Deploy the matching Apps Script update to enable shared settlement records. Existing order billing still works."));const rates=document.getElementById("raviPlatformRateForm");document.getElementById("raviPlatformRateSettings").hidden=!enabled;if(!rates.contains(document.activeElement))for(const p of ["Swiggy","Zomato"])rates.elements[p].value=opsConfig()?.platformRates?.[p]??0;
-      const totals={Swiggy:{sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0},Zomato:{sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0}};
+      const empty = () => ({sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0,net:0,netKnown:0});
+      const totals = { Swiggy: empty(), Zomato: empty() };
+      const overheads = raviPlatformOverheads(entries);
       const rows=bills.filter(b=>["Swiggy","Zomato"].includes(b.type)&&b.mode==="Platform");
       for(const b of rows){
         const id=String(b.uid||b.billNo),fee=entries.find(e=>e.kind==="platformFees"&&e.billId===id),payments=entries.filter(e=>e.kind==="platformSettlement"&&e.billId===id),received=raviPlatformMoney(payments.reduce((n,e)=>n+Number(e.amount||0),0)),cancelled=cancellationFor(b)?.status==="cancelled",expected=fee?raviPlatformMoney(Number(b.total)-fee.amount):null,due=fee?raviPlatformMoney(expected-received):null,cost=fee?.foodCost??(b.items?.length&&b.items.every(i=>Number.isFinite(i.unitCost))?b.items.reduce((n,i)=>n+i.unitCost*i.qty,0):null);
-        const t=totals[b.type];if(!cancelled){t.count++;t.sales+=Number(b.total);t.received+=received;if(fee){t.fees+=fee.amount;t.due+=due;if(cost!==null){t.known++;t.profit+=Number(b.total)-Number(b.gst||0)-fee.amount-cost;}}else t.unknown++;}
+        const overhead = overheads.get(id);
+        const contribution = fee && cost !== null ? Number(b.total) - Number(b.gst || 0) - fee.amount - cost : null;
+        const t = totals[b.type];
+        if (!cancelled) {
+          t.count++; t.sales += Number(b.total); t.received += received;
+          if (fee) { t.fees += fee.amount; t.due += due; } else t.unknown++;
+          if (contribution !== null) {
+            t.known++; t.profit += contribution;
+            if (overhead) { t.netKnown++; t.net += contribution - overhead.amount; }
+          }
+        }
         if(filter&&filter!==b.type)continue;
         const box=opsNode("details");box.append(opsNode("summary",b.type+" · "+b.customer+" · "+moneyLabel(b.total)+(cancelled?" · Cancelled":" · "+(fee?(due===0?"Settled":"Pending "+moneyLabel(due)):"Fees not recorded"))),opsNode("p","Bill "+b.billNo+" · "+b.date));
         if(fee)box.append(opsNode("p","Commission "+moneyLabel(fee.commission)+" · Other deductions "+moneyLabel(fee.charges)+" · Expected "+moneyLabel(expected)+" · Received "+moneyLabel(received)));
+        if (overhead) box.append(opsNode("p", "Allocated overhead " + moneyLabel(overhead.amount) + " · " + overhead.note
+          + (cancelled || contribution === null ? "" : " · Estimated net " + moneyLabel(contribution - overhead.amount))));
+        if (!cancelled && fee && opsConfig()?.platformOverhead) {
+          box.append(opsButton(overhead ? "Revise overhead" : "Record overhead", () => raviLedgerDialog({
+            kind: "platformOverhead", billId: id, previousId: overhead?.id || "", context: b.type + " · " + b.customer + " · Enter only overhead allocated to this order."
+          })));
+        }
         for(const p of payments)box.append(opsNode("p",p.date+" · "+p.reference+" · "+moneyLabel(p.amount)));
         if(cancelled){box.append(opsNode("p","Cancelled bill: review any previous platform receipts/refunds separately. Excluded from active sales and pending totals."));}
         else if(enabled&&!fee)box.append(opsButton("Record commission and deductions",()=>raviPlatformEntry(b,"platformFees")));
         else if(enabled&&due>0)box.append(opsButton("Record settlement",()=>raviPlatformEntry(b,"platformSettlement")));
         h.append(box);
       }
-      for(const [name,t] of Object.entries(totals)){if(filter&&filter!==name)continue;summary.append(opsNode("strong",name+" · "+t.count+" orders"),opsNode("p","Sales "+moneyLabel(t.sales)+" · Deductions "+moneyLabel(t.fees)+" · Received "+moneyLabel(t.received)+" · Known pending "+moneyLabel(t.due)+" · "+t.unknown+" orders awaiting fee details"),opsNode("p","Estimated contribution (before overhead, GST excluded): "+moneyLabel(t.profit)+" · "+t.known+" cost-known orders only."));}
+      for(const [name,t] of Object.entries(totals)){if(filter&&filter!==name)continue;summary.append(opsNode("strong",name+" · "+t.count+" orders"),opsNode("p","Sales "+moneyLabel(t.sales)+" · Deductions "+moneyLabel(t.fees)+" · Received "+moneyLabel(t.received)+" · Known pending "+moneyLabel(t.due)+" · "+t.unknown+" orders awaiting fee details"),opsNode("p","Estimated contribution (before overhead, GST excluded): "+moneyLabel(t.profit)+" · "+t.known+" cost-known orders only."),opsNode("p","Estimated net after allocated overhead: "+(t.netKnown?moneyLabel(t.net):"—")+" · "+t.netKnown+" of "+t.count+" orders have complete cost and overhead."));}
       if(!h.childElementCount)h.textContent="No online order bills.";
     }
     function raviPlatformSaveRates(e){e.preventDefault();if(!canConfigureBilling()||!opsConfig()?.platformLedger)return;const f=e.currentTarget.elements;void opsSaveConfig(c=>c.platformRates={Swiggy:Number(f.Swiggy.value),Zomato:Number(f.Zomato.value)});}
     function raviPlatformExport(){if(!canConfigureBilling())return;const entries=opsData().entries||[],filter=document.getElementById("raviPlatformFilter").value;
-      const rows=[["Platform","Order ID","Bill","Date","Gross sale","GST","Commission","Other deductions","Expected settlement","Received","Pending","Food cost","Estimated contribution before overhead","Status"]];
+      const overheads = raviPlatformOverheads(entries);
+      const rows=[["Platform","Order ID","Bill","Date","Gross sale","GST","Commission","Other deductions","Expected settlement","Received","Pending","Food cost","Estimated contribution before overhead","Allocated overhead","Estimated net","Status"]];
       for(const b of bills.filter(b=>["Swiggy","Zomato"].includes(b.type)&&b.mode==="Platform"&&(!filter||b.type===filter))){
         const id=String(b.uid||b.billNo),f=entries.find(e=>e.kind==="platformFees"&&e.billId===id),received=raviPlatformMoney(entries.filter(e=>e.kind==="platformSettlement"&&e.billId===id).reduce((n,e)=>n+Number(e.amount||0),0)),cancelled=cancellationFor(b)?.status==="cancelled",expected=f?raviPlatformMoney(Number(b.total)-f.amount):null,cost=f?.foodCost??(b.items?.length&&b.items.every(i=>Number.isFinite(i.unitCost))?b.items.reduce((n,i)=>n+i.unitCost*i.qty,0):null);
-        rows.push([b.type,b.customer,b.billNo,b.date,Number(b.total),Number(b.gst||0),f?.commission??"",f?.charges??"",expected??"",received,cancelled||expected===null?"":raviPlatformMoney(expected-received),cost??"",!cancelled&&f&&cost!==null?raviPlatformMoney(Number(b.total)-Number(b.gst||0)-f.amount-cost):"",cancelled?"Cancelled — review refund":f?(expected===received?"Settled":"Pending"):"Fees not recorded"]);
+        const overhead = overheads.get(id);
+        const net = !cancelled && f && cost !== null && overhead ? raviPlatformMoney(Number(b.total) - Number(b.gst || 0) - f.amount - cost - overhead.amount) : "";
+        rows.push([b.type,b.customer,b.billNo,b.date,Number(b.total),Number(b.gst||0),f?.commission??"",f?.charges??"",expected??"",received,cancelled||expected===null?"":raviPlatformMoney(expected-received),cost??"",!cancelled&&f&&cost!==null?raviPlatformMoney(Number(b.total)-Number(b.gst||0)-f.amount-cost):"",overhead?.amount??"",net,cancelled?"Cancelled — review refund":f?(expected===received?"Settled":"Pending"):"Fees not recorded"]);
       }
       saveOrShareFile(generateXlsxBytes([{name:"Online orders",rows}]),"RAVI_Online_Orders.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
@@ -2245,11 +2377,11 @@
       d.showModal();
     }
     function dClose(id){document.getElementById(id).close();}
-    async function opsEntrySubmit(e,kind){e.preventDefault();if(!canConfigureBilling()||opsRequestBusy)return;const f=e.currentTarget,raw=Object.fromEntries(new FormData(f));for(const k of ["qty","amount","base","overtime","deduction","hours"])if(k in raw)raw[k]=Number(raw[k]);if(!confirm(kind==="payroll"?"Record salary as paid, including the stated advance deduction?":kind==="payment"?"Confirm actual repayment received?":"Save "+kind+" entry?"))return;opsRequestBusy=true;try{await opsCall("ops.entry",{entry:{id:crypto.randomUUID(),kind,...raw}});f.reset();await syncNowBothWays(false);opsRender();showToast("Entry saved.");}catch(err){showToast(err.message);}finally{opsRequestBusy=false;}}
+    async function opsEntrySubmit(e,kind){e.preventDefault();if(!canConfigureBilling()||opsRequestBusy)return;const f=e.currentTarget,raw=Object.fromEntries(new FormData(f));if(kind==="purchase")raw.trackPayable=raw.trackPayable==="on";for(const k of ["qty","amount","base","overtime","deduction","hours"])if(k in raw)raw[k]=Number(raw[k]);if(!confirm(kind==="payroll"?"Record salary as paid, including the stated advance deduction?":kind==="payment"?"Confirm actual repayment received?":"Save "+kind+" entry?"))return;opsRequestBusy=true;try{await opsCall("ops.entry",{entry:{id:crypto.randomUUID(),kind,...raw}});f.reset();await syncNowBothWays(false);opsRender();showToast("Entry saved.");}catch(err){showToast(err.message);}finally{opsRequestBusy=false;}}
     function opsAddIngredient(e){e.preventDefault();const f=e.currentTarget.elements,id=f.name.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!id)return showToast("Enter an ingredient name.");if(opsConfig().ingredients[id])return showToast("Ingredient already exists.");void opsSaveConfig(c=>c.ingredients[id]={name:f.name.value,unit:f.unit.value,low:Number(f.low.value),cost:0});}
     function opsIngredientBalances(){const c=opsConfig(),map=Object.fromEntries(Object.keys(c.ingredients).map(k=>[k,0]));for(const e of opsData().entries)if(["purchase","waste"].includes(e.kind))map[e.ingredient]=(map[e.ingredient]||0)+e.qty*(e.kind==="waste"?-1:1);
       const returned=new Set(cancellationRows().filter(x=>x.restockAt).map(x=>x.billId));for(const b of bills)if(!returned.has(String(b.uid||b.billNo)))for(const i of b.items||[])for(const r of i.recipe||[])map[r.id]=(map[r.id]||0)-r.qty*i.qty;return map;}
-    function opsRenderInventory(){const cfg=opsConfig(),balances=opsIngredientBalances(),h=document.getElementById("opsIngredientsList");h.replaceChildren();for(const [id,v] of Object.entries(cfg.ingredients)){const qty=balances[id]||0;const p=opsNode("p",v.name+" · "+qty.toLocaleString("en-IN",{maximumFractionDigits:2})+" "+v.unit+(qty<=v.low?" · Low stock":"")+(v.cost?" · "+moneyLabel(v.cost)+" / "+v.unit:""));h.append(p);}
+    function opsRenderInventory(){raviSupplierSummary();const cfg=opsConfig(),balances=opsIngredientBalances(),h=document.getElementById("opsIngredientsList");h.replaceChildren();for(const [id,v] of Object.entries(cfg.ingredients)){const qty=balances[id]||0;const p=opsNode("p",v.name+" · "+qty.toLocaleString("en-IN",{maximumFractionDigits:2})+" "+v.unit+(qty<=v.low?" · Low stock":"")+(v.cost?" · "+moneyLabel(v.cost)+" / "+v.unit:""));h.append(p);}
       for(const sel of document.querySelectorAll("[data-ops-ingredient]"))opsOptions(sel,Object.entries(cfg.ingredients).map(([id,v])=>[id,v.name+" ("+v.unit+")"]),"Choose ingredient");
       const log=document.getElementById("opsInventoryLog");log.replaceChildren();for(const e of opsData().entries.filter(x=>["purchase","waste"].includes(x.kind)).slice().reverse().slice(0,40))log.append(opsNode("p",[e.date,e.kind,cfg.ingredients[e.ingredient]?.name||e.ingredient,e.qty,e.amount?moneyLabel(e.amount):"",e.supplier,e.invoice,e.note].filter(Boolean).join(" · ")));
     }

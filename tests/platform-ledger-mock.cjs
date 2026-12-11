@@ -27,3 +27,38 @@ assert.equal(ctx.raviOpsPublic(ctx.snapshot,'staff','staff').config.platformRate
 assert.equal(ctx.raviOpsPublic(ctx.snapshot,'primary','owner').config.platformLedger,true);
 assert.equal(ctx.snapshot.bills[0].total,500);
 console.log('PASS platform fees, settlement caps, permissions, idempotency, duplicate orders, immutable bills, deployable source parity');
+
+assert.equal(call({id:'early-overhead',kind:'platformOverhead',billId:'bill-b',amount:50,note:'Packaging share'}).reason,'platform-fees-required');
+assert.equal(call({id:'missing-amount',kind:'platformOverhead',billId:'bill-a',note:'Packaging share'}).reason,'platform-overhead-details');
+const overhead={id:'overhead-a',kind:'platformOverhead',billId:'bill-a',amount:35,note:'Packaging share'};
+assert.equal(call(overhead,'staff').ok,false);
+assert.equal(call(overhead).ok,true);
+assert.equal(call(overhead).ok,true);
+assert.equal(call({...overhead,id:'stale-overhead',amount:45}).reason,'ops-conflict');
+assert.equal(call({...overhead,id:'revised-overhead',previousId:'overhead-a',amount:0,note:'No additional costs'}).ok,true);
+assert.equal(ctx.snapshot.opsEntries.filter(row=>row.kind==='platformOverhead').length,2);
+assert.equal(ctx.snapshot.opsEntries.find(row=>row.id==='overhead-a').amount,35);
+assert.equal(ctx.snapshot.bills[0].total,500);
+
+ctx.snapshot.opsConfig={flags:{recipe:true},ingredients:{tea:{name:'Tea',unit:'kg',cost:0}}};
+const invoice={id:'purchase-a',kind:'purchase',ingredient:'tea',qty:4,amount:300,supplier:'Tea House',invoice:'INV-5',trackPayable:true};
+const payment={id:'paid-a',kind:'supplierPayment',purchaseId:'purchase-a',amount:125,reference:'PAY-5',payment:'Cash'};
+assert.equal(call(invoice,'staff').ok,false);
+assert.equal(call({...invoice,invoice:' '}).reason,'supplier-invoice-required');
+assert.equal(call(invoice).ok,true);
+assert.equal(call({...invoice,id:'duplicate-invoice',supplier:'tea  house',invoice:'inv-5'}).reason,'supplier-invoice-exists');
+assert.equal(call({...invoice,id:'old-purchase',invoice:'INV-4',trackPayable:false}).ok,true);
+assert.equal(call({...payment,id:'old-payment',purchaseId:'old-purchase'}).reason,'supplier-invoice-required');
+assert.equal(call(payment,'manager').ok,false);
+assert.equal(call(payment).ok,true);
+assert.equal(call(payment).ok,true);
+assert.equal(call({...payment,id:'repeat-ref',reference:'pay-5'}).reason,'supplier-payment-reference');
+assert.equal(call({...payment,id:'overspend',amount:175.01,reference:'over'}).reason,'ops-balance');
+assert.equal(call({...payment,id:'paid-b',amount:175,reference:'PAY-6',payment:'Bank'},'co-owner').ok,true);
+assert.equal(ctx.raviSupplierPaid(ctx.snapshot.opsEntries,'purchase-a'),300);
+assert.equal(ctx.snapshot.shopEntries.length,1);
+assert.equal(ctx.snapshot.shopEntries[0].movement,'withdrawal');
+assert.equal(ctx.snapshot.shopEntries[0].amount,125);
+assert.equal(ctx.raviOpsPublic(ctx.snapshot,'staff','staff').config.supplierPayables,false);
+assert.equal(ctx.snapshot.expenses,undefined);
+console.log('PASS audited overhead revision, supplier invoice opt-in, payment caps and duplicate protection, role isolation, single cash withdrawal');
