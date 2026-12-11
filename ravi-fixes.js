@@ -74,7 +74,7 @@
       if (u.password !== undefined) {
         u.passHash = await hashPw(String(u.password));
         if (String(u.password) === "2002") u.mustChange = true;
-        delete u.password; u.updatedAt = Date.now(); changed = true;
+        delete u.password; changed = true;
       }
     }
     if (changed) { safeStorageSet("tc_auth_users", authUsers); if (sessionStorage.getItem("tc_session_logged") === "1") triggerBackgroundSync(); }
@@ -89,18 +89,53 @@
     } else { showToast("⚠️ Change the default password to continue"); return false; }
   }
 
+  const restorePanel = document.createElement("details");
+  restorePanel.style.cssText = "margin-top:12px;text-align:left";
+  restorePanel.innerHTML = '<summary style="cursor:pointer;font-weight:600">Connect existing shop</summary><div class="field-group"><label>Shop Google Apps Script URL</label><input id="loginRestoreUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></div><div class="field-group"><label>Shop sync secret (owner setup)</label><input id="loginRestoreSecret" type="password" autocomplete="off" placeholder="Enter shop sync secret"></div><small>Ask the owner to connect this device. Enter your existing login ID and password above, then tap Login.</small>';
+  $r("loginSyncHint").after(restorePanel);
+
   window.handleAppLogin = async function () {
     const id = $r("loginUserIdInput").value.trim().toLowerCase();
     const pw = $r("loginPassInput").value.trim();
     const staff = cl($r("loginStaffNameInput").value.trim());
     if (!id || !pw) return showToast("Login ID & Password podunga!");
-    if (settings.gdriveUrl && navigator.onLine) {
+    const restoreUrl = $r("loginRestoreUrl")?.value.trim() || "";
+    const restoreSecret = $r("loginRestoreSecret")?.value.trim() || "";
+    if (restoreUrl || restoreSecret) {
+      if (!navigator.onLine) return showToast("Internet required to restore existing accounts");
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(restoreUrl) || !restoreSecret) return showToast("Enter your shop Apps Script URL and sync secret");
+      if (settings.gdriveUrl && settings.gdriveUrl !== restoreUrl) return showToast("This device is linked to another backup. Ask the owner.");
+      $r("loginSyncHint").textContent = "Verifying existing account...";
+      try {
+        const res = await fetchWithTimeout(restoreUrl + "?t=" + Date.now() + "&token=" + encodeURIComponent(restoreSecret), {cache:"no-store"}, 15000);
+        if (!res.ok) throw Error("connection");
+        const remote = await res.json();
+        if (!remote || remote.empty || !Array.isArray(remote.authUsers)) throw Error("backup");
+        const deleted = Array.isArray(remote.deletedUserIds) ? remote.deletedUserIds : [];
+        let match = null;
+        for (const candidate of remote.authUsers) {
+          if (!candidate || !candidate.uid || deleted.includes(candidate.uid) || String(candidate.username).trim().toLowerCase() !== id || !["Owner","Admin","Manager","Staff"].includes(candidate.role)) continue;
+          if (candidate.passHash ? await verifyPw(pw,candidate.passHash,candidate.uid) : typeof candidate.password === "string" && candidate.password === pw) { match = candidate; break; }
+        }
+        if (!match) { $r("loginSyncHint").textContent = "Account not verified. No data changed."; return showToast("Invalid existing account credentials"); }
+        // Verify before changing local storage or merging billing data.
+        await migrateUsers();
+        if (!safeStorageSet("tc_settings", {...settings,gdriveUrl:restoreUrl})) throw Error("storage");
+        settings.gdriveUrl = restoreUrl;
+        localStorage.setItem("tc_sync_token",restoreSecret);
+        authUsers = authUsers.filter(x => x.uid !== match.uid);
+        authUsers.push({...match});
+        mergeTwoWayData(remote);
+        $r("loginRestoreSecret").value = "";
+        $r("loginRestoreUrl").value = "";
+      } catch (e) { $r("loginSyncHint").textContent = "Restore failed. Check backup URL, secret and connection."; return showToast("Could not verify or restore shop backup"); }
+    } else if (settings.gdriveUrl && navigator.onLine) {
       $r("loginSyncHint").textContent = "Checking cloud accounts...";
       try {
         const sep = settings.gdriveUrl.includes("?") ? "&" : "?";
         const res = await fetchWithTimeout(`${settings.gdriveUrl}${sep}t=${Date.now()}`, { cache: "no-store" }, 7000);
         if (res.ok) { const remote = await res.json(); if (remote && !remote.empty) mergeTwoWayData(remote); }
-      } catch (e) {}
+      } catch (e) { $r("loginSyncHint").textContent = "Cloud unavailable; checking saved accounts."; }
     }
     try { await migrateUsers(); } catch (e) { return showToast("Secure login unavailable. Update Android System WebView."); }
     let u = null;
@@ -108,7 +143,7 @@
       if (String(x.username).trim().toLowerCase() === id && x.passHash && await verifyPw(pw, x.passHash, x.uid)) { u = x; break; }
     }
     if (!u) {
-      $r("loginSyncHint").textContent = "Works Offline & Syncs with Google Drive / Sheet";
+      $r("loginSyncHint").textContent = settings.gdriveUrl ? "Check your credentials or ask the owner." : "New device? Open Connect existing shop below.";
       return showToast("❌ Invalid Login ID or Password!");
     }
     if (u.mustChange && !(await forcePassChange(u))) return;
