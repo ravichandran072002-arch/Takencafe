@@ -2,7 +2,7 @@ name: Build TakenCafe APK
 
 on:
   push:
-    branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop ]
+    branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop, ravi-pos-2-dev ]
   workflow_dispatch:
 
 jobs:
@@ -26,7 +26,7 @@ jobs:
       - name: Prepare web files and Capacitor
         run: |
           mkdir -p www
-          cp index.html manifest.json icon.png ui.css ravi-fixes.js sw.js www/
+          cp index.html manifest.json icon.png ui.css ravi-fixes.js sw.js restaurant-v2.js management-v2.js www/
           cp -R icons www/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
@@ -48,6 +48,9 @@ jobs:
           node --check /tmp/takencafe-inline.js
           node --check www/ravi-fixes.js
           node --check www/sw.js
+          node --check www/restaurant-v2.js
+          node --check www/management-v2.js
+          node --test tests/pos-v2.test.cjs
           python3 -m json.tool www/manifest.json > /dev/null
 
       - name: Build Debug APK
