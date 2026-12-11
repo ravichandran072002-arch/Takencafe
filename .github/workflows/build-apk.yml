@@ -5,6 +5,10 @@ on:
     branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop, ravi-pos-2-dev ]
   workflow_dispatch:
 
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,6 +38,19 @@ jobs:
           npx cap add android
           echo 'configurations.all { resolutionStrategy { force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22" } }' >> android/app/build.gradle
 
+      - name: Use alternate Maven Central endpoint
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = [*Path('android').rglob('*.gradle'), *Path('node_modules/@capacitor/android').rglob('*.gradle')]
+          for p in files:
+              old = p.read_text(encoding='utf-8')
+              new = old.replace('mavenCentral()', "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }")
+              if old != new:
+                  p.write_text(new, encoding='utf-8')
+                  print('Updated Maven Central endpoint in', p)
+          PY
+
       - name: Validate inline JavaScript syntax
         run: |
           python3 - <<'PY'
@@ -58,8 +75,8 @@ jobs:
           cd android
           chmod +x gradlew
           for attempt in 1 2 3; do
-            if ./gradlew assembleDebug; then exit 0; fi
-            sleep $((attempt * 30))
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 60)); fi
           done
           exit 1
 
