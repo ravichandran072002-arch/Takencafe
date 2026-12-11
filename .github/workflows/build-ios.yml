@@ -3,7 +3,7 @@ name: Build TakenCafe iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, ravi-pos-2-dev ]
 
 jobs:
   build-ios:
@@ -20,10 +20,12 @@ jobs:
       - name: Setup Capacitor iOS
         run: |
           mkdir -p www
-          cp index.html manifest.json icon.png www/
+          cp index.html manifest.json icon.png ui.css ravi-fixes.js sw.js restaurant-v2.js management-v2.js www/
+          cp -R icons www/
+          node --test tests/pos-v2.test.cjs
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
-          npx cap init "TakenCafe" "com.takencafe.app" --web-dir www
+          npx cap init "RAVI POS" "com.takencafe.app" --web-dir www
           npx cap add ios
 
       - name: Build Unsigned IPA
