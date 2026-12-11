@@ -384,7 +384,8 @@ function raviOpsConfig(raw){
   const options=v=>Array.isArray(v)?v.slice(0,24).map(x=>({name:raviOpsText(x.name,40),price:raviOpsNumber(x.price)})).filter(x=>x.name):[];
   for(const [id,v] of Object.entries(raw.products||{}).slice(0,800)){raviOpsId(id);products[id]={variants:options(v.variants),addOns:options(v.addOns),components:parts(v.components,30).filter(p=>p.id!==id),recipe:parts(v.recipe,30).filter(p=>ingredients[p.id]),...(v.cost!==undefined&&v.cost!==null&&v.cost!==""?{cost:raviOpsNumber(v.cost)}:{})};}
   const tables=[...new Set((Array.isArray(raw.tables)?raw.tables:[]).map(t=>raviOpsText(t,40)).filter(Boolean))].slice(0,100);
-  return {flags,ingredients,products,tables,target:raviOpsNumber(raw.target||0),discountLimit:raviOpsNumber(raw.discountLimit||0),pointsRate:raviOpsNumber(raw.pointsRate||100),revision:Number(raw.revision)||0};
+  const platformRates=Object.fromEntries(["Swiggy","Zomato"].map(p=>[p,raviOpsNumber(raw.platformRates?.[p]||0,100)]));
+  return {flags,ingredients,products,tables,platformRates,target:raviOpsNumber(raw.target||0),discountLimit:raviOpsNumber(raw.discountLimit||0),pointsRate:raviOpsNumber(raw.pointsRate||100),revision:Number(raw.revision)||0};
 }
 function raviOpsItem(item){
   const out={};if(Number.isSafeInteger(item.opsRevision)&&item.opsRevision>=0)out.opsRevision=item.opsRevision;if(Number.isFinite(item.unitCost)&&item.unitCost>=0&&item.unitCost<=100000000)out.unitCost=item.unitCost;
@@ -395,6 +396,7 @@ function raviOpsBillExtra(row){return {...(Number.isSafeInteger(row.opsRevision)
 function raviOpsPublic(current,role,staffId){
   const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;
   if(owner)return {config:c,entries:(current.opsEntries||[]).filter(e=>role==="primary"||!["payroll","schedule","attendanceCorrection"].includes(e.kind)),orders:current.opsOrders||[]};
+  delete c.platformRates;
   const products=Object.fromEntries(Object.entries(c.products).map(([id,p])=>[id,{...p}]));for(const p of Object.values(products))delete p.cost;
   // Cost snapshots are calculated on the server from owner data; staff cannot inspect purchase prices or customer balances.
   return {schedules:(current.opsEntries||[]).filter(e=>e.kind==="schedule"&&e.staff===staffId).map(({day,start,end,note})=>({day,start,end,note})),config:{...c,products,ingredients:Object.fromEntries(Object.entries(c.ingredients).map(([id,v])=>[id,{name:v.name,unit:v.unit,low:v.low}]))},orders:(current.opsOrders||[]).filter(o=>!["closed","cancelled"].includes(o.status)).map(({items,...o})=>({...o,items:(items||[]).map(({unitCost,...i})=>i)}))};
@@ -570,6 +572,21 @@ function raviMergeBackup(saved, incoming) {
   return merged;
 }
 
+function raviPlatformConflict(current,incoming){
+  const channels=["Swiggy","Zomato"],known=new Set((current.bills||[]).map(raviBillKey)),refs=new Map();
+  const key=b=>b.type+":"+String(b.customer||"").trim().toLowerCase();
+  for(const b of current.bills||[])if(channels.includes(b.type)&&b.mode==="Platform")refs.set(key(b),raviBillKey(b));
+  for(const b of incoming||[]){
+    if(!b||typeof b!=="object")return "platform-bill";
+    const id=raviBillKey(b);if(known.has(id))continue;
+    const online=channels.includes(b.type);
+    if(!online&&b.mode!=="Platform")continue;
+    if(!id||!online||b.mode!=="Platform"||typeof b.customer!=="string"||!b.customer.trim()||b.customer.trim().length>80)return "platform-bill";
+    const ref=key(b);if(refs.has(ref)&&refs.get(ref)!==id)return "platform-duplicate";
+    refs.set(ref,id);known.add(id);
+  }
+  return "";
+}
 function raviStaffRows(rows, id, kind) {
   if (!Array.isArray(rows) || rows.length > 25) throw Error("Invalid batch");
   const text = (value, max = 120) => String(value ?? "").slice(0, max);
@@ -677,6 +694,7 @@ function raviStaffSync(req) {
   const expenses = expensePermissionDenied?[]:raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, "expenses");
   const stock = raviStaffRows(req.stock === undefined ? [] : req.stock, req.id, "stock");
   let current = readBackup();
+  const platformConflict=raviPlatformConflict(current,bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});
   for(const bill of bills){const cfg=Number.isSafeInteger(bill.opsRevision)?(raviOpsConfig(current.opsConfig).revision===bill.opsRevision?raviOpsConfig(current.opsConfig):(current.opsConfigHistory||[]).find(c=>c.revision===bill.opsRevision)):null;
     if(!(current.bills||[]).some(b=>b.uid===bill.uid)&&cfg?.flags.discountGuard&&bill.discount>cfg.discountLimit){const a=(current.opsDiscountApprovals||[]).find(x=>x.token===bill.discountApproval&&x.billUid===bill.uid&&x.actor===req.id&&x.discount===bill.discount&&x.total===bill.total&&x.sub===bill.sub&&x.at<=bill.timestamp&&x.expires>=bill.timestamp);if(!a)return raviReply({ok:false,reason:"discount-unapproved"});}
     bill.items=raviOpsCostedItems(bill.items,current);if(bill.orderId&&!(current.opsOrders||[]).some(o=>o.id===bill.orderId&&o.actor===req.id))delete bill.orderId;}
@@ -1072,6 +1090,7 @@ function doPost(e) {
           for(const key of ["receiptQr","holdBills","kitchenOrder"])if(key in data.settings&&typeof data.settings[key]!=="boolean")delete data.settings[key];
         }
         const current = readBackup();
+        if(Array.isArray(data.bills)){const platformConflict=raviPlatformConflict(current,data.bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});}
         delete data.ops;delete data.opsConfig;delete data.opsEntries;delete data.opsOrders;delete data.opsConfigHistory;delete data.opsDiscountApprovals;
         delete data.billCancellations;
         delete data.deletedBillIds; // New cancellation flow preserves bills; legacy tombstones already stored remain.
