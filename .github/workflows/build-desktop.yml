@@ -1,18 +1,13 @@
 name: Build RAVI POS desktop installers
 on:
   workflow_dispatch:
-  push:
-    branches: [main, build/desktop-installers, fix/ravi-branding-security-desktop, work/ravi-staff-pin-flow, ravi-pos-2-cloud-compatible]
 jobs:
   desktop:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            args: --win --x64
-            artifact: RAVI-POS-Windows
-          - os: macos-15-intel
+          - os: macos-15
             args: --mac --universal
             artifact: RAVI-POS-macOS
     runs-on: ${{ matrix.os }}
