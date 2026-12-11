@@ -750,7 +750,7 @@
         <div class="shop-entry-list" id="cashEntryList"></div>
       </details>
       <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
-      <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
+      <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><details id="raviPlatformRateSettings" hidden><summary>Default commission rates</summary><form id="raviPlatformRateForm" class="shop-entry-form" onsubmit="raviPlatformSaveRates(event)"><label>Swiggy %<input name="Swiggy" type="number" min="0" max="100" step="0.01" required></label><label>Zomato %<input name="Zomato" type="number" min="0" max="100" step="0.01" required></label><button class="btn btn-primary">Save rates</button></form><small>Defaults only; actual bill deductions can differ.</small></details><button type="button" class="mini-btn" onclick="raviPlatformExport()">Export online order report (.xlsx)</button><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
         <details><summary>Receive credit payment</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'payment')"><label>Customer<select name="customerRef" id="opsPaymentCustomer" required></select></label><label>Amount ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><button class="btn btn-primary">Record repayment</button></form></details>
@@ -2115,7 +2115,7 @@
       if(activeTabName==="menu"&&owner)opsRenderMenu();
       if(activeTabName==="stock"&&owner)opsRenderInventory();
       if(activeTabName==="staff"&&primaryOwnerControls()&&flags.payroll)opsRenderPayroll();if(activeTabName==="staff"&&isCloudStaff()&&flags.payroll){const h=document.getElementById("opsScheduleRows");h.replaceChildren(...(opsData().schedules||[]).filter(r=>r.day>=parseAnyDateToISO(getTodayDDMMYYYY())).sort((a,b)=>a.day.localeCompare(b.day)).map(r=>opsNode("p",r.day+" · "+r.start+" – "+r.end+(r.note?" · "+r.note:""))));if(!h.childElementCount)h.textContent="No upcoming schedule.";}
-      if(activeTabName==="summary"&&owner){if(flags.customers)opsRenderCustomers();if(flags.targets)opsRenderTargets();}
+      if(activeTabName==="summary"&&owner){if(flags.customers)opsRenderCustomers();if(flags.targets)opsRenderTargets();raviPlatformRender();}
     }
     function opsRenderSettings(){
       if(!canConfigureBilling())return;
@@ -2178,7 +2178,7 @@
     function opsResetCart(){opsOrderId="";opsTable="";opsCustomer="";opsLastAdded=null;opsDiscountApproval=null;opsRender();}
     function opsOpenDetails(){const d=document.getElementById("opsDetailsDialog"),f=d.querySelector("form");f.elements.customerRef.value=opsCustomer;f.elements.customerRef.parentElement.hidden=!opsEnabled("customers");opsOptions(f.elements.table,(opsConfig().tables||[]).map(t=>[t,t]),"No table");f.elements.table.value=opsTable;f.elements.table.parentElement.hidden=!opsEnabled("tables");f.elements.table.disabled=!!opsOrderId;d.showModal();}
     function opsSaveDetails(e){e.preventDefault();const f=e.currentTarget.elements;opsCustomer=f.customerRef.value.trim().slice(0,48);if(!opsOrderId)opsTable=f.table.value;document.getElementById("opsDetailsDialog").close();opsRender();}
-    async function opsOpenOrder(){if(!cart.length)return showToast("Add items first.");if(opsOrderId)return showToast("Order already registered.");if(!opsEnabled("tables")&&!opsEnabled("kitchen"))return;try{const id=crypto.randomUUID();await opsCall("ops.order",{orderId:id,status:"open",tableName:opsTable,items:cart.map(opsBillItem),note:kitchenNote});opsOrderId=id;opsRender();showToast("Order opened. Hold bill to keep the unpaid draft.");}catch(e){showToast(e.message);}}
+    async function opsOpenOrder(){if(!cart.length)return showToast("Add items first.");if(opsOrderId)return showToast("Order already registered.");if(["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)&&!document.getElementById("custNameDesk").value.trim())return showToast("Enter the platform order ID.");if(!opsEnabled("tables")&&!opsEnabled("kitchen"))return;try{const id=crypto.randomUUID();await opsCall("ops.order",{orderId:id,status:"open",tableName:opsTable,items:cart.map(opsBillItem),note:raviPlatformKitchenNote()});opsOrderId=id;opsRender();showToast("Order opened. Hold bill to keep the unpaid draft.");}catch(e){showToast(e.message);}}
     function opsOrderList(){const d=document.getElementById("opsOrdersDialog");opsRenderOrders();if(!d.open)d.showModal();void opsCall("ops.read").then(opsRenderOrders).catch(e=>showToast(e.message));}
     function opsRenderOrders(){const host=document.getElementById("opsOrderRows");host.replaceChildren();for(const o of opsData().orders.filter(x=>!["closed","cancelled"].includes(x.status))){const box=opsNode("div",undefined,"ops-list-row");box.append(opsNode("strong",(o.tableName||"Takeaway")+" · "+o.status),opsNode("p",o.items?.map(i=>i.name+" × "+i.qty).join(", ")||""));if(o.note)box.append(opsNode("small",o.note));
       const buttons=opsNode("div",undefined,"team-actions");for(const status of ["preparing","ready","served","cancelled"]){if(status==="cancelled"&&!canConfigureBilling()&&o.actor!==getLoggedAccount().username)continue;if(status===o.status)continue;buttons.append(opsButton(status==="cancelled"?"Cancel order":status,async()=>{if(status==="cancelled"&&!confirm("Cancel unpaid kitchen order? This does not cancel a saved bill."))return;try{await opsCall("ops.order",{orderId:o.id,status});if(status==="cancelled"&&o.id===opsOrderId){opsOrderId="";opsTable="";}opsRenderOrders();opsRender();}catch(e){showToast(e.message);}}));}box.append(buttons);host.append(box);}
@@ -2201,13 +2201,14 @@
     function raviKitchenOpen(){if(!opsEnabled("kitchen")||sessionStorage.getItem("tc_session_logged")!=="1")return showToast("Enable kitchen orders and sign in first.");const parent=document.getElementById("opsOrdersDialog"),d=document.getElementById("raviKitchenDialog");if(parent.open)parent.close();if(d.open)return;d.showModal();raviKitchenRender();d.onclose=()=>{clearInterval(raviKitchenTimer);raviKitchenTimer=null;document.getElementById("raviKitchenRows").replaceChildren();};void raviKitchenRefresh();raviKitchenTimer=setInterval(raviKitchenRefresh,15000);}
     function raviSupplierSummary(){if(!canConfigureBilling())return;const host=document.getElementById("raviSupplierRows"),map=new Map();host.replaceChildren();for(const e of opsData().entries||[]){if(e.kind!=="purchase")continue;const name=String(e.supplier||"").trim()||"Unspecified supplier",key=name.toLowerCase(),r=map.get(key)||{name,count:0,total:0};r.count++;r.total+=Number(e.amount||0);map.set(key,r);}for(const r of [...map.values()].sort((a,b)=>b.total-a.total))host.append(opsNode("p",r.name+" · "+r.count+" purchases · "+moneyLabel(r.total)));if(!host.childElementCount)host.textContent="No recorded supplier purchases.";}
     async function raviCopyCampaign(){if(!canConfigureBilling())return;const value=document.getElementById("raviCampaignText").value.trim();if(!value)return showToast("Write a campaign message first.");try{await navigator.clipboard.writeText(value);showToast("Message copied.");}catch(e){document.getElementById("raviCampaignText").select();showToast("Select Copy from your device.");}}
+    function raviPlatformKitchenNote(){const type=document.getElementById("orderTypeDesk").value,ref=document.getElementById("custNameDesk").value.trim();return (["Swiggy","Zomato"].includes(type)?type+" order "+ref+" · ":"")+kitchenNote;}
     let raviPlatformBusy=false;
     function raviPlatformMoney(n){return Math.round(n*100)/100;}
     function raviPlatformRender(){
       const panel=document.getElementById("raviPlatformPanel");panel.hidden=!canConfigureBilling();if(panel.hidden)return;
       const h=document.getElementById("raviPlatformRows"),summary=document.getElementById("raviPlatformSummary");h.replaceChildren();summary.replaceChildren();
       const entries=opsData().entries||[],filter=document.getElementById("raviPlatformFilter").value,enabled=opsConfig()?.platformLedger===true;
-      if(!enabled)summary.append(opsNode("p","Deploy the matching Apps Script update to enable shared settlement records. Existing order billing still works."));
+      if(!enabled)summary.append(opsNode("p","Deploy the matching Apps Script update to enable shared settlement records. Existing order billing still works."));const rates=document.getElementById("raviPlatformRateForm");document.getElementById("raviPlatformRateSettings").hidden=!enabled;if(!rates.contains(document.activeElement))for(const p of ["Swiggy","Zomato"])rates.elements[p].value=opsConfig()?.platformRates?.[p]??0;
       const totals={Swiggy:{sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0},Zomato:{sales:0,fees:0,received:0,due:0,unknown:0,profit:0,known:0,count:0}};
       const rows=bills.filter(b=>["Swiggy","Zomato"].includes(b.type)&&b.mode==="Platform");
       for(const b of rows){
@@ -2225,12 +2226,21 @@
       for(const [name,t] of Object.entries(totals)){if(filter&&filter!==name)continue;summary.append(opsNode("strong",name+" · "+t.count+" orders"),opsNode("p","Sales "+moneyLabel(t.sales)+" · Deductions "+moneyLabel(t.fees)+" · Received "+moneyLabel(t.received)+" · Known pending "+moneyLabel(t.due)+" · "+t.unknown+" orders awaiting fee details"),opsNode("p","Estimated contribution (before overhead, GST excluded): "+moneyLabel(t.profit)+" · "+t.known+" cost-known orders only."));}
       if(!h.childElementCount)h.textContent="No online order bills.";
     }
+    function raviPlatformSaveRates(e){e.preventDefault();if(!canConfigureBilling()||!opsConfig()?.platformLedger)return;const f=e.currentTarget.elements;void opsSaveConfig(c=>c.platformRates={Swiggy:Number(f.Swiggy.value),Zomato:Number(f.Zomato.value)});}
+    function raviPlatformExport(){if(!canConfigureBilling())return;const entries=opsData().entries||[],filter=document.getElementById("raviPlatformFilter").value;
+      const rows=[["Platform","Order ID","Bill","Date","Gross sale","GST","Commission","Other deductions","Expected settlement","Received","Pending","Food cost","Estimated contribution before overhead","Status"]];
+      for(const b of bills.filter(b=>["Swiggy","Zomato"].includes(b.type)&&b.mode==="Platform"&&(!filter||b.type===filter))){
+        const id=String(b.uid||b.billNo),f=entries.find(e=>e.kind==="platformFees"&&e.billId===id),received=raviPlatformMoney(entries.filter(e=>e.kind==="platformSettlement"&&e.billId===id).reduce((n,e)=>n+Number(e.amount||0),0)),cancelled=cancellationFor(b)?.status==="cancelled",expected=f?raviPlatformMoney(Number(b.total)-f.amount):null,cost=f?.foodCost??(b.items?.length&&b.items.every(i=>Number.isFinite(i.unitCost))?b.items.reduce((n,i)=>n+i.unitCost*i.qty,0):null);
+        rows.push([b.type,b.customer,b.billNo,b.date,Number(b.total),Number(b.gst||0),f?.commission??"",f?.charges??"",expected??"",received,cancelled||expected===null?"":raviPlatformMoney(expected-received),cost??"",!cancelled&&f&&cost!==null?raviPlatformMoney(Number(b.total)-Number(b.gst||0)-f.amount-cost):"",cancelled?"Cancelled — review refund":f?(expected===received?"Settled":"Pending"):"Fees not recorded"]);
+      }
+      saveOrShareFile(generateXlsxBytes([{name:"Online orders",rows}]),"RAVI_Online_Orders.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
     async function raviPlatformRefresh(){if(!canConfigureBilling()||raviPlatformBusy)return;raviPlatformBusy=true;try{await syncNowBothWays(false);await opsCall("ops.read");raviPlatformRender();}catch(e){showToast(e.message);}finally{raviPlatformBusy=false;}}
     function raviPlatformEntry(b,kind){
       if(!canConfigureBilling()||raviPlatformBusy||!opsConfig()?.platformLedger)return;
       const d=document.getElementById("raviPlatformDialog"),f=d.querySelector("form");f.reset();
       const fees=kind==="platformFees";d.querySelector("h2").textContent=fees?"Record platform deductions":"Record actual settlement";for(const field of f.querySelectorAll("[data-fees],[data-settlement]")){const on=fees?field.hasAttribute("data-fees"):field.hasAttribute("data-settlement");field.hidden=!on;for(const input of field.querySelectorAll("input"))input.disabled=!on;}
-      f.elements.base.value=Number(b.total).toFixed(2);f.elements.base.max=Number(b.total);
+      f.elements.base.value=Number(b.total).toFixed(2);f.elements.base.max=Number(b.total);f.elements.rate.value=opsConfig()?.platformRates?.[b.type]??0;
       f.onsubmit=async e=>{e.preventDefault();if(raviPlatformBusy)return;const v=Object.fromEntries(new FormData(f)),entry={id:crypto.randomUUID(),kind,billId:String(b.uid||b.billNo)};if(fees){Object.assign(entry,{rate:Number(v.rate),base:Number(v.base),charges:Number(v.charges)});if(v.foodCost!=="")entry.foodCost=Number(v.foodCost);}else Object.assign(entry,{amount:Number(v.amount),reference:v.reference.trim()});if(!confirm(fees?"Confirm actual platform fee details? This creates an audited record.":"Confirm actual bank receipt allocated to this bill?"))return;raviPlatformBusy=true;e.submitter.disabled=true;try{await opsCall("ops.entry",{entry});d.close();raviPlatformRender();showToast("Platform record saved.");}catch(err){showToast(err.message+" — refresh before retrying.");}finally{raviPlatformBusy=false;e.submitter.disabled=false;}};
       d.showModal();
     }
@@ -3033,7 +3043,7 @@
     }
 
     function clearCart() {
-      cart = [];activeHeldId="";kitchenNote="";opsResetCart();
+      cart = [];activeHeldId="";kitchenNote="";opsResetCart();if(["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)){document.getElementById("orderTypeDesk").value="Dine-In";document.getElementById("custNameDesk").value="";syncOrderFields("desk");}
       document.getElementById("packChargeDesk").value = ""; document.getElementById("packChargeMob").value = "";
       document.getElementById("discountDesk").value = ""; document.getElementById("discountMob").value = "";
       renderCart(); renderMenu();updateCounterFeatures();
@@ -3227,7 +3237,7 @@
       const channel=document.getElementById("orderTypeDesk").value,ref=document.getElementById("custNameDesk").value.trim();
       if(["Swiggy","Zomato"].includes(channel)){
         if(mode!=="Platform"||!ref||ref.length>80)return showToast("Enter a valid platform order ID (up to 80 characters).");
-        if(activeSales().some(b=>b.type===channel&&String(b.customer).trim().toLowerCase()===ref.toLowerCase()))return showToast("This platform order ID is already recorded on this device.");
+        if(bills.some(b=>b.type===channel&&String(b.customer).trim().toLowerCase()===ref.toLowerCase()))return showToast("This platform order ID is already recorded on this device.");
       }else if(mode==="Platform")return showToast("Select a valid order payment mode.");
       if(opsEnabled("customers")&&mode==="Khata"&&!opsCustomer)return showToast("Set a customer reference in Order details before saving credit.");
       let cashPaid;
@@ -3256,7 +3266,7 @@
       if(activeHeldId)safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==activeHeldId));
       logMajorAction("Bill saved: " + bill.billNo); refreshHomeMetrics();
       syncSplitCash("");
-      lastBill = next[0]; clearCart();if(["Swiggy","Zomato"].includes(bill.type)){document.getElementById("orderTypeDesk").value="Dine-In";syncOrderFields("desk");}
+      lastBill = next[0]; clearCart();
       closeBillDrawer();
       setSyncBadge(navigator.onLine ? "queued" : "offlineQueued");
       renderStaffActivity();
@@ -3789,7 +3799,7 @@
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
       });
       const dayRows = buildDayWiseMap(fBills, fExpenses, cashEntries);
-      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();raviPlatformRender();
+      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
         ? dayRows.slice(0, 60).map(d => `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(computeDrawer(d.iso).available)}${computeDrawer(d.iso).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(computeDrawer(d.iso).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
@@ -3803,7 +3813,7 @@
       document.getElementById("billsTable").innerHTML = visibleBills.length
         ? visibleBills.map(b => {
             const key = b.uid || b.billNo, modeClass = b.mode === "Cash" ? "cash" : "upi";
-            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small><br/><small>${escapeRegister(cancellationLabel(b))}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">${cancellationFor(b)?.status==="cancelled"?"Cancellation details":cancellationFor(b)?.status==="pending"?"Review request":"Cancel bill"}</button></div></td></tr>`;
+            return `<tr><td><b>${escapeRegister(b.billNo)}</b><br/><small>${escapeRegister(b.customer)}</small><br/><small>${escapeRegister(b.type)}</small><br/><small>${escapeRegister(cancellationLabel(b))}</small></td><td>${b.date}<br/><small>${b.time}</small></td><td>${b.items.map(i => `${i.name} x${i.qty}`).join(", ")}</td><td>${b.staff || "Staff"}<br/><span class="mode-badge ${modeClass}">${b.mode}</span></td><td><b>₹${b.total}</b></td><td><div class="bill-actions"><button class="mini-btn view" onclick="openReceiptByUid('${key}')">👁️ View</button><button class="mini-btn del" onclick="promptDeleteBill('${key}')">${cancellationFor(b)?.status==="cancelled"?"Cancellation details":cancellationFor(b)?.status==="pending"?"Review request":"Cancel bill"}</button></div></td></tr>`;
           }).join("")
         : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No saved bills found</td></tr>`;
       const loadBtn = document.getElementById("loadMoreBillsBtn");
