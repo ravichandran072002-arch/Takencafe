@@ -107,7 +107,7 @@
       if (settings.gdriveUrl && settings.gdriveUrl !== restoreUrl) return showToast("This device is linked to another backup. Ask the owner.");
       $r("loginSyncHint").textContent = "Verifying existing account...";
       try {
-        const res = await fetchWithTimeout(restoreUrl + "?t=" + Date.now() + "&token=" + encodeURIComponent(restoreSecret), {cache:"no-store"}, 15000);
+        const res = await realFetch(restoreUrl + "?t=" + Date.now() + "&token=" + encodeURIComponent(restoreSecret), {cache:"no-store", signal:AbortSignal.timeout(15000)});
         if (!res.ok) throw Error("connection");
         const remote = await res.json();
         if (!remote || remote.empty || !Array.isArray(remote.authUsers)) throw Error("backup");
@@ -123,7 +123,7 @@
         if (!safeStorageSet("tc_settings", {...settings,gdriveUrl:restoreUrl})) throw Error("storage");
         settings.gdriveUrl = restoreUrl;
         localStorage.setItem("tc_sync_token",restoreSecret);
-        authUsers = authUsers.filter(x => x.uid !== match.uid);
+        authUsers = authUsers.filter(x => x.uid !== match.uid && !(x.uid === "default-owner" && x.mustChange && !remote.authUsers.some(a => a.uid === x.uid)));
         authUsers.push({...match});
         mergeTwoWayData(remote);
         $r("loginRestoreSecret").value = "";
