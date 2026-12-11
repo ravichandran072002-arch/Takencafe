@@ -3,7 +3,7 @@ name: Build TakenCafe iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, ravi-pos-2-cloud-compatible ]
 
 jobs:
   build-ios:
