@@ -1,7 +1,7 @@
 name: Isolated POS regression QA
 on:
   push:
-    branches: [qa/ravi-team-access-e2e, work/ravi-staff-pin-flow]
+    branches: [qa/ravi-team-access-e2e, work/ravi-staff-pin-flow, ravi-pos-2-cloud-compatible]
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: node tests/team-access-mock.cjs
       - run: node tests/storage-migration-mock.cjs
+      - run: node tests/platform-ledger-mock.cjs
       - run: npm install --prefix /tmp/ravi-qa --no-package-lock playwright
       - run: /tmp/ravi-qa/node_modules/.bin/playwright install --with-deps chromium
       - run: NODE_PATH=/tmp/ravi-qa/node_modules node tests/team-access-browser.cjs
