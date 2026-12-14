@@ -1,4 +1,4 @@
-name: Build TakenCafe iOS IPA
+name: Build RAVI POS iOS IPA
 
 on:
   workflow_dispatch:
@@ -24,8 +24,9 @@ jobs:
           cp -R icons www/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/ios@6
-          npx cap init "TakenCafe" "com.takencafe.app" --web-dir www
+          npx cap init "RAVI POS" "com.takencafe.app" --web-dir www
           npx cap add ios
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleName RAVI POS' ios/App/App/Info.plist
 
       - name: Apply RAVI iOS home screen icon
         run: |
@@ -41,23 +42,26 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/App.xcarchive \
             archive \
-            MARKETING_VERSION=2.0.3 \
-            CURRENT_PROJECT_VERSION=18 \
+            MARKETING_VERSION=2.0.4 \
+            CURRENT_PROJECT_VERSION=19 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="" \
             PROVISIONING_PROFILE_SPECIFIER=""
           app=build/App.xcarchive/Products/Applications/App.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")" = "RAVI POS"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Info.plist")" = "RAVI POS"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "com.takencafe.app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")" = AppIcon
           mkdir -p build/Payload
           cp -r "$app" build/Payload/
           cd build
-          zip -r TakenCafe-iOS.ipa Payload
+          zip -r RAVI-POS-iOS.ipa Payload
 
       - name: Upload iOS IPA
         uses: actions/upload-artifact@v5
         with:
-          name: TakenCafe-iOS-IPA
-          path: ios/App/build/TakenCafe-iOS.ipa
+          name: RAVI-POS-iOS-IPA
+          path: ios/App/build/RAVI-POS-iOS.ipa
           if-no-files-found: error
