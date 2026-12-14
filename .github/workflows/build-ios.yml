@@ -27,6 +27,10 @@ jobs:
           npx cap init "TakenCafe" "com.takencafe.app" --web-dir www
           npx cap add ios
 
+      - name: Apply RAVI iOS home screen icon
+        run: |
+          sips -z 1024 1024 icon.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
       - name: Build Unsigned IPA
         run: |
           cd ios/App
@@ -37,13 +41,17 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/App.xcarchive \
             archive \
+            MARKETING_VERSION=2.0.2 \
+            CURRENT_PROJECT_VERSION=17 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="" \
             PROVISIONING_PROFILE_SPECIFIER=""
+          app=build/App.xcarchive/Products/Applications/App.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")" = AppIcon
           mkdir -p build/Payload
-          cp -r build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cp -r "$app" build/Payload/
           cd build
           zip -r TakenCafe-iOS.ipa Payload
 
