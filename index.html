@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#111827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -296,8 +296,8 @@
     .btn-red { background: #b91c1c; color: #fff; }
     .btn-outline { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-    @media (min-width: 720px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    @media (min-width: 720px) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .kpi {
       background: var(--card); padding: 11px; border-radius: 12px;
       border: 1px solid var(--border); border-left: 4px solid var(--amber);
@@ -478,13 +478,17 @@
       </div>
     </div>
     <div class="header-actions">
-      <button class="sync-badge" id="sessionSwitch" type="button" onclick="logoutApp()">Switch</button>
-      <button class="sync-badge" id="mainNavToggle" type="button" aria-controls="mainNav" aria-expanded="true" onclick="toggleMainNavigation(this)">Navigation</button>
-      <button class="staff-badge logged-out" id="headerStaffBtn" onclick="openStaffLoginModal()">👤 Shift</button>
-      <button class="sync-badge" id="activityAlert" type="button" hidden aria-haspopup="dialog" onclick="viewStaffActivity()"></button>
-      <button class="sync-badge" id="stockAlert" type="button" hidden onclick="switchTab('stock', document.getElementById('nav-stock'))"></button>
-      <button class="install-btn" id="installAppBtn" onclick="triggerInstallApp()">⬇ App</button>
-      <button class="sync-badge" id="syncStatusBadge" data-tone="neutral" onclick="syncNowBothWays(true)">Sync</button>
+      <div class="header-controls">
+        <button class="sync-badge" id="sessionSwitch" type="button" onclick="logoutApp()">Switch</button>
+        <button class="sync-badge" id="mainNavToggle" type="button" aria-controls="mainNav" aria-expanded="true" onclick="toggleMainNavigation(this)">Navigation</button>
+        <button class="staff-badge logged-out" id="headerStaffBtn" onclick="openStaffLoginModal()">👤 Shift</button>
+      </div>
+      <div class="header-status">
+        <button class="sync-badge" id="activityAlert" type="button" hidden aria-haspopup="dialog" onclick="viewStaffActivity()"></button>
+        <button class="sync-badge" id="stockAlert" type="button" hidden onclick="switchTab('stock', document.getElementById('nav-stock'))"></button>
+        <button class="install-btn" id="installAppBtn" onclick="triggerInstallApp()">⬇ App</button>
+        <button class="sync-badge" id="syncStatusBadge" data-tone="neutral" onclick="syncNowBothWays(true)">Sync</button>
+      </div>
     </div>
   </header>
 
@@ -749,7 +753,7 @@
         </form>
         <div class="shop-entry-list" id="cashEntryList"></div>
       </details>
-      <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
+      <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs report-ranges" role="group" aria-label="Sales date range"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
       <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><details id="raviPlatformRateSettings" hidden><summary>Default commission rates</summary><form id="raviPlatformRateForm" class="shop-entry-form" onsubmit="raviPlatformSaveRates(event)"><label>Swiggy %<input name="Swiggy" type="number" min="0" max="100" step="0.01" required></label><label>Zomato %<input name="Zomato" type="number" min="0" max="100" step="0.01" required></label><button class="btn btn-primary">Save rates</button></form><small>Defaults only; actual bill deductions can differ.</small></details><button type="button" class="mini-btn" onclick="raviPlatformExport()">Export online order report (.xlsx)</button><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
@@ -3839,7 +3843,12 @@
       const net = cashSales + addedCash - expenseTotal;
       return { cashSales, addedCash, expenseTotal, available: Math.max(0, net), shortfall: Math.max(0, -net) };
     }
-    function moneyLabel(value) {return "₹" + Number(Number(value || 0).toFixed(2)).toLocaleString("en-IN");}
+    function moneyLabel(value) {
+      const rounded = Number(Number(value || 0).toFixed(2)) || 0;
+      return rounded.toLocaleString("en-IN", {
+        style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2
+      });
+    }
     // Existing canonical cash records are shopEntries(kind=cash); no separate database.
     function computeDrawer(dayISO) {
       const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0), day=row=>parseAnyDateToISO(row.date);
@@ -3902,21 +3911,20 @@
       const todayBills = activeSales().filter(b => parseAnyDateToISO(b.date) === todayISO);
       const todayExp = expenses.filter(e => parseAnyDateToISO(e.date) === todayISO);
       const salesSum = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
-      const cashSum = todayBills.reduce((sum, bill) => sum + billCashAmount(bill), 0);
       const upiCardSum = todayBills.reduce((sum,bill)=>sum+billOnlineAmount(bill),0);
       const expSum = todayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const drawerAdded = drawerEntries(todayISO).reduce((sum,row)=>sum+Number(row.amount||0),0);
       const drawer = computeDrawer(todayISO);
-      renderDrawerEntries("cashEntryList",drawerEntries(parseAnyDateToISO(getTodayDDMMYYYY())));
-      document.getElementById("kpiSales").textContent = "₹" + salesSum;
+      renderDrawerEntries("cashEntryList",drawerEntries(todayISO));
+      document.getElementById("kpiSales").textContent = moneyLabel(salesSum);
       document.getElementById("kpiBillsSub").textContent = `${todayBills.length} bills today`;
       document.getElementById("kpiCashDrawer").textContent = moneyLabel(drawer.available);
       showDrawerShortfall("kpiCashShortfall",drawer.shortfall);
-      document.getElementById("kpiCashSub").textContent = `Opening ₹${drawer.opening} + Cash ₹${drawer.cashSales} + Added ₹${drawer.addedCash} − Cash out ₹${drawer.withdrawals+drawer.expenseTotal+drawer.advances}`;
-      document.getElementById("kpiUpiSales").textContent = "₹" + upiCardSum;
+      const cashOut = drawer.withdrawals + drawer.expenseTotal + drawer.advances;
+      document.getElementById("kpiCashSub").textContent = `Opening ${moneyLabel(drawer.opening)} + Cash ${moneyLabel(drawer.cashSales)} + Added ${moneyLabel(drawer.addedCash)} − Cash out ${moneyLabel(cashOut)}`;
+      document.getElementById("kpiUpiSales").textContent = moneyLabel(upiCardSum);
       document.getElementById("kpiUpiSub").textContent = `UPI / Card / Split (non-cash)`;
-      document.getElementById("kpiExp").textContent = "₹" + expSum;
-      document.getElementById("kpiProfitSub").textContent = `Net Balance: ₹${salesSum - expSum}`;
+      document.getElementById("kpiExp").textContent = moneyLabel(expSum);
+      document.getElementById("kpiProfitSub").textContent = `Net Balance: ${moneyLabel(salesSum - expSum)}`;
 
       const { fBills: datedBills, fExpenses, fromVal, toVal } = getFilteredRecordsByDate();
       const staffFilter = document.getElementById("salesStaffFilter");
@@ -3934,7 +3942,10 @@
       renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
-        ? dayRows.slice(0, 60).map(d => `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">₹${d.cash}</td><td style="color:var(--blue);font-weight:700;">₹${d.digital}</td><td style="color:var(--red);">₹${d.exp}</td><td>${moneyLabel(computeDrawer(d.iso).available)}${computeDrawer(d.iso).shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(computeDrawer(d.iso).shortfall)+"</small>" : ""}</td><td><b>₹${d.sales - d.exp}</b></td></tr>`).join("")
+        ? dayRows.slice(0, 60).map(d => {
+            const dayDrawer = computeDrawer(d.iso);
+            return `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">${moneyLabel(d.cash)}</td><td style="color:var(--blue);font-weight:700;">${moneyLabel(d.digital)}</td><td style="color:var(--red);">${moneyLabel(d.exp)}</td><td>${moneyLabel(dayDrawer.available)}${dayDrawer.shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(dayDrawer.shortfall)+"</small>" : ""}</td><td><b>${moneyLabel(d.sales - d.exp)}</b></td></tr>`;
+          }).join("")
         : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No records for selected dates</td></tr>`;
 
       const query=document.getElementById("billRegisterQuery").value.trim().toLowerCase();

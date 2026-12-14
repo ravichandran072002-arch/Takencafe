@@ -2,6 +2,7 @@
 :root { --radius: 16px; --ring: 0 0 0 3px rgba(245,158,11,.28); }
 body { font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
 header { padding-top: calc(10px + env(safe-area-inset-top)); backdrop-filter: blur(8px); }
+.header-controls, .header-status { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .nav-tabs { top: calc(55px + env(safe-area-inset-top)); box-shadow: 0 2px 8px rgba(30,17,10,.06); }
 .nav-tabs button { transition: .18s; border-radius: 10px 10px 0 0; }
 .card { border-radius: var(--radius); transition: box-shadow .2s; }
@@ -497,23 +498,33 @@ html.ravi-post-login[data-theme="dark"] {
 .ravi-post-login .team-home-grid .card[hidden]{display:none}
 .ravi-post-login .team-home-grid small{color:var(--muted);font-size:11px}
 
-/* Prototype navigation and responsive post-login layout. Login selectors remain unchanged. */
-html.ravi-post-login { --ravi-nav-height: calc(62px + env(safe-area-inset-bottom)); }
+/* Keep native status and gesture areas clear around the shared app shell. */
+:root {
+  --ravi-safe-top: env(safe-area-inset-top, 0px);
+  --ravi-safe-right: env(safe-area-inset-right, 0px);
+  --ravi-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ravi-safe-left: env(safe-area-inset-left, 0px);
+}
+html.ravi-post-login { --ravi-nav-height: calc(62px + var(--ravi-safe-bottom)); }
 .ravi-post-login body {padding-bottom:calc(var(--ravi-nav-height) + 8px);}
 .ravi-post-login body > header {
   background:var(--card);color:var(--text);box-shadow:none;border-bottom:1px solid var(--border);
-  padding:calc(9px + env(safe-area-inset-top)) 14px 9px;min-height:58px;gap:8px;
+  padding:calc(9px + var(--ravi-safe-top)) max(14px,var(--ravi-safe-right)) 9px max(14px,var(--ravi-safe-left));
+  min-height:58px;gap:8px;
 }
 .ravi-post-login body > header .brand-box{flex:1;min-width:0}
 .ravi-post-login #loginGreeting{display:none!important}
 .ravi-post-login #teamOwnerTag{display:block;margin:2px 0 0;padding:0;background:none;color:var(--muted);font-weight:600;font-size:11px;overflow-wrap:anywhere}
-.ravi-post-login .header-actions{gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+.ravi-post-login .header-actions{gap:6px 8px;flex-wrap:wrap;justify-content:flex-end;min-width:0;}
+.ravi-post-login .header-status{justify-content:flex-end;min-width:0;}
+.ravi-post-login .header-actions button{min-height:32px;}
 .ravi-post-login .header-actions .sync-badge{color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:6px 8px}
 .ravi-post-login #sessionSwitch{background:#0f172a;color:white;border-color:#0f172a}
 .ravi-post-login #mainNavToggle{display:none!important}
 .ravi-post-login #mainNav {
   display:flex!important;position:fixed;top:auto;bottom:0;left:0;right:0;z-index:75;
-  height:var(--ravi-nav-height);width:100%;padding:5px 8px calc(5px + env(safe-area-inset-bottom));
+  height:var(--ravi-nav-height);width:100%;
+  padding:5px max(8px,var(--ravi-safe-right)) calc(5px + var(--ravi-safe-bottom)) max(8px,var(--ravi-safe-left));
   gap:5px;align-items:stretch;justify-content:center;overflow:hidden;border:0;border-top:1px solid var(--border);box-shadow:none;
 }
 .ravi-post-login #mainNav button:not(.secondary-nav):not([hidden]){
@@ -524,7 +535,7 @@ html.ravi-post-login { --ravi-nav-height: calc(62px + env(safe-area-inset-bottom
 .ravi-post-login #mainNav button.active{background:#0f172a;color:#fff}
 .ravi-post-login[data-theme="dark"] #mainNav button.active{background:#475569}
 .ravi-post-login #mainNav .secondary-nav,.ravi-post-login #mainNav button[hidden]{display:none!important}
-.ravi-post-login .container{padding:16px;max-width:1180px}
+.ravi-post-login .container{padding:16px max(16px,var(--ravi-safe-right)) 16px max(16px,var(--ravi-safe-left));max-width:1180px}
 .ravi-post-login .counter-title{font-size:18px;letter-spacing:0;margin:0 0 10px}
 .ravi-post-login #tab-home{max-width:760px;margin:0 auto}
 .ravi-post-login .team-home-welcome{background:#0f172a;color:white;border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:0 1px 2px #0002}
@@ -569,14 +580,13 @@ html.ravi-post-login { --ravi-nav-height: calc(62px + env(safe-area-inset-bottom
  .ravi-post-login .desktop-checkout-actions{align-self:end}
 }
 @media(max-width:840px){
- .ravi-post-login .live-bill-bar{bottom:var(--ravi-nav-height);padding-bottom:10px;z-index:60;border-radius:16px 16px 0 0}
+ .ravi-post-login .live-bill-bar{bottom:var(--ravi-nav-height);padding:10px max(12px,var(--ravi-safe-right)) 10px max(12px,var(--ravi-safe-left));z-index:60;border-radius:16px 16px 0 0}
  .ravi-post-login body:has(#tab-pos.active){padding-bottom:calc(var(--ravi-nav-height) + 160px)}
  .ravi-post-login body:has(#tab-pos.active):has(#liveBillBar [data-split-payment]:not([hidden])){padding-bottom:calc(var(--ravi-nav-height) + 220px)}
- .ravi-post-login .container{padding:12px}
+ .ravi-post-login .container{padding:12px max(12px,var(--ravi-safe-right)) 12px max(12px,var(--ravi-safe-left))}
  .ravi-post-login .menu-grid{max-height:none;overflow:visible}
 }
 @media(max-width:380px){
- .ravi-post-login .header-actions .sync-badge{font-size:9px;padding:5px}
  .ravi-post-login .team-home-welcome{padding:12px}
 }
 
@@ -642,7 +652,6 @@ html.ravi-post-login[data-theme="dark"] {
 .ravi-post-login .pill.active,.ravi-post-login .menu-badge{background:#0f172a;color:#e2e8f0;border-color:#334155}
 .ravi-post-login[data-theme="dark"] .pill.active,.ravi-post-login[data-theme="dark"] .menu-badge{background:#334155;color:#e2e8f0;border-color:#64748b}
 @media(max-width:400px){
- .ravi-post-login .header-actions :is(#headerStaffBtn,#activityAlert,#stockAlert,#syncStatusBadge){font-size:10px;padding:6px}
  .ravi-post-login .toast{font-size:12px;max-width:calc(100vw - 20px);padding:10px 12px}
 }
 @media(prefers-reduced-motion:reduce){.ravi-post-login .toast{transition:none}}
@@ -653,7 +662,7 @@ html.ravi-post-login[data-theme="dark"] {
   --input-bg:#f8fafc;--amber:#059669;--amber-soft:#d1fae5;--green:#059669;
   --espresso:#0f172a;--roast:#1e293b;--accent-fill:#059669;
   background:linear-gradient(145deg,#0f172a,#1e293b);color:var(--text);
-  padding: max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  padding: max(16px,var(--ravi-safe-top)) max(16px,var(--ravi-safe-right)) max(16px,var(--ravi-safe-bottom)) max(16px,var(--ravi-safe-left));
   color-scheme:light;
 }
 #appLoginScreen .login-box {box-sizing:border-box;width:100%;max-width:420px;padding:24px;border:1px solid var(--border);border-radius:24px;background:var(--card);color:var(--text);box-shadow:0 16px 48px #02061733;max-height:100%;overflow:auto;overscroll-behavior:contain;}
@@ -719,7 +728,7 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
    The bottom navigation and Save/Total stay inside the usable window. */
 @media(min-width:841px){
  .ravi-post-login body:has(#tab-pos.active){padding-bottom:var(--ravi-nav-height);}
- .ravi-post-login .container:has(#tab-pos.active){max-width:1600px;padding:8px 12px;}
+ .ravi-post-login .container:has(#tab-pos.active){max-width:1600px;padding:8px max(12px,var(--ravi-safe-right)) 8px max(12px,var(--ravi-safe-left));}
  .ravi-post-login #tab-pos .counter-title{font-size:16px;line-height:1.25;margin:0 0 6px;}
  .ravi-post-login #tab-pos .grid-pos{height:calc(100dvh - var(--ravi-pos-top,100px) - var(--ravi-nav-height) - 8px);min-height:310px;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:10px;}
  .ravi-post-login #tab-pos .grid-pos>.card{margin:0;padding:10px;min-height:0;}
@@ -768,8 +777,8 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 
 /* Mobile/tablet portrait details: flexible item area, fixed payment and totals. */
 .ravi-post-login .bill-drawer{
- display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);
- height:min(90dvh,650px);padding:12px 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;
+ display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - var(--ravi-safe-top) - 12px);
+ height:min(90dvh,650px);padding:12px max(12px,var(--ravi-safe-right)) max(12px,var(--ravi-safe-bottom)) max(12px,var(--ravi-safe-left));overflow:hidden;
 }
 .ravi-post-login .bill-drawer>:not(#cartListMob){flex:none;min-width:0;}
 .bill-drawer .mobile-bill-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--border);}
@@ -799,9 +808,14 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 
 /* Login is deliberately isolated from the signed-in theme. */
 #appLoginScreen #shopAccountLoginHelp:not(:empty){background:none;border:0;border-radius:0;padding:0;margin:-3px 0 12px;font-size:12px;line-height:1.35;color:var(--muted);}
-.ravi-post-login .report-kpi{text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:flex-start;}
+.ravi-post-login .report-kpi{
+  text-align:left;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  min-width:0;padding:12px;line-height:1.35;overflow-wrap:anywhere;box-shadow:none;
+}
+.ravi-post-login .report-kpi strong{font-size:clamp(18px,4.5vw,24px);line-height:1.15;font-variant-numeric:tabular-nums;}
+.ravi-post-login .report-kpi :is(strong,span,small){max-width:100%;}
 .ravi-post-login .report-kpi:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px;}
-.ravi-post-login .kpi-link{color:var(--brand-accent);font-weight:700;margin-top:8px;}
+.ravi-post-login .kpi-link{color:var(--brand-accent);font-weight:700;margin-top:auto;padding-top:4px;}
 .ravi-post-login .cash-shortfall{display:inline-block;background:var(--notice-warning-bg);color:var(--notice-warning-fg);border:1px solid var(--notice-warning-border);border-radius:7px;padding:4px 7px;margin-top:5px;font-weight:700;}
 .ravi-post-login .cash-shortfall[hidden],.ravi-post-login #reportOverview[hidden],.ravi-post-login #reportDrilldown[hidden],.ravi-post-login #reportExpenseForm[hidden],.ravi-post-login #reportDetailMore[hidden]{display:none!important;}
 .report-detail-heading{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
@@ -812,14 +826,19 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .report-detail-row small{font-size:11px;color:var(--muted);}
 .report-detail-row>strong{white-space:nowrap;}
 @media(min-width:700px){
- .ravi-post-login body>header{display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,3fr);column-gap:18px;align-items:center;padding-inline:16px;}
- .ravi-post-login body>header .brand-box{min-width:0;}
- .ravi-post-login .header-actions{max-width:none;min-width:0;display:flex;flex-wrap:wrap;gap:7px 8px;justify-content:flex-end;align-items:center;}
- .ravi-post-login .header-actions>button{flex:0 1 auto;max-width:100%;min-height:32px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;}
+ .ravi-post-login body>header{display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,3fr);column-gap:18px;align-items:center;}
 }
 @media(min-width:700px) and (max-width:980px){
  .ravi-post-login body>header{grid-template-columns:minmax(135px,1fr) minmax(0,2.7fr);gap:12px;}
- .ravi-post-login .header-actions{gap:5px 6px;}
+}
+@media(max-width:699px){
+ .ravi-post-login body>header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;}
+ .ravi-post-login .header-actions{display:contents;}
+ .ravi-post-login .header-controls{grid-area:1/2;justify-content:flex-end;}
+ .ravi-post-login .header-status{grid-column:1/-1;justify-content:flex-start;}
+ .ravi-post-login .header-controls button{min-height:44px;}
+ .ravi-post-login .header-status .sync-badge{padding:6px 8px;font-size:11px;}
+ .ravi-post-login #teamOwnerTag{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 }
 
 /* 1.1.6: responsive business dashboard and management navigation */
@@ -829,7 +848,7 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .segmented-tabs>button.selected,.segmented-tabs>button:focus-visible{background:#172033;color:#ffb45c;border-color:#172033}
 .home-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 .home-metrics>.card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:14px;text-align:left;color:var(--text);margin:0}
-.home-metrics strong{font-size:clamp(20px,2.5vw,28px);color:var(--text)}
+.home-metrics strong{font-size:clamp(20px,2.5vw,28px);color:var(--text);max-width:100%;overflow-wrap:anywhere}
 .home-metrics small{font-size:12px;color:var(--muted)}
 #homeSalesHero{display:flex;flex-direction:column;gap:4px;margin-top:12px}
 #homeSalesHero strong{color:#ffb45c;font-size:30px}
@@ -838,7 +857,7 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .report-card-summary{font-weight:800;cursor:pointer;padding:4px 0}
 .report-card-summary::marker{color:var(--amber)}
 #salesAnalytics{display:grid;gap:7px}
-.analytics-row{display:grid;grid-template-columns:90px minmax(0,1fr) 85px;align-items:center;gap:8px;font-size:12px}
+.analytics-row{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,9em);align-items:center;gap:8px;font-size:12px;overflow-wrap:anywhere}
 .analytics-row>div{height:12px;background:var(--border);border-radius:6px;overflow:hidden}
 .analytics-row i{display:block;background:#ef9c3d;height:100%;border-radius:6px}
 .analytics-row strong{text-align:right}
@@ -853,6 +872,14 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #staffActivityDialog .notification-card time{color:var(--muted)}
 #teamPanelTabs,#staffPanelTabs{overflow-wrap:anywhere}
 @media(max-width:700px){.home-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.segmented-tabs>button{flex:1 1 auto}.report-quick-actions{flex-wrap:wrap}.report-quick-actions>button{flex:1 1 130px}#staffActivityDialog{width:calc(100vw - 16px);max-width:none;max-height:90vh}}
+@media(max-width:699px){
+ .report-ranges{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 6px;overscroll-behavior-inline:contain;}
+ .report-ranges>button{flex:0 0 auto;white-space:nowrap;min-height:44px;}
+ .report-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .report-quick-actions>button{padding:8px;}
+ .analytics-row{grid-template-columns:76px minmax(0,1fr) minmax(0,9em);}
+ #staffActivityDialog{max-height:calc(100dvh - var(--ravi-safe-top) - var(--ravi-safe-bottom) - 16px);}
+}
 @media(min-width:900px){#staffActivityDialog{margin:16px 16px 16px auto;height:calc(100vh - 32px);max-height:calc(100vh - 32px);box-sizing:border-box}}
 /* Live Drive storage dashboard */
 .storage-dashboard{display:grid;gap:9px;padding:14px;margin:10px 0;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere;font-size:.9rem;}

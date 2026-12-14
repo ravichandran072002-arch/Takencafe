@@ -267,8 +267,43 @@ const server=http.createServer((r,s)=>{
   assert.equal(layout,true,'tablet header overflow at '+width);
  }
  console.log('PASS crowded tablet header fits all pills');
- // Compare real rendered app geometry with the supplied prototype's layout requirements.
  fs.mkdirSync('prototype-ui-qa',{recursive:true});
+ // Reproduce the iPhone Reports screenshot with a notch and fractional expenses.
+ await p.setViewportSize({width:393,height:852});
+ await p.evaluate(()=>{
+  const root=document.documentElement;
+  root.style.setProperty('--ravi-safe-top','59px');
+  root.style.setProperty('--ravi-safe-bottom','34px');
+  const savedExpenses=expenses;
+  expenses=[2400.2,83.2,0.1].map(amount=>({amount,date:getTodayDDMMYYYY(),cat:'Miscellaneous',note:'QA fractional expense'}));
+  switchTab('summary',document.getElementById('nav-summary'));
+  expenses=savedExpenses;
+  for(const [id,label] of [['activityAlert','Notifications (8)'],['stockAlert','4 expiry alerts']]){
+   const button=document.getElementById(id);
+   button.textContent=label;
+   button.hidden=false;
+  }
+ });
+ assert.match(await p.locator('meta[name="viewport"]').getAttribute('content'),/viewport-fit=cover/);
+ assert.equal(await p.locator('#kpiExp').textContent(),'₹2,483.50');
+ assert.match(await p.locator('#kpiCashSub').textContent(),/Cash out ₹2,483\.50/);
+ assert.ok(await p.evaluate(()=>{
+  const box=selector=>document.querySelector(selector).getBoundingClientRect();
+  const headerSafe=box('.brand-box').top>=59&&box('#sessionSwitch').top>=59;
+  const statusFits=box('#activityAlert').top>=box('#sessionSwitch').bottom&&box('#syncStatusBadge').right<=innerWidth;
+  const cardsFit=[...document.querySelectorAll('.report-kpi')].every(card=>card.scrollWidth<=card.clientWidth);
+  return headerSafe&&statusFits&&cardsFit&&box('#nav-summary').bottom<=innerHeight-34;
+ }),'iPhone status bar, amounts, and gesture area must stay clear');
+ await p.screenshot({path:'prototype-ui-qa/393-iphone-reports.png'});
+ await p.evaluate(()=>{
+  document.documentElement.style.removeProperty('--ravi-safe-top');
+  document.documentElement.style.removeProperty('--ravi-safe-bottom');
+  renderSummary();
+  renderStaffActivity();
+  renderShopEntries();
+ });
+ console.log('PASS iPhone-safe header and navigation, report numbers fit with paise');
+ // Compare real rendered app geometry with the supplied prototype's layout requirements.
  const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu']];
  for(const [width,height] of [[360,780],[400,850],[800,1024],[1280,850],[1366,768]]){
   await p.setViewportSize({width,height});

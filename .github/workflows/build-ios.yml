@@ -41,8 +41,8 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/App.xcarchive \
             archive \
-            MARKETING_VERSION=2.0.2 \
-            CURRENT_PROJECT_VERSION=17 \
+            MARKETING_VERSION=2.0.3 \
+            CURRENT_PROJECT_VERSION=18 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
