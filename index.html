@@ -565,10 +565,11 @@
       <div class="grid-pos">
         <div class="card pos-menu-card">
           <div class="search-wrap">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="searchMenu" placeholder="Search items..." oninput="debouncedRenderMenu()" />
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input type="text" id="searchMenu" aria-label="Search menu" placeholder="Search items or categories" autocomplete="off" enterkeyhint="search" oninput="handleMenuSearch()" onkeydown="handleMenuSearchKey(event)" />
+            <button type="button" id="clearMenuSearch" aria-label="Clear menu search" onclick="clearMenuSearch()" hidden>×</button>
           </div>
-          <div class="pills" id="categoryPills"></div>
+          <div class="pills" id="categoryPills" role="group" aria-label="Menu categories" onclick="handleMenuCategoryClick(event)"></div>
           <div class="menu-grid" id="menuGrid" onclick="handleMenuGridClick(event)"></div>
         </div>
 
@@ -833,6 +834,10 @@
           <label>Expires on<input name="expiry" type="date" required></label>
           <button class="btn btn-primary" type="submit">Save stock batch</button>
         </form>
+      </section>
+      <section class="card" id="stockReorderCard" hidden>
+        <div class="stock-reorder-heading"><h2 class="card-title">Reorder list</h2><button type="button" class="mini-btn" id="exportStockReorder" onclick="exportStockReorder()">Export Excel</button></div>
+        <div class="shop-entry-list" id="stockReorderRows"></div>
       </section>
       <section class="card"><h2 class="card-title">Stock batches</h2><div class="shop-entry-list" id="stockEntryList"></div></section>
       <section class="card" id="opsRecipePanel" hidden><h2>Ingredient inventory</h2><p>Recipe stock is separate from finished-item batches. Purchases/waste are inventory records; record actual purchase payments under Expenses separately.</p>
@@ -1209,30 +1214,27 @@
     <div class="live-chips" id="liveChipsRow">
       <span style="font-size:11px;color:#cbd5e1;">Tap items above — live bill updates right here</span>
     </div>
-    <div class="quick-pay" aria-label="Payment method">
-      <button type="button" onclick="selectBillPayment('Cash')">Cash</button>
-      <button type="button" onclick="selectBillPayment('UPI')">UPI</button>
-      <button type="button" onclick="selectBillPayment('Split')">Split</button>
+    <div class="quick-pay" id="quickPay" role="group" aria-label="Payment method">
+      <button type="button" data-pay-mode="Cash" aria-pressed="false" onclick="selectBillPayment('Cash')">Cash</button>
+      <button type="button" data-pay-mode="UPI" aria-pressed="true" onclick="selectBillPayment('UPI')">UPI</button>
+      <button type="button" data-pay-mode="Split" aria-pressed="false" onclick="selectBillPayment('Split')">Split</button>
     </div>
+    <p class="live-payment-label" id="otherPaymentMode" hidden></p>
     <label data-split-payment hidden>Cash in split<input id="splitCashMob" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="syncSplitCash(this.value)" /></label>
     <div class="live-bar-main">
-      <div onclick="openBillDrawer()" style="cursor:pointer;min-width:0;">
-        <div style="font-size:11px;color:#cbd5e1;" id="barItemCount">0 Items ▲</div>
-        <div style="font-size:17px;font-weight:800;" id="barGrandTotal">₹0.00</div>
-      </div>
-      <div style="display:flex;gap:5px;flex-shrink:0;">
-        <button class="btn btn-outline" style="width:auto;padding:8px 9px;font-size:12px;" onclick="openBillDrawer()">View</button>
-        <button class="btn btn-green" style="width:auto;padding:8px 11px;font-size:12px;" data-primary-checkout onclick="checkoutBill(settings.printerEnabled === true)">Save</button>
-
-      </div>
+      <button type="button" id="liveBillDetails" class="live-bill-details" aria-controls="billDrawerOverlay" aria-expanded="false" onclick="openBillDrawer()">
+        <span id="barItemCount">0 items</span>
+        <strong id="barGrandTotal">₹0.00</strong><span class="live-bill-link">View bill ↑</span>
+      </button>
+      <button type="button" class="btn btn-green live-bill-save" data-primary-checkout onclick="checkoutBill(settings.printerEnabled === true)">Save</button>
     </div>
   </div>
 
-  <div class="drawer-overlay" id="billDrawerOverlay" onclick="if(event.target===this) closeBillDrawer()">
-    <div class="bill-drawer">
+  <div class="drawer-overlay" id="billDrawerOverlay" onclick="if(event.target===this) closeBillDrawer()" onkeydown="if(event.key==='Escape') closeBillDrawer()">
+    <div class="bill-drawer" role="dialog" aria-modal="true" aria-labelledby="mobileBillTitle">
       <div class="mobile-bill-heading">
-        <strong style="font-size:16px;">Current Bill Details</strong>
-        <button class="mini-btn" onclick="closeBillDrawer()">✕ Close</button>
+        <strong id="mobileBillTitle">Current bill</strong>
+        <button class="mini-btn" id="closeBillDrawerButton" onclick="closeBillDrawer()">Close</button>
       </div>
       <div class="desktop-order-fields">
         <select id="orderTypeMob" onchange="syncOrderFields('mob')">
@@ -1357,7 +1359,16 @@
     <form method="dialog"><button class="mini-btn">Close</button></form>
   </dialog>
   <dialog id="raviPlatformDialog" class="team-dialog"><h2>Platform record</h2><form class="shop-entry-form"><label data-fees>Commission base ₹<input name="base" type="number" min="0" step="0.01" required></label><label data-fees>Commission %<input name="rate" type="number" min="0" max="100" step="0.01" required></label><label data-fees>Other deductions ₹<input name="charges" type="number" min="0" step="0.01" value="0" required></label><label data-fees>Food cost ₹ (optional)<input name="foodCost" type="number" min="0" step="0.01"></label><label data-settlement>Amount actually received ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label data-settlement>Settlement / bank reference<input name="reference" maxlength="80" required></label><button class="btn btn-primary">Confirm record</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
-  <dialog id="raviKitchenDialog" class="team-dialog" style="width:min(96vw,1100px);max-width:96vw"><h2>Kitchen display</h2><p id="raviKitchenStatus" role="status"></p><div id="raviKitchenRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="raviKitchenDialog" class="team-dialog" aria-labelledby="raviKitchenTitle">
+    <div class="kitchen-heading"><h2 id="raviKitchenTitle">Kitchen display</h2><form method="dialog"><button class="mini-btn">Close</button></form></div>
+    <p id="raviKitchenStatus" role="status"></p>
+    <div class="segmented-tabs" id="kitchenFilters" role="group" aria-label="Kitchen orders" onclick="setKitchenFilter(event)">
+      <button type="button" data-kitchen-filter="active" aria-pressed="true">All</button>
+      <button type="button" data-kitchen-filter="preparing" aria-pressed="false">To prepare</button>
+      <button type="button" data-kitchen-filter="ready" aria-pressed="false">Ready</button>
+    </div>
+    <div id="raviKitchenRows" class="kitchen-orders"></div>
+  </dialog>
   <dialog id="billCancellationDialog" class="team-dialog">
     <div class="cancel-dialog-head"><h3 id="cancelBillTitle">Bill management</h3><button type="button" class="mini-btn" id="cancelCloseBtn" onclick="document.getElementById('billCancellationDialog').close()" autofocus>Close</button></div>
     <div id="cancelBillStatus" role="status" class="cancel-bill-status"></div>
@@ -2156,28 +2167,29 @@
       if(v.recipe.some(p=>!opsConfig().ingredients[p.id]))throw Error("Unknown ingredient ID.");
       void opsSaveConfig(c=>c.products[id]=v);
     }catch(err){showToast(err.message);}}
-    function opsProductSnapshot(item){
-      const c=opsConfig(),p=c.products[String(item.id)]||{},components=opsEnabled("combos")?(p.components||[]):[];
-      let recipe=opsEnabled("recipe")?(p.recipe||[]):[];
-      if(opsEnabled("recipe")&&components.length&&!recipe.length){const map=new Map();for(const part of components)for(const r of c.products[part.id]?.recipe||[])map.set(r.id,(map.get(r.id)||0)+part.qty*r.qty);recipe=[...map].map(([id,qty])=>({id,qty}));}
+    function opsProductSnapshot(item,c){
+      const p=c.products[String(item.id)]||{},components=c.flags?.combos===true?(p.components||[]):[];
+      const tracksRecipe=c.flags?.recipe===true;
+      let recipe=tracksRecipe?(p.recipe||[]):[];
+      if(tracksRecipe&&components.length&&!recipe.length){const map=new Map();for(const part of components)for(const r of c.products[part.id]?.recipe||[])map.set(r.id,(map.get(r.id)||0)+part.qty*r.qty);recipe=[...map].map(([id,qty])=>({id,qty}));}
       let cost=p.cost;
       if(cost===undefined&&recipe.length&&recipe.every(r=>c.ingredients[r.id]?.cost>0))cost=recipe.reduce((n,r)=>n+r.qty*c.ingredients[r.id].cost,0);
-      return {...(c.revision?{opsRevision:c.revision}:{}),...(components.length?{components}:{}),...(recipe.length?{recipe}:{}),...(Number.isFinite(cost)&&opsEnabled("recipe")?{unitCost:cost}:{})};
+      return {...(c.revision?{opsRevision:c.revision}:{}),...(components.length?{components}:{}),...(recipe.length?{recipe}:{}),...(Number.isFinite(cost)&&tracksRecipe?{unitCost:cost}:{})};
     }
     function opsChooseProduct(item){
-      const p=opsConfig().products[String(item.id)]||{},variants=p.variants||[],addons=p.addOns||[];
-      if(!opsEnabled("variants")||(!variants.length&&!addons.length)){opsAddLine(item,item.name,item.price,opsProductSnapshot(item));return;}
+      const config=opsConfig(),p=config.products[String(item.id)]||{},variants=p.variants||[],addons=p.addOns||[];
+      if(config.flags?.variants!==true||(!variants.length&&!addons.length)){opsAddLine(item,item.name,item.price,opsProductSnapshot(item,config));return;}
       const d=document.getElementById("opsProductDialog"),f=d.querySelector("form"),host=document.getElementById("opsAddOnChoices");document.getElementById("opsChooseTitle").textContent=item.name;
       opsOptions(f.elements.variant,[["","Standard · "+moneyLabel(item.price)],...variants.map((v,i)=>[i,v.name+" · "+moneyLabel(v.price)])]);
       host.replaceChildren();addons.forEach((a,i)=>{const l=opsNode("label",undefined,"team-toggle"),x=document.createElement("input");x.type="checkbox";x.value=i;l.append(opsNode("span",a.name+" +"+moneyLabel(a.price)),x);host.append(l);});
-      f.onsubmit=e=>{e.preventDefault();const v=f.elements.variant.value===""?null:variants[Number(f.elements.variant.value)],on=[...host.querySelectorAll("input:checked")].map(x=>addons[Number(x.value)]);const name=[item.name,v?.name,...on.map(a=>a.name)].filter(Boolean).join(" · ");opsAddLine(item,name,(v?v.price:item.price)+on.reduce((n,a)=>n+a.price,0),opsProductSnapshot(item));d.close();};
+      f.onsubmit=e=>{e.preventDefault();const v=f.elements.variant.value===""?null:variants[Number(f.elements.variant.value)],on=[...host.querySelectorAll("input:checked")].map(x=>addons[Number(x.value)]);const name=[item.name,v?.name,...on.map(a=>a.name)].filter(Boolean).join(" · ");opsAddLine(item,name,(v?v.price:item.price)+on.reduce((n,a)=>n+a.price,0),opsProductSnapshot(item,opsConfig()));d.close();};
       d.showModal();
     }
     function opsAddLine(item,name,price,extra){
       const existing=cart.find(r=>String(r.menuId||r.id)===String(item.id)&&r.name===name&&r.price===price&&r.opsRevision===extra.opsRevision&&JSON.stringify(r.components||[])===JSON.stringify(extra.components||[])&&JSON.stringify(r.recipe||[])===JSON.stringify(extra.recipe||[]));
       const id=existing?.id??(name===item.name&&price===item.price&&!cart.some(r=>r.id===item.id)?item.id:Math.min(opsCartSeq--,...cart.map(r=>r.id-1),-1));
       if(existing)existing.qty++;else cart.push({...item,id,menuId:item.id,name,price,qty:1,...extra});
-      opsLastAdded=id;renderCart();updateMenuCartBadges();
+      opsLastAdded=id;renderCart(existing);updateMenuCartBadges(item.id);
       const list=document.getElementById("cartListDesk"),row=list.children[cart.findIndex(c=>c.id===id)];if(row&&list.clientHeight){const box=list.getBoundingClientRect(),r=row.getBoundingClientRect();if(r.bottom>box.bottom)list.scrollTop+=r.bottom-box.bottom;}
     }
     function opsAskDiscount(print,t){
@@ -2186,7 +2198,7 @@
         const r=await opsCall("ops.approveDiscount",{approver:f.elements.approver.value,approvalCredential:f.elements.credential.value,billUid,discount:t.discount,total:t.grand,sub:t.itemsSub});opsDiscountApproval={token:r.token,expires:r.expires,stableId,discount:t.discount,total:t.grand,sub:t.itemsSub};d.close();checkoutBill(print);}catch(err){showToast(err.message);}finally{f.elements.credential.value="";b.disabled=false;}};d.showModal();
     }
     function opsClearCart(){if(opsOrderId&&!confirm("Clear this local cart? The synced kitchen order remains open until cancelled or paid."))return;clearCart();}
-    function opsUndoLast(){if(opsLastAdded===null||!cart.some(c=>c.id===opsLastAdded))return showToast("No last item to undo.");updateQty(opsLastAdded,-1);opsLastAdded=null;}
+    function opsUndoLast(){if(opsLastAdded===null||!cart.some(c=>c.id===opsLastAdded))return;const id=opsLastAdded;opsLastAdded=null;updateQty(id,-1);}
     function opsBillItem(c){return {id:c.menuId||c.id,name:c.name,cat:c.cat,price:c.price,qty:c.qty,...(Number.isSafeInteger(c.opsRevision)?{opsRevision:c.opsRevision}:{}),...(c.components?{components:c.components}:{}),...(c.recipe?{recipe:c.recipe}:{}),...(Number.isFinite(c.unitCost)?{unitCost:c.unitCost}:{})};}
     function opsCartMap(){const m=new Map();for(const c of cart){const id=Number(c.menuId||c.id);m.set(id,(m.get(id)||0)+c.qty);}return m;}
     function opsBillMeta(total){return {...(opsConfig().revision?{opsRevision:opsConfig().revision}:{}),...(opsDiscountApproval?{discountApproval:opsDiscountApproval.token}:{}),...(opsCustomer&&opsEnabled("customers")?{customerRef:opsCustomer,loyaltyPoints:Math.floor(total/Math.max(1,opsConfig().pointsRate||100))}:{}),...(opsTable?{tableName:opsTable}:{}),...(opsOrderId?{orderId:opsOrderId}:{})};}
@@ -2198,19 +2210,39 @@
     function opsRenderOrders(){const host=document.getElementById("opsOrderRows");host.replaceChildren();for(const o of opsData().orders.filter(x=>!["closed","cancelled"].includes(x.status))){const box=opsNode("div",undefined,"ops-list-row");box.append(opsNode("strong",(o.tableName||"Takeaway")+" · "+o.status),opsNode("p",o.items?.map(i=>i.name+" × "+i.qty).join(", ")||""));if(o.note)box.append(opsNode("small",o.note));
       const buttons=opsNode("div",undefined,"team-actions");for(const status of ["preparing","ready","served","cancelled"]){if(status==="cancelled"&&!canConfigureBilling()&&o.actor!==getLoggedAccount().username)continue;if(status===o.status)continue;buttons.append(opsButton(status==="cancelled"?"Cancel order":status,async()=>{if(status==="cancelled"&&!confirm("Cancel unpaid kitchen order? This does not cancel a saved bill."))return;try{await opsCall("ops.order",{orderId:o.id,status});if(status==="cancelled"&&o.id===opsOrderId){opsOrderId="";opsTable="";}opsRenderOrders();opsRender();}catch(e){showToast(e.message);}}));}box.append(buttons);host.append(box);}
       if(!host.childElementCount)host.textContent="No open orders.";const tables=document.getElementById("opsTablesGrid");tables.replaceChildren();if(opsEnabled("tables"))for(const t of opsConfig().tables){const open=opsData().orders.find(o=>o.tableName===t&&!["closed","cancelled"].includes(o.status));const b=opsButton(t+" · "+(open?open.status:"Available"),()=>{if(open)return showToast("Table already has an open order.");if(opsOrderId)return showToast("Close or hold the current order first.");opsTable=t;opsRender();dClose("opsOrdersDialog");});b.disabled=!!open;tables.append(b);}}
-    let raviKitchenTimer=null,raviKitchenBusy=false;
+    let raviKitchenTimer=null,raviKitchenBusy=false,kitchenFilter="active";
+    function setKitchenFilter(event) {
+      const button=event.target.closest("[data-kitchen-filter]");
+      if (!button) return;
+      kitchenFilter=button.dataset.kitchenFilter;
+      raviKitchenRender();
+    }
     function raviKitchenRender(){
       const host=document.getElementById("raviKitchenRows");host.replaceChildren();
-      for(const o of (opsData().orders||[]).filter(x=>["open","preparing","ready","served"].includes(x.status)).sort((a,b)=>a.at-b.at)){
-        const card=opsNode("section",undefined,"card"),age=Math.max(0,Math.floor((Date.now()-Number(o.at||Date.now()))/60000));
-        card.append(opsNode("h3",o.tableName||"Takeaway"),opsNode("p",o.status.toUpperCase()+" · "+age+" min"));
+      const orders=(opsData().orders||[]).filter(order=>["open","preparing","ready","served"].includes(order.status));
+      const preparing=orders.filter(order=>order.status==="open"||order.status==="preparing");
+      const ready=orders.filter(order=>order.status==="ready");
+      const groups={active:orders,preparing,ready};
+      const labels={active:"All",preparing:"To prepare",ready:"Ready"};
+      for(const button of document.querySelectorAll("#kitchenFilters button")) {
+        const key=button.dataset.kitchenFilter;
+        button.setAttribute("aria-pressed",key===kitchenFilter);
+        button.textContent=`${labels[key]} (${groups[key].length})`;
+      }
+      const now=Date.now();
+      for(const o of [...groups[kitchenFilter]].sort((a,b)=>a.at-b.at)){
+        const card=opsNode("section",undefined,"card kitchen-ticket"),age=Math.max(0,Math.floor((now-Number(o.at||now))/60000));
+        const waiting=(o.status==="open"||o.status==="preparing")&&age>=10;
+        card.dataset.status=o.status;
+        card.dataset.waiting=waiting;
+        card.append(opsNode("h3",o.tableName||"Takeaway"),opsNode("p",o.status.toUpperCase()+" · "+age+" min"+(waiting?" · Waiting":""),"kitchen-ticket-status"));
         for(const i of o.items||[])card.append(opsNode("p",i.qty+" × "+i.name));
         if(o.note)card.append(opsNode("p","Note: "+o.note));
         const next={open:"preparing",preparing:"ready",ready:"served"}[o.status];
         if(next)card.append(opsButton("Mark "+next,async()=>{if(raviKitchenBusy)return;raviKitchenBusy=true;try{await opsCall("ops.order",{orderId:o.id,status:next});raviKitchenRender();}catch(e){showToast(e.message);}finally{raviKitchenBusy=false;}}));
         host.append(card);
       }
-      if(!host.childElementCount)host.textContent="No active kitchen orders.";
+      if(!host.childElementCount)host.textContent=kitchenFilter==="active"?"No active kitchen orders.":`No orders ${kitchenFilter==="ready"?"ready to serve":"to prepare"}.`;
     }
     async function raviKitchenRefresh(){const d=document.getElementById("raviKitchenDialog");if(!d.open||raviKitchenBusy)return;if(sessionStorage.getItem("tc_session_logged")!=="1"){d.close();return;}raviKitchenBusy=true;try{await opsCall("ops.read");if(!d.open)return;raviKitchenRender();document.getElementById("raviKitchenStatus").textContent="Synced "+new Date().toLocaleTimeString();}catch(e){document.getElementById("raviKitchenStatus").textContent="Sync failed; showing cached orders.";}finally{raviKitchenBusy=false;}}
     function raviKitchenOpen(){if(!opsEnabled("kitchen")||sessionStorage.getItem("tc_session_logged")!=="1")return showToast("Enable kitchen orders and sign in first.");const parent=document.getElementById("opsOrdersDialog"),d=document.getElementById("raviKitchenDialog");if(parent.open)parent.close();if(d.open)return;d.showModal();raviKitchenRender();d.onclose=()=>{clearInterval(raviKitchenTimer);raviKitchenTimer=null;document.getElementById("raviKitchenRows").replaceChildren();};void raviKitchenRefresh();raviKitchenTimer=setInterval(raviKitchenRefresh,15000);}
@@ -2579,7 +2611,7 @@
         timer = setTimeout(() => fn.apply(this, args), delay);
       };
     }
-    const debouncedRenderMenu = debounce(() => renderMenu(), 110);
+    const debouncedRenderMenu = debounce(() => renderMenu(), 70);
     const debouncedRenderMenuManager = debounce(() => renderMenuManager(), 130);
 
     function triggerBackgroundSync() {
@@ -3118,23 +3150,78 @@
       }
     }
 
-    function selectCategory(catName) { activeCat = catName; renderCategories(); renderMenu(); }
+    function selectCategory(catName) {
+      activeCat = catName;
+      for (const button of document.querySelectorAll("#categoryPills [data-category]")) {
+        const selected = button.dataset.category === activeCat;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", selected);
+      }
+      renderMenu();
+    }
+
+    function handleMenuCategoryClick(event) {
+      const button = event.target.closest("[data-category]");
+      if (button) selectCategory(button.dataset.category);
+    }
 
     function renderCategories() {
-      const cats = ["All", "★ Favorites", ...new Set(menu.map(m => m.cat).filter(cat => cat !== "★ Favorites"))];
-      if (!cats.includes(activeCat)) activeCat = "All";
-      document.getElementById("categoryPills").innerHTML = cats.map(c => {
-        const count = c === "All" ? menu.length : c === "★ Favorites" ? menu.filter(m => favoriteItems.has(m.id)).length : menu.filter(m => m.cat === c).length;
-        return `<button class="pill ${c === activeCat ? "active" : ""}" onclick="selectCategory('${c.replace(/'/g, "\\'")}')">${c} (${count})</button>`;
+      const counts = new Map();
+      let favorites = 0;
+      for (const item of menu) {
+        counts.set(item.cat, (counts.get(item.cat) || 0) + 1);
+        if (favoriteItems.has(item.id)) favorites++;
+      }
+      const categories = new Map([["All", menu.length], ["★ Favorites", favorites], ["Top sellers", null]]);
+      for (const [name, count] of counts) if (!categories.has(name)) categories.set(name, count);
+      if (!categories.has(activeCat)) activeCat = "All";
+      document.getElementById("categoryPills").innerHTML = [...categories].map(([name, count]) => {
+        const selected = name === activeCat;
+        return `<button type="button" class="pill${selected ? " active" : ""}" data-category="${xmlEsc(name)}" aria-pressed="${selected}">${xmlEsc(name)}${count === null ? "" : ` <small>${count}</small>`}</button>`;
       }).join("");
-      const uniqueCats = [...new Set(menu.map(m => m.cat))];
-      document.getElementById("catSuggestions").innerHTML = uniqueCats.map(c => `<option value="${c}">`).join("");
+      document.getElementById("catSuggestions").innerHTML = [...counts.keys()].map(name => `<option value="${xmlEsc(name)}">`).join("");
     }
 
     const favoriteItems = new Set(safeStorageGet("tc_menu_favorites", []));
 
-    function handleMenuGridClick(e) {
-      const favorite = e.target.closest("[data-favorite]");
+    function topSellingMenuItems() {
+      if (sessionStorage.getItem("tc_session_logged") !== "1") return [];
+      const signedInBills = isCloudStaff() ? bills.filter(RaviCloud.ownsRecord) : bills;
+      const quantities = new Map();
+      for (const bill of activeSales(signedInBills.slice(0, 100))) {
+        for (const item of bill.items || []) {
+          const id = Number(item.id);
+          quantities.set(id, (quantities.get(id) || 0) + (Number(item.qty) || 0));
+        }
+      }
+      return menu.filter(item => (quantities.get(item.id) || 0) > 0)
+        .sort((a, b) => quantities.get(b.id) - quantities.get(a.id) || a.name.localeCompare(b.name)).slice(0, 16);
+    }
+
+    function handleMenuSearch() {
+      document.getElementById("clearMenuSearch").hidden = !document.getElementById("searchMenu").value;
+      debouncedRenderMenu();
+    }
+
+    function clearMenuSearch() {
+      const field = document.getElementById("searchMenu");
+      field.value = "";
+      document.getElementById("clearMenuSearch").hidden = true;
+      field.focus();
+      renderMenu();
+    }
+
+    function handleMenuSearchKey(event) {
+      if (event.isComposing) return;
+      if (event.key === "Escape" && event.currentTarget.value) { clearMenuSearch(); return; }
+      if (event.key !== "Enter" || event.repeat || !event.currentTarget.value.trim()) return;
+      event.preventDefault();
+      const matches = renderMenu();
+      if (matches.length === 1) addToCart(matches[0].id);
+    }
+
+    function handleMenuGridClick(event) {
+      const favorite = event.target.closest("[data-favorite]");
       if (favorite) {
         const id = Number(favorite.dataset.favorite);
         const next = new Set(favoriteItems);
@@ -3142,51 +3229,97 @@
         if (!safeStorageSet("tc_menu_favorites", [...next])) return;
         if (next.has(id)) favoriteItems.add(id); else favoriteItems.delete(id);
         renderCategories();
-        renderMenu();
+        if (activeCat === "★ Favorites") renderMenu();
+        else {
+          const selected = favoriteItems.has(id);
+          favorite.setAttribute("aria-pressed", selected);
+          favorite.textContent = selected ? "★" : "☆";
+        }
         return;
       }
-      const card = e.target.closest(".menu-item");
-      if (!card) return;
-      const id = Number(card.getAttribute("data-id"));
-      if (id) addToCart(id);
+      const decrement = event.target.closest("[data-menu-decrement]");
+      if (decrement) {
+        const id = Number(decrement.dataset.menuDecrement);
+        const lines = cart.filter(line => (line.menuId || line.id) === id);
+        if (lines.length === 1) {
+          if (lines[0].qty === 1 && document.activeElement === decrement) decrement.parentElement.querySelector("[data-menu-add]").focus();
+          updateQty(lines[0].id, -1);
+        } else if (lines.length > 1) {
+          if (matchMedia("(max-width: 840px)").matches) openBillDrawer();
+          else document.getElementById("cartListDesk").focus();
+          showToast("Choose the item option in the current bill.");
+        }
+        return;
+      }
+      const add = event.target.closest("[data-menu-add], .menu-item[data-id]");
+      if (add) addToCart(Number(add.dataset.menuAdd || add.dataset.id));
     }
 
     function renderMenu() {
-      const q = document.getElementById("searchMenu").value.toLowerCase();
+      const search = document.getElementById("searchMenu");
+      document.getElementById("clearMenuSearch").hidden = !search.value;
+      const query = search.value.trim().toLowerCase();
+      const terms = query ? query.split(/\s+/) : [];
       const cartMap = opsCartMap();
-      const filtered = menu.filter(m => (activeCat === "All" || (activeCat === "★ Favorites" ? favoriteItems.has(m.id) : m.cat === activeCat)) && m.name.toLowerCase().includes(q));
-      document.getElementById("menuGrid").innerHTML = filtered.map(m => {
-        const qty = cartMap.get(m.id);
-        return `<div class="menu-item-wrap"><button type="button" class="menu-item ${qty ? 'in-cart' : ''}" data-id="${m.id}"><span class="cat">${m.cat}</span><span class="name">${m.name}</span><span class="menu-item-footer"><span class="price">₹${m.price}</span><span class="menu-add">Add +${qty ? ` (${qty})` : ""}</span></span></button><button type="button" class="favorite-item" aria-label="Favorite item" aria-pressed="${favoriteItems.has(m.id)}" data-favorite="${m.id}">${favoriteItems.has(m.id) ? "★" : "☆"}</button></div>`;
-      }).join("");
+      const topSellers = activeCat === "Top sellers";
+      const filtered = (topSellers ? topSellingMenuItems() : menu).filter(item => {
+        if (!topSellers && (activeCat === "★ Favorites" ? !favoriteItems.has(item.id) : activeCat !== "All" && item.cat !== activeCat)) return false;
+        const text = `${item.name} ${item.cat}`.toLowerCase();
+        return terms.every(term => text.includes(term));
+      });
+      const grid = document.getElementById("menuGrid");
+      grid.innerHTML = filtered.length ? filtered.map(item => {
+        const quantity = cartMap.get(item.id) || 0;
+        const name = xmlEsc(item.name), favorite = favoriteItems.has(item.id);
+        return `<article class="menu-item-wrap" data-menu-card="${item.id}" data-in-cart="${quantity > 0}">
+          <button type="button" class="menu-item" data-id="${item.id}" aria-label="Add ${name}">
+            <span class="cat">${xmlEsc(item.cat)}</span><span class="name">${name}</span><span class="price">${moneyLabel(item.price)}</span>
+          </button>
+          <button type="button" class="favorite-item" aria-label="Favorite ${name}" aria-pressed="${favorite}" data-favorite="${item.id}">${favorite ? "★" : "☆"}</button>
+          <div class="menu-stepper">
+            <button type="button" aria-label="Remove one ${name}" data-menu-decrement="${item.id}" ${quantity ? "" : "hidden"}>−</button>
+            <span class="menu-quantity">${quantity || "Add"}</span>
+            <button type="button" class="menu-add" aria-label="Add one ${name}" data-menu-add="${item.id}">+</button>
+          </div>
+        </article>`;
+      }).join("") : `<p class="menu-empty" role="status">${query ? "No matching items in this category." : activeCat === "★ Favorites" ? "Tap a star on a menu item to pin it here." : topSellers ? "Best-selling items appear here after saving bills." : "No menu items yet."}</p>`;
+      return filtered;
     }
 
     function addToCart(id) {const item=menu.find(m=>m.id===id);if(item)opsChooseProduct(item);}
 
-    function updateMenuCartBadges() {
+    function updateMenuCartBadges(id) {
       const quantities = opsCartMap();
-      for (const button of document.querySelectorAll(".menu-item[data-id]")) {
-        const qty = quantities.get(Number(button.dataset.id)) || 0;
-        button.classList.toggle("in-cart", qty > 0);
-        const badge = button.querySelector(".menu-add"); if (badge) badge.textContent = "Add +" + (qty ? " (" + qty + ")" : "");
+      const selector = id === undefined ? "[data-menu-card]" : `[data-menu-card="${id}"]`;
+      for (const card of document.getElementById("menuGrid").querySelectorAll(selector)) {
+        const quantity = quantities.get(Number(card.dataset.menuCard)) || 0;
+        card.dataset.inCart = quantity > 0;
+        card.querySelector("[data-menu-decrement]").hidden = !quantity;
+        card.querySelector(".menu-quantity").textContent = quantity || "Add";
       }
     }
 
     function updateQty(id, delta) {
       const idx = cart.findIndex(c => c.id === id);
-      if (idx > -1) { cart[idx].qty += delta; if (cart[idx].qty <= 0) cart.splice(idx, 1); }
-      renderCart(); updateMenuCartBadges();
+      if (idx === -1) return;
+      const line = cart[idx];
+      line.qty += delta;
+      if (line.qty <= 0) cart.splice(idx, 1);
+      renderCart(line.qty > 0 ? line : undefined);
+      updateMenuCartBadges(line.menuId || line.id);
     }
 
     function clearCart() {
       cart = [];activeHeldId="";kitchenNote="";opsResetCart();if(["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)){document.getElementById("orderTypeDesk").value="Dine-In";document.getElementById("custNameDesk").value="";syncOrderFields("desk");}
       document.getElementById("packChargeDesk").value = ""; document.getElementById("packChargeMob").value = "";
       document.getElementById("discountDesk").value = ""; document.getElementById("discountMob").value = "";
-      renderCart(); renderMenu();updateCounterFeatures();
+      renderCart(); updateMenuCartBadges();
     }
 
     function selectBillPayment(mode) {
-      document.getElementById("payModeDesk").value = mode;
+      const field = document.getElementById("payModeDesk");
+      if (field.disabled) return;
+      field.value = mode;
       syncOrderFields("desk");
 
     }
@@ -3209,6 +3342,12 @@
       const mode = document.getElementById("payMode" + cur).value;
       document.getElementById("payMode" + other).value = mode;
       for (const field of document.querySelectorAll("[data-split-payment]")) field.hidden = mode !== "Split";
+      const quickPayment = document.getElementById("quickPay");
+      const label = document.getElementById("otherPaymentMode");
+      quickPayment.hidden = online;
+      label.hidden = ["Cash", "UPI", "Split"].includes(mode);
+      label.textContent = online ? "Platform settlement" : mode === "Khata" ? "Khata (credit)" : mode;
+      for (const button of quickPayment.querySelectorAll("button")) button.setAttribute("aria-pressed", button.dataset.payMode === mode);
       document.getElementById("custName" + other).value = document.getElementById("custName" + cur).value;updateCounterFeatures();
     }
 
@@ -3236,12 +3375,39 @@
       return { totalQty, itemsSub, packing, discount, taxableSub, gst, grand };
     }
 
-    function renderCart() {
-      const rowsHtml = !cart.length
-        ? `<div style="color:var(--muted);text-align:center;padding:28px 0;font-size:13px;">Tap menu items to add to bill</div>`
-        : cart.map(c => `<div class="cart-row"><div style="min-width:0;"><strong>${xmlEsc(c.name)}</strong><br/><small style="color:var(--muted);">₹${c.price} x ${c.qty}</small></div><div class="qty-box"><button class="qty-btn" onclick="updateQty(${c.id}, -1)">-</button><strong>${c.qty}</strong><button class="qty-btn" onclick="updateQty(${c.id}, 1)">+</button><strong style="width:48px;text-align:right;">₹${c.price * c.qty}</strong></div></div>`).join("");
-      document.getElementById("cartListDesk").innerHTML = rowsHtml; document.getElementById("cartListMob").innerHTML = rowsHtml;
-      updateCounterFeatures();
+    function renderCart(line) {
+      if (line) {
+        const subtotal = moneyLabel(line.price * line.qty);
+        for (const row of document.querySelectorAll(`[data-cart-line="${line.id}"]`)) {
+          for (const quantity of row.querySelectorAll("[data-cart-quantity]")) quantity.textContent = line.qty;
+          row.querySelector("[data-cart-amount]").textContent = subtotal;
+        }
+      } else {
+        const rowsHtml = cart.length ? cart.map(item => {
+          const name = xmlEsc(item.name);
+          return `<div class="cart-row" data-cart-line="${item.id}">
+            <div><strong>${name}</strong><br/><small>${moneyLabel(item.price)} × <span data-cart-quantity>${item.qty}</span></small></div>
+            <div class="qty-box">
+              <button type="button" class="qty-btn" aria-label="Remove one ${name}" onclick="updateQty(${item.id}, -1)">−</button>
+              <strong data-cart-quantity>${item.qty}</strong>
+              <button type="button" class="qty-btn" aria-label="Add one ${name}" onclick="updateQty(${item.id}, 1)">+</button>
+              <strong data-cart-amount>${moneyLabel(item.price * item.qty)}</strong>
+            </div>
+          </div>`;
+        }).join("") : `<div class="cart-empty">Add items from the menu</div>`;
+        document.getElementById("cartListDesk").innerHTML = rowsHtml;
+        document.getElementById("cartListMob").innerHTML = rowsHtml;
+        document.getElementById("liveChipsRow").innerHTML = cart.length ? cart.map(item => {
+          const name = xmlEsc(item.name);
+          return `<div class="live-chip" data-cart-line="${item.id}">
+            <button type="button" aria-label="Remove one ${name}" onclick="updateQty(${item.id}, -1)">−</button>
+            <span><b>${name}</b> ×<span data-cart-quantity>${item.qty}</span> <span data-cart-amount>${moneyLabel(item.price * item.qty)}</span></span>
+            <button type="button" aria-label="Add one ${name}" onclick="updateQty(${item.id}, 1)">+</button>
+          </div>`;
+        }).join("") : `<span class="live-cart-empty">Add items from the menu</span>`;
+        updateCounterFeatures();
+      }
+      updateCheckoutButtons();
       const { totalQty, itemsSub, packing, discount, gst, grand } = getCartTotals();
       let extraHtml = "";
       if (packing > 0) extraHtml += `<span>Packing: +₹${packing}</span>`;
@@ -3257,10 +3423,6 @@
       document.getElementById("grandTotalMob").textContent = "₹" + grand.toFixed(2);
       document.getElementById("barItemCount").textContent = `${totalQty} item${totalQty === 1 ? '' : 's'} · Subtotal ₹${itemsSub.toFixed(2)}`;
       document.getElementById("barGrandTotal").textContent = "₹" + grand.toFixed(2);
-      const chipsRow = document.getElementById("liveChipsRow");
-      chipsRow.innerHTML = !cart.length
-        ? `<span style="font-size:11px;color:#cbd5e1;">Tap items above — live bill updates right here</span>`
-        : cart.map(c => `<div class="live-chip"><button onclick="updateQty(${c.id}, -1)">-</button><span><b>${xmlEsc(c.name)}</b> x${c.qty} (₹${c.price * c.qty})</span><button onclick="updateQty(${c.id}, 1)">+</button></div>`).join("");
     }
 
     function heldBillKey(){return "tc_held_bills:"+(isCloudStaff()&&typeof RaviCloud!=="undefined"?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+sessionStorage.getItem("tc_logged_uid");}
@@ -3301,8 +3463,23 @@
     function openKitchenOrder(){if((!activeReceiptProfile().kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value))||!cart.length)return;document.getElementById("kitchenOrderNote").value=kitchenNote;document.getElementById("kitchenOrderDialog").showModal();}
     function saveKitchenNote(){if(!activeReceiptProfile().kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value))return;kitchenNote=document.getElementById("kitchenOrderNote").value.trim().slice(0,240);document.getElementById("kitchenOrderDialog").close();}
     function previewKitchenTicket(){if((!activeReceiptProfile().kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value))||!cart.length)return;if(["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)&&!document.getElementById("custNameDesk").value.trim())return showToast("Enter platform order ID first.");saveKitchenNote();renderReceipt({customer:document.getElementById("custNameDesk").value.trim()||"Walk-in",type:document.getElementById("orderTypeDesk").value,items:cart,sub:0,total:0,kitchenNote},"kot");}
-    function openBillDrawer() { document.getElementById("billDrawerOverlay").classList.add("open"); }
-    function closeBillDrawer() { document.getElementById("billDrawerOverlay").classList.remove("open"); }
+    let billDrawerTrigger = null;
+    function openBillDrawer() {
+      const overlay = document.getElementById("billDrawerOverlay");
+      if (overlay.classList.contains("open")) return;
+      billDrawerTrigger = document.activeElement;
+      overlay.classList.add("open");
+      document.getElementById("liveBillDetails").setAttribute("aria-expanded", "true");
+      document.getElementById("closeBillDrawerButton").focus({ preventScroll: true });
+    }
+    function closeBillDrawer() {
+      const overlay = document.getElementById("billDrawerOverlay");
+      if (!overlay.classList.contains("open")) return;
+      overlay.classList.remove("open");
+      document.getElementById("liveBillDetails").setAttribute("aria-expanded", "false");
+      if (activeTabName === "pos" && sessionStorage.getItem("tc_session_logged") === "1") billDrawerTrigger?.focus({ preventScroll: true });
+      billDrawerTrigger = null;
+    }
 
     function canConfigureBilling() {
       return sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role === "Owner";
@@ -3350,12 +3527,18 @@
 
     let isSaving = false;
 
+    function updateCheckoutButtons() {
+      for (const button of document.querySelectorAll("[data-primary-checkout]")) button.disabled = isSaving || !cart.length;
+      document.getElementById("opsUndo").disabled = isSaving || opsLastAdded === null || !cart.some(line => line.id === opsLastAdded);
+    }
+
     function checkoutBill(openPrintAfter) {
-      if(isCloudStaff()&&opsEnabled("discountGuard")&&cart.length){const t=getCartTotals();if(t.discount>(opsConfig().discountLimit||0)){const a=opsDiscountApproval;if(!a||a.expires<Date.now()||a.discount!==t.discount||a.total!==t.grand||a.sub!==t.itemsSub){opsDiscountApproval=null;return opsAskDiscount(openPrintAfter,t);}}}
       if (isSaving || sessionStorage.getItem("tc_session_logged") !== "1") return;
+      if(isCloudStaff()&&opsEnabled("discountGuard")&&cart.length){const t=getCartTotals();if(t.discount>(opsConfig().discountLimit||0)){const a=opsDiscountApproval;if(!a||a.expires<Date.now()||a.discount!==t.discount||a.total!==t.grand||a.sub!==t.itemsSub){opsDiscountApproval=null;return opsAskDiscount(openPrintAfter,t);}}}
       isSaving = true;
+      updateCheckoutButtons();
       try { saveCurrentBill(openPrintAfter === true); }
-      finally { isSaving = false; }
+      finally { isSaving = false; updateCheckoutButtons(); }
     }
 
     function saveCurrentBill(openPrintAfter) {
@@ -3403,6 +3586,7 @@
       logMajorAction("Bill saved: " + bill.billNo); refreshHomeMetrics();
       syncSplitCash("");
       lastBill = next[0]; clearCart();
+      if (activeCat === "Top sellers") renderMenu();
       closeBillDrawer();
       setSyncBadge(navigator.onLine ? "queued" : "offlineQueued");
       renderStaffActivity();
@@ -4264,6 +4448,35 @@
       return balances;
     }
 
+    function lowStockThreshold(itemId, prefs = stockAlertPreferences()) {
+      return prefs.thresholds?.[itemId] ?? prefs.lowThreshold ?? 5;
+    }
+
+    function stockReorderRows(balances) {
+      const prefs = stockAlertPreferences();
+      return menu.filter(item => balances[item.id] && balances[item.id].quantity <= lowStockThreshold(item.id, prefs))
+        .map(item => ({ name: item.name, category: item.cat, available: balances[item.id].quantity, threshold: lowStockThreshold(item.id, prefs) }))
+        .sort((a, b) => a.available - b.available || a.name.localeCompare(b.name));
+    }
+
+    function renderStockReorder(balances) {
+      const host = document.getElementById("stockReorderRows");
+      const rows = stockReorderRows(balances);
+      host.replaceChildren(...rows.map(row => opsNode("p", `${row.name} · ${row.available} remaining · Low at ${row.threshold}`)));
+      if (!rows.length) host.textContent = "No linked items at their low-stock thresholds.";
+      document.getElementById("exportStockReorder").disabled = !rows.length;
+    }
+
+    function exportStockReorder() {
+      if (!canConfigureBilling()) return;
+      const items = stockReorderRows(currentStockBalances());
+      if (!items.length) return;
+      const rows = [["Item", "Category", "Available", "Low-stock threshold", "Quantity to order", "Supplier"],
+        ...items.map(row => [row.name, row.category, row.available, row.threshold, "", ""])];
+      const file = `RAVI_Reorder_${parseAnyDateToISO(getTodayDDMMYYYY())}.xlsx`;
+      void saveOrShareFile(generateXlsxBytes([{name:"Reorder list",rows}]), file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
+
     function inboxRows() {
       const owner = canConfigureBilling();
       const id = getLoggedAccount().username;
@@ -4283,7 +4496,7 @@
       }
       if (prefs.updates) {
         for (const [itemId, row] of Object.entries(currentStockBalances())) {
-          if (row.quantity <= (prefs.thresholds?.[itemId]??prefs.lowThreshold??5)) rows.push({ uid: "low:" + itemId + ":" + row.quantity,
+          if (row.quantity <= lowStockThreshold(itemId, prefs)) rows.push({ uid: "low:" + itemId + ":" + row.quantity,
             at: Date.parse(today + "T00:00:00+05:30"), text: (row.quantity===0?"Out of stock · ":"Low stock · ") + row.name + " (" + row.quantity + ")" });
         }
       }
@@ -4357,7 +4570,10 @@
       alert.dataset.tone = "warning";
       alert.title = alert.textContent;
       const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
-      const balances = Object.values(currentStockBalances()).map(row => row.name + " · " + row.quantity + " remaining");
+      const currentBalances = currentStockBalances();
+      const balances = Object.values(currentBalances).map(row => row.name + " · " + row.quantity + " remaining");
+      document.getElementById("stockReorderCard").hidden = !owner;
+      if (owner && activeTabName === "stock") renderStockReorder(currentBalances);
       render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · Batch qty ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
       document.getElementById("staffEntryTitle").textContent = staffPanel==="advances"?"Staff advances":"Messages";
       document.getElementById("staffReplyForm").hidden=!(staff&&staffPanel==="messages"&&(getLoggedAccount().role!=="Manager"||managerPerm("shiftMessages")));

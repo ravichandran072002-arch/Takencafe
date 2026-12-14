@@ -1473,13 +1473,20 @@ const RaviCloud = (() => {
       if (attendanceBatch.length) safeStorageSet("tc_attendance", attendance);
       if (!isOnlineOwner() && Array.isArray(remote.menu)) {
         const clean = value => String(value ?? "").replace(/[<>&"'`\\]/g, "");
-        menu = remote.menu.filter(row => Number.isFinite(Number(row.id))).map(row => ({
+        const incomingMenu = remote.menu.filter(row => Number.isFinite(Number(row.id))).map(row => ({
           id: Number(row.id), name: clean(row.name), cat: clean(row.cat), price: Number(row.price) || 0, updatedAt: row.updatedAt || 0
         }));
-        connection.menuBaseline = new Map(menu.map(row => [row.id,JSON.stringify(row)]));
-        renderCategories();
-        renderMenu();
-        if (activeTabName === "menu") renderMenuManager();
+        connection.menuBaseline = new Map(incomingMenu.map(row => [row.id, JSON.stringify(row)]));
+        const menuChanged = menu.length !== incomingMenu.length || incomingMenu.some((row, index) => {
+          const old = menu[index];
+          return row.id !== old.id || row.name !== old.name || row.cat !== old.cat || row.price !== old.price || row.updatedAt !== old.updatedAt;
+        });
+        if (menuChanged) {
+          menu = incomingMenu;
+          renderCategories();
+          renderMenu();
+          if (activeTabName === "menu") renderMenuManager();
+        }
       }
       if (!isOnlineOwner()) { applyRolePermissionsUI(); if (activeTabName === "staff") renderAttendance(); if (activeTabName === "shift-box") renderShiftBox(); if(activeTabName==="manager-report")renderManagerReport(); }
       if (staffConnection !== connection) return;

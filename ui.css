@@ -323,8 +323,10 @@ body:not(:has(#tab-pos.active)) .live-bill-bar { display: none; }
 .menu-item:hover { transform: none; }
 .menu-item:focus-visible, .nav-tabs button:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 .menu-item .name { font-size: 14px; }
-.menu-item-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
-.menu-add { border: 1px solid var(--border); border-radius: 7px; padding: 4px 6px; font-size: 11px; font-weight: 700; background: var(--amber-soft); color: var(--text); }
+.pos-menu-card .search-wrap input { padding-inline-end: 46px; }
+#clearMenuSearch { position: absolute; inset-inline-end: 0; top: 0; width: 44px; height: 100%; background: none; border: 0; color: var(--muted); font-size: 23px; }
+#categoryPills .pill { min-height: 40px; }
+#categoryPills small { margin-inline-start: 3px; font-size: 10px; }
 .shop-entry-form { display: grid; gap: 8px; max-width: 520px; margin: 10px 0; }
 .shop-entry-form label { display: grid; gap: 4px; }
 .shop-entry-list { display: grid; gap: 6px; margin-top: 10px; }
@@ -386,14 +388,35 @@ body:not(:has(#tab-pos.active)) .live-bill-bar { display: none; }
 .notification-actions { display: flex; gap: 8px; margin-top: 12px; }
 #loginGreeting:not([hidden]) { display: block; font-size: 12px; color: var(--muted); }
 
-.quick-pay { display: flex; gap: 6px; margin-block: 4px; }
-.quick-pay button { min-height: 38px; flex: 1; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); }
+.quick-pay { display: flex; gap: 6px; margin-block: 5px; }
+.quick-pay[hidden] { display: none; }
+.quick-pay button { min-height: 40px; flex: 1; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--text); font-weight: 700; }
+.quick-pay button[aria-pressed="true"] { border-color: #fbb15c; background: #fbb15c; color: #111827; }
+.live-bill-details { display: grid; gap: 2px 8px; align-items: center; grid-template-columns: auto minmax(0,1fr); text-align: left; color: #f1f5f9; background: none; border: 0; border-radius: 9px; cursor: pointer; padding: 4px 6px; min-width: 0; min-height: 44px; }
+#barItemCount { grid-column: 1/-1; font-size: 11px; color: #cbd5e1; }
+#barGrandTotal { font-size: 18px; overflow-wrap: anywhere; }
+.live-bill-link { color: #ffb454; font-size: 11px; font-weight: 700; }
+.live-bill-save { width: auto; min-width: 86px; padding-inline: 12px; flex: none; }
+.live-payment-label { margin: 4px 0; font-size: 12px; font-weight: 700; color: #cbd5e1; }
+.live-cart-empty { font-size: 11px; color: #cbd5e1; }
+.live-chip button { width: 30px; height: 30px; }
+[data-primary-checkout]:disabled { opacity: .55; cursor: default; }
+.cart-row small, .cart-empty { color: var(--muted); }
+.cart-empty { text-align: center; font-size: 12px; padding: 12px; }
+.cart-row [data-cart-amount] { text-align: right; }
 .sales-filter { display: grid; gap: 6px; }
-.menu-item-wrap { position: relative; min-width: 0; }
-.menu-item-wrap .menu-item { width: 100%; height: 100%; }
-.favorite-item { position: absolute; inset-inline-end: 4px; top: 4px; width: 36px; height: 36px; border: 0; border-radius: 8px; color: var(--text); background: var(--card); font-size: 20px; }
+.menu-item-wrap { position: relative; min-width: 0; display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--border); background: var(--card); border-radius: 14px; }
+.menu-item-wrap .menu-item { width: 100%; min-height: 75px; align-items: flex-start; border: 0; padding: 10px 10px 4px; border-radius: 13px; background: transparent; box-shadow: none; gap: 4px; }
+.menu-item-wrap[data-in-cart="true"] { border-color: var(--brand-accent, var(--amber)); }
+.menu-item-wrap .menu-item :is(.cat,.name) { max-width: 100%; padding-inline-end: 34px; overflow-wrap: anywhere; }
+.favorite-item { position: absolute; inset-inline-end: 2px; top: 2px; width: 42px; height: 42px; border: 0; border-radius: 8px; color: var(--muted); background: var(--card); font-size: 18px; cursor: pointer; }
 .favorite-item[aria-pressed="true"] { color: var(--amber); }
-.menu-item-wrap .name { padding-inline-end: 27px; }
+.menu-stepper { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 2px; align-items: center; background: var(--input-bg); border-radius: 10px; min-width: 0; margin: 4px; }
+.menu-stepper button { width: 44px; height: 44px; border: 0; border-radius: 9px; color: var(--text); background: transparent; font-size: 19px; font-weight: 750; cursor: pointer; touch-action: manipulation; }
+.menu-stepper button.menu-add { grid-column: 3; color: #111827; background: #fbb15c; }
+.menu-quantity { grid-column: 2; text-align: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.menu-empty { grid-column: 1/-1; margin: 0; padding: 24px 8px; text-align: center; color: var(--muted); }
+:is(.menu-stepper,.quick-pay,.search-wrap) button:focus-visible, .favorite-item:focus-visible, .live-bill-details:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 
 .receipt-printer-switch {
   display: inline-flex;
@@ -581,8 +604,8 @@ html.ravi-post-login { --ravi-nav-height: calc(62px + var(--ravi-safe-bottom)); 
 }
 @media(max-width:840px){
  .ravi-post-login .live-bill-bar{bottom:var(--ravi-nav-height);padding:10px max(12px,var(--ravi-safe-right)) 10px max(12px,var(--ravi-safe-left));z-index:60;border-radius:16px 16px 0 0}
- .ravi-post-login body:has(#tab-pos.active){padding-bottom:calc(var(--ravi-nav-height) + 160px)}
- .ravi-post-login body:has(#tab-pos.active):has(#liveBillBar [data-split-payment]:not([hidden])){padding-bottom:calc(var(--ravi-nav-height) + 220px)}
+ .ravi-post-login body:has(#tab-pos.active){padding-bottom:calc(var(--ravi-nav-height) + 180px)}
+ .ravi-post-login body:has(#tab-pos.active):has(#liveBillBar [data-split-payment]:not([hidden])){padding-bottom:calc(var(--ravi-nav-height) + 235px)}
  .ravi-post-login .container{padding:12px max(12px,var(--ravi-safe-right)) 12px max(12px,var(--ravi-safe-left))}
  .ravi-post-login .menu-grid{max-height:none;overflow:visible}
 }
@@ -846,6 +869,7 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .segmented-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
 .segmented-tabs>button{padding:10px 12px;min-height:40px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--card);font-weight:700}
 .segmented-tabs>button.selected,.segmented-tabs>button:focus-visible{background:#172033;color:#ffb45c;border-color:#172033}
+.segmented-tabs>button[aria-pressed="true"]{background:var(--brand-surface);color:var(--brand-accent);border-color:var(--brand-accent)}
 .home-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 .home-metrics>.card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:14px;text-align:left;color:var(--text);margin:0}
 .home-metrics strong{font-size:clamp(20px,2.5vw,28px);color:var(--text);max-width:100%;overflow-wrap:anywhere}
@@ -897,6 +921,18 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .counter-toolbar .counter-title{margin-bottom:0}
 .counter-tools{display:flex;gap:6px;flex-wrap:wrap}
 .counter-tools button[hidden]{display:none}
+.stock-reorder-heading,.kitchen-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stock-reorder-heading h2,.kitchen-heading h2{margin:0}
+.stock-reorder-heading button,.kitchen-heading button,.kitchen-ticket button{min-height:44px}
+#raviKitchenDialog{width:min(96vw,1100px);max-width:96vw;max-height:calc(100dvh - var(--ravi-safe-top) - var(--ravi-safe-bottom) - 16px);overflow:auto}
+.kitchen-orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.kitchen-ticket{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kitchen-ticket :is(h3,p){margin:0;overflow-wrap:anywhere}
+.kitchen-ticket button{margin-top:auto;align-self:flex-start;border-color:var(--brand-accent);color:var(--brand-accent)}
+.kitchen-ticket-status{font-size:12px;font-weight:700;color:var(--muted)}
+.kitchen-ticket[data-waiting="true"]{border-inline-start:4px solid var(--amber)}
+.kitchen-ticket[data-waiting="true"] .kitchen-ticket-status{color:var(--brand-accent)}
+.kitchen-ticket[data-status="ready"]{border-inline-start:4px solid var(--green)}
 #shopDraftStatus{font-size:12px;color:var(--muted);margin:8px 0 0}
 #heldBillRows{max-height:55vh;overflow-y:auto}
 #heldBillRows .staff-bill-row{flex-wrap:wrap}
@@ -909,6 +945,17 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .ops-list-row{padding:12px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 #opsTablesGrid{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 #opsCurrentOrder{font-size:.78rem;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#opsUndo:disabled{opacity:.5;cursor:default}
+.ravi-post-login #categoryPills .pill{background:var(--input-bg);color:var(--text);border-color:var(--border);box-shadow:none}
+.ravi-post-login #categoryPills .pill.active{background:var(--brand-surface);color:var(--brand-accent);border-color:var(--brand-accent)}
+@media(max-width:840px){
+ .ravi-post-login #tab-pos .pos-menu-card{padding:8px}
+ .ravi-post-login #tab-pos .counter-title{font-size:16px}
+ .ravi-post-login .live-bill-bar{padding-block:6px}
+ .ravi-post-login .live-chips{padding-bottom:4px;margin-bottom:2px}
+ .ravi-post-login .quick-pay{margin-block:4px}
+ .ravi-post-login .quick-pay button{min-height:38px}
+}
 #opsTargetRows progress{width:100%;accent-color:var(--amber);height:14px}
 #opsComponentHelp,#opsIngredientHelp{display:block;max-height:100px;overflow:auto;overflow-wrap:anywhere}
 #opsFeatureToggles .team-toggle{padding:10px 0}

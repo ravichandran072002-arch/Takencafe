@@ -104,16 +104,41 @@ const server=http.createServer((r,s)=>{
  await p.evaluate(()=>switchTab('pos',document.getElementById('nav-pos')));
  await p.locator('.menu-item[data-id="1"]').click();
  assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹10.00');
- await p.locator('.menu-item[data-id="1"]').click();
+ const firstCartPlus=await p.locator('#cartListDesk button[aria-label="Add one Tea"]').elementHandle();
+ await p.locator('[data-menu-add="1"]').click();
  assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹20.00');
+ assert.equal(await firstCartPlus.evaluate(el=>el.isConnected),true,'Quantity changes keep the cart controls mounted');
+ await p.locator('[data-menu-decrement="1"]').click();
+ assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹10.00');
+ await p.locator('#searchMenu').fill('tea drinks');
+ await p.locator('#searchMenu').press('Enter');
+ assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹20.00');
+ await p.locator('#clearMenuSearch').click();
+ assert.equal(await p.locator('#searchMenu').inputValue(),'');
  await p.evaluate(()=>setReceiptPrinter(true));
  assert.ok((await p.locator('[data-primary-checkout]').allTextContents()).every(s=>s.trim()==='Print & Save'));
  await p.evaluate(()=>setReceiptPrinter(false));
  assert.ok((await p.locator('[data-primary-checkout]').allTextContents()).every(s=>s.trim()==='Save'));
  await p.evaluate(()=>selectBillPayment('UPI'));
+ assert.equal(await p.locator('[data-pay-mode="UPI"]').getAttribute('aria-pressed'),'true');
  await p.locator('[data-primary-checkout]:visible').first().click();
  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('tc_bills')));
  assert.equal(saved.find(b=>b.uid!=='legacy').total,20);assert.equal(saved.find(b=>b.uid!=='legacy').billedBy,'owner');assert.equal(saved.find(b=>b.uid==='legacy').total,10);
+ assert.equal(await p.locator('[data-primary-checkout]:visible').first().isDisabled(),true);
+ await p.locator('[data-category="Top sellers"]').click();
+ assert.equal(await p.locator('[data-category="Top sellers"]').getAttribute('aria-pressed'),'true');
+ assert.ok(await p.locator('[data-menu-card="1"]').isVisible());
+ await p.locator('[data-category="All"]').click();
+ await p.evaluate(()=>{
+  window.qaStock=shopEntries;
+  shopEntries=[...shopEntries,{kind:'stock',uid:'qa-stock',menuItemId:1,note:'Tea',amount:3,updatedAt:Date.now()+1,manufactured:'2026-01-01',expiry:'2080-01-01'}];
+  switchTab('stock',document.getElementById('nav-stock'));
+ });
+ assert.match(await p.locator('#stockReorderRows').textContent(),/Tea · 3 remaining · Low at 5/);
+ const [reorderFile]=await Promise.all([p.waitForEvent('download'),p.locator('#exportStockReorder').click()]);
+ assert.match(reorderFile.suggestedFilename(),/^RAVI_Reorder_.*\.xlsx$/);
+ await p.evaluate(()=>{shopEntries=window.qaStock;delete window.qaStock;});
+ console.log('PASS fast counter controls, top sellers, and Owner reorder export');
  console.log('PASS live cart, printer button, checkout attribution and old bill retained');
  await p.evaluate(()=>switchTab('summary',document.getElementById('nav-summary')));
  await p.locator('.report-kpi').filter({hasText:"Today's Total Sales"}).click();
@@ -398,6 +423,21 @@ const server=http.createServer((r,s)=>{
  await p.locator("#opsProductDialog button[type=submit],#opsProductDialog .btn-primary").click();
  assert.equal(await p.evaluate(()=>cart[0].price),95);assert.match(await p.evaluate(()=>cart[0].name),/Large.*Extra cheese/);
  await p.locator("#opsUndo").click();assert.equal(await p.evaluate(()=>cart.length),0);
+ await p.evaluate(()=>{
+  window.qaKitchen=opsData();
+  const now=Date.now();
+  safeStorageSet(opsScope(),{...window.qaKitchen,orders:[
+   {id:'qa-o1',status:'preparing',tableName:'Table 1',at:now-11*60000,items:[{name:'Tea',qty:2}]},
+   {id:'qa-o2',status:'ready',tableName:'Table 2',at:now-3*60000,items:[{name:'Toast',qty:1}]}
+  ]});
+  document.getElementById('raviKitchenDialog').showModal();raviKitchenRender();
+ });
+ await p.locator('[data-kitchen-filter="preparing"]').click();
+ assert.match(await p.locator('.kitchen-ticket[data-waiting="true"]').textContent(),/Table 1.*11 min.*Waiting/s);
+ await p.locator('[data-kitchen-filter="ready"]').click();
+ assert.equal(await p.locator('.kitchen-ticket').count(),1);
+ assert.match(await p.locator('.kitchen-ticket').textContent(),/Table 2/);
+ await p.evaluate(()=>{document.getElementById('raviKitchenDialog').close();kitchenFilter='active';safeStorageSet(opsScope(),window.qaKitchen);delete window.qaKitchen;});
  await p.locator("#opsDetails").click();await p.locator("#opsDetailsDialog input[name=customerRef]").fill("QA member");await p.locator("#opsDetailsDialog select").selectOption("Table 1");await p.locator("#opsDetailsDialog .btn-primary").click();
  assert.match(await p.locator("#opsCurrentOrder").textContent(),/Table 1.*QA member/);
  await p.evaluate(()=>{switchTab("summary",document.getElementById("nav-summary"));});
