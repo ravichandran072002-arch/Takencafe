@@ -179,6 +179,59 @@ const server=http.createServer((r,s)=>{
  await p.evaluate(()=>setAppTheme('day'));
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'day');
  assert.equal(await p.locator('button').filter({hasText:'Export Items (.xlsx)'}).count(),1);
+ const cashier=await newPage({width:393,height:852},false);
+ await login(cashier,'staff','worker','1234','Staff');
+ await cashier.waitForFunction(()=>activeTabName==='home'&&menu.some(item=>item.id===1));
+ await cashier.context().setOffline(true);
+ await cashier.clock.setFixedTime(new Date('2026-12-16T18:31:00Z'));
+ await cashier.evaluate(()=>{
+  const now=Date.now(),shop=RaviCloud.staffShopLink(),today=getTodayDDMMYYYY();
+  const saved=(billNo,total,cloud,day=today,timestamp=now)=>({uid:billNo,billNo,total,sub:total,date:day,time:'12:01 AM',timestamp,cloud,items:[]});
+  const own={id:'worker',endpoint:shop,uploadedAt:-1};
+  bills=[saved('CANCELLED-TODAY',40,own),saved('OWN-TODAY',60,own),
+   saved('OWN-YESTERDAY',200,own,getTodayDDMMYYYY(new Date(now-120000)),now-120000),
+   saved('OTHER-STAFF',500,{...own,id:'other'}),saved('OTHER-SHOP',600,{...own,endpoint:shop+'-other'}),saved('OWNER-TODAY',700,null)];
+  receiveBillCancellations([{billId:'CANCELLED-TODAY',status:'cancelled',updatedAt:now}]);
+  refreshVisibleSession();
+ });
+ assert.ok(await cashier.locator('#homeSalesHero').isVisible());
+ assert.equal(await cashier.locator('#homeSalesAmount').textContent(),'₹60');
+ assert.equal(await cashier.locator('#homeBillCount').textContent(),'1 bill');
+ assert.equal(await cashier.locator('#homeMetrics').isVisible(),false);
+ await cashier.locator('#homeMyBills').click();
+ assert.equal(await cashier.locator('#myBillList .staff-bill-row').count(),2);
+ assert.match(await cashier.locator('#myBillList').textContent(),/OWN-TODAY/);
+ assert.doesNotMatch(await cashier.locator('#myBillList').textContent(),/YESTERDAY|OTHER|OWNER/);
+ await cashier.locator('#nav-pos').click();
+ await cashier.locator('[data-menu-add="1"]').click();
+ await cashier.locator('#liveBillBar [data-primary-checkout]').click();
+ await cashier.locator('#nav-home').click();
+ assert.equal(await cashier.locator('#homeSalesAmount').textContent(),'₹70');
+ await cashier.locator('#homeMyBills').click();
+ assert.equal(await cashier.locator('#myBillList .staff-bill-row').count(),3);
+ await cashier.clock.setFixedTime(new Date('2026-12-17T18:31:00Z'));
+ await cashier.evaluate(()=>refreshVisibleSession());
+ assert.equal(await cashier.locator('#myBillList').textContent(),'No bills saved today.');
+ assert.equal(await cashier.evaluate(()=>bills.length),7);
+ await cashier.context().close();
+ console.log('PASS Staff own sales and today-only My Bills, offline checkout, cancellations and midnight IST');
+
+ const localCashier=await newPage({width:393,height:852},false);
+ await localCashier.evaluate(()=>{
+  authUsers.push({uid:'qa-local-staff',username:'localworker',role:'Staff',password:'qa-local-password'});
+  const date=getTodayDDMMYYYY(),time=getNowTimeIST();
+  bills=[{uid:'local-mine',billNo:'LOCAL-MINE',billedBy:'LocalWorker',date,time,total:25,items:[]},
+   {uid:'local-other',billNo:'LOCAL-OTHER',billedBy:'another',date,time,total:70,items:[]}];
+ });
+ await login(localCashier,'staff','localworker','qa-local-password','Staff');
+ await localCashier.waitForFunction(()=>activeTabName==='home');
+ assert.equal(await localCashier.locator('#homeSalesAmount').textContent(),'₹25');
+ await localCashier.locator('#homeMyBills').click();
+ assert.equal(await localCashier.locator('#myBillList .staff-bill-row').count(),1);
+ assert.match(await localCashier.locator('#myBillList').textContent(),/LOCAL-MINE/);
+ await localCashier.context().close();
+ console.log('PASS Device Staff sees only their own sales and bills');
+
  await p.evaluate(()=>updateManagerPermissions('all',true));
  assert.equal(req('manager.promote',{...owner,target:'worker'}).ok,true);
  console.log('PASS post-login modes, reports export, owner manager control');

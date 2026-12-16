@@ -874,7 +874,8 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .home-metrics>.card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:14px;text-align:left;color:var(--text);margin:0}
 .home-metrics strong{font-size:clamp(20px,2.5vw,28px);color:var(--text);max-width:100%;overflow-wrap:anywhere}
 .home-metrics small{font-size:12px;color:var(--muted)}
-#homeSalesHero{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+#homeSalesHero:not([hidden]){display:flex;flex-direction:column;gap:4px;margin-top:12px}
+#homeMetrics[hidden],#homeStockWarning[hidden]{display:none}
 #homeSalesHero strong{color:#ffb45c;font-size:30px}
 .home-stock-warning{display:block;width:100%;text-align:left;color:var(--amber);font-weight:700;margin:6px 0 16px}
 .report-quick-actions{display:flex;gap:10px;margin:12px 0}

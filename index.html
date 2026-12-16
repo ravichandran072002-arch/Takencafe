@@ -524,7 +524,7 @@
   <div class="container">
     <section id="tab-home" class="section">
       <div class="team-home-welcome">
-        <div><small>Fast Counter</small><h2>New Bill</h2><p id="teamHomeShop">RAVI POS</p><p id="teamHomeIdentity"></p><p class="counter-caption" id="homeSyncInfo">Instant local save · Automatic sync</p><div id="homeSalesHero" hidden><small>Today’s sales</small><strong id="homeSalesAmount">₹0</strong><small id="homeBillCount"></small></div></div>
+        <div><small>Fast Counter</small><h2>New Bill</h2><p id="teamHomeShop">RAVI POS</p><p id="teamHomeIdentity"></p><p class="counter-caption" id="homeSyncInfo">Instant local save · Automatic sync</p><div id="homeSalesHero" hidden><small id="homeSalesLabel">Today’s sales</small><strong id="homeSalesAmount">₹0</strong><small id="homeBillCount"></small></div></div>
         <button class="btn btn-green" onclick="switchTab('pos',document.getElementById('nav-pos'))">Open POS →</button>
       </div>
       <div id="homeMetrics" class="home-metrics" hidden>
@@ -555,7 +555,7 @@
         <div class="team-home-grid">
           <button class="card" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><strong>Expenses</strong><small>Record expenses</small></button>
           <button class="card" onclick="switchTab('stock',document.getElementById('nav-stock'))"><strong>Stock</strong><small>Check inventory</small></button>
-          <button class="card" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><strong>My Bills</strong><small>Saved bills</small></button>
+          <button class="card" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><strong>My Bills</strong><small>Today’s saved bills</small></button>
         </div>
       </section>
       <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><button class="mini-btn" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');showTeamPanel('activity')">View all →</button></div><ul id="homeMajorActions"></ul></section>
@@ -724,7 +724,7 @@
 
     <section id="tab-my-bills" class="section">
       <div class="card">
-        <h2 class="card-title">My saved bills</h2>
+        <h2 class="card-title">My bills today</h2>
         <div class="shop-entry-list" id="myBillList"></div>
         <button type="button" class="mini-btn" id="moreMyBills" onclick="myBillLimit += 50; renderMyBills()" hidden>Show more</button>
       </div>
@@ -2037,7 +2037,7 @@
       document.getElementById("homeMenu").hidden = !managerPerm("menuEdit");
       document.getElementById("homeAttendance").hidden = !account.hasAttendanceAccess;
       document.getElementById("homeMessages").hidden = manager && !managerPerm("shiftMessages");
-      document.getElementById("homeMyBills").hidden = !isCloudStaff();
+      document.getElementById("homeMyBills").hidden = !canViewMyBills();
       document.getElementById("homeAdminGroup").hidden = !owner && !managerPerm("menuEdit");
       document.getElementById("homeRecentActions").hidden = !owner;
       document.getElementById("homeMenuCount").textContent = menu.length + " active items";
@@ -2066,13 +2066,20 @@
       renderShopEntries();opsRender();
     }
     function refreshHomeMetrics(){
-      const shown=sessionStorage.getItem("tc_session_logged")==="1"&&getLoggedAccount().role==="Owner";
-      document.getElementById("homeMetrics").hidden=!shown; document.getElementById("homeSalesHero").hidden=!shown;
-      if(!shown){document.getElementById("homeStockWarning").hidden=true;return;}
-      const day=parseAnyDateToISO(getTodayDDMMYYYY()), rows=activeSales().filter(b=>parseAnyDateToISO(b.date)===day), ex=expenses.filter(e=>parseAnyDateToISO(e.date)===day);
-      const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0);
-      document.getElementById("homeSalesAmount").textContent=moneyLabel(sum(rows,b=>Number(b.total||0)));
-      document.getElementById("homeBillCount").textContent=rows.length+" bills";
+      const owner = sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role === "Owner";
+      const ownSales = canViewMyBills();
+      document.getElementById("homeMetrics").hidden = !owner;
+      document.getElementById("homeSalesHero").hidden = !owner && !ownSales;
+      document.getElementById("homeStockWarning").hidden = true;
+      if (!owner && !ownSales) return;
+      const day = parseAnyDateToISO(getTodayDDMMYYYY());
+      const rows = owner ? activeSales().filter(bill => parseAnyDateToISO(bill.date) === day) : activeSales(myBillsToday(day));
+      const sum = (records, amount) => records.reduce((total, record) => total + amount(record), 0);
+      document.getElementById("homeSalesLabel").textContent = owner ? "Today’s sales" : "My sales today";
+      document.getElementById("homeSalesAmount").textContent = moneyLabel(sum(rows, bill => Number(bill.total || 0)));
+      document.getElementById("homeBillCount").textContent = rows.length + (rows.length === 1 ? " bill" : " bills");
+      if (!owner) return;
+      const ex = expenses.filter(expense => parseAnyDateToISO(expense.date) === day);
       document.getElementById("homeDrawer").textContent=moneyLabel(computeDrawer(day).available);
       document.getElementById("homeOnline").textContent=moneyLabel(sum(rows,billOnlineAmount));
       document.getElementById("homeExpenses").textContent=moneyLabel(sum(ex,e=>Number(e.amount||0)));
@@ -2507,8 +2514,14 @@
         && sessionStorage.getItem("tc_logged_uid")?.startsWith("cloud-staff:");
     }
 
+    function canViewMyBills() {
+      return sessionStorage.getItem("tc_session_logged") === "1"
+        && (isCloudStaff() || getLoggedAccount().role === "Staff");
+    }
+
     function applyRolePermissionsUI() {
       const cloudStaff = isCloudStaff();
+      const showMyBills = canViewMyBills();
       applyThemeUI();
       const canConfigure = canConfigureBilling();
       document.getElementById("billingPreferencesNav").hidden = true;
@@ -2539,15 +2552,17 @@
       renderTeamHome();
       renderMajorActions();
       document.getElementById("cloudStaffLogout").hidden = !cloudStaff;
-      document.getElementById("nav-my-bills").hidden = !cloudStaff;
+      document.getElementById("nav-my-bills").hidden = !showMyBills;
       document.getElementById("myBillList").replaceChildren();
       if (typeof RaviCloud !== "undefined" && !RaviCloud.ownerConnected() && !managerPerm("shiftMessages")) {
         for (const select of document.querySelectorAll("[data-staff-recipient]")) {
           select.replaceChildren(new Option("Select staff", ""));
         }
       }
-      if (!cloudStaff && activeTabName === "my-bills") switchTab("pos", document.getElementById("nav-pos"));
-      if (cloudStaff && activeTabName === "my-bills") renderMyBills();
+      if (activeTabName === "my-bills") {
+        if (showMyBills) renderMyBills();
+        else switchTab("pos", document.getElementById("nav-pos"));
+      }
       document.querySelector('[data-settings-button="appearance"]').hidden = getLoggedAccount().role !== "Owner";
       if (cloudStaff && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(activeTabName)) switchTab("pos", document.getElementById("nav-pos"));
       const acc = getLoggedAccount();
@@ -3111,7 +3126,7 @@
 
     function switchTab(tab, btn) {
       if(activeTabName==="settings"&&tab!=="settings"&&shopDraftDirty){if(!discardShopDraft())return;applySettingsToInputs();}
-      if (tab === "my-bills" && !isCloudStaff()) return;
+      if (tab === "my-bills" && !canViewMyBills()) return;
       const manager = getLoggedAccount().role === "Manager";
       if(tab==="summary"&&manager&&managerPerm("salesReports"))tab="manager-report";
       if(tab==="manager-report"&&(!manager||!managerPerm("salesReports")))return;
@@ -3596,26 +3611,52 @@
     }
 
     let myBillLimit = 50;
+    function myBillsToday(day = parseAnyDateToISO(getTodayDDMMYYYY())) {
+      if (!canViewMyBills()) return [];
+      const cloudStaff = isCloudStaff();
+      if (cloudStaff && (typeof RaviCloud === "undefined" || !RaviCloud.staffActive())) return [];
+      const staffName = getLoggedAccount().username.trim().toLowerCase();
+      return bills.filter(bill => {
+        if (parseAnyDateToISO(bill.date || restoreBillDateTime(bill).date) !== day) return false;
+        if (cloudStaff) return RaviCloud.ownsRecord(bill);
+        return !bill.cloud && !String(bill.uid || "").startsWith("s:")
+          && String(bill.billedBy || bill.actorName || "").trim().toLowerCase() === staffName;
+      });
+    }
+
     function renderMyBills() {
       const list = document.getElementById("myBillList");
       const more = document.getElementById("moreMyBills");
       list.replaceChildren();
       more.hidden = true;
-      if (!isCloudStaff()) return;
-      const ownBills = bills.filter(RaviCloud.ownsRecord);
-      if (!ownBills.length) list.textContent = "No saved bills on this device.";
+      if (!canViewMyBills()) return;
+      const ownBills = myBillsToday();
+      if (!ownBills.length) list.textContent = "No bills saved today.";
       for (const bill of ownBills.slice(0, myBillLimit)) {
         const row = document.createElement("div");
         row.className = "staff-bill-row";
         const detail = document.createElement("span");
-        detail.textContent = `${bill.billNo} · ${bill.date} ${bill.time} · ₹${bill.total}`;
+        detail.textContent = `${bill.billNo} · ${bill.time || ""} · ${moneyLabel(bill.total)} · ${cancellationLabel(bill)}`;
         const view = document.createElement("button");
         view.type = "button";
         view.className = "mini-btn view";
         view.textContent = "View";
-        view.addEventListener("click", () => openReceiptByUid(bill.uid || bill.billNo));
-        detail.textContent+=" · "+cancellationLabel(bill);const cancel=document.createElement("button");cancel.className="mini-btn";cancel.type="button";cancel.textContent=["pending","cancelled"].includes(cancellationFor(bill)?.status)?"Status":"Request cancel";cancel.onclick=()=>openCancellationDialog(String(bill.uid||bill.billNo));
-        row.append(detail, view,cancel);
+        view.addEventListener("click", () => {
+          if (myBillsToday().includes(bill)) openReceipt(bill);
+          else renderMyBills();
+        });
+        row.append(detail, view);
+        if (isCloudStaff()) {
+          const cancel = document.createElement("button");
+          cancel.className = "mini-btn";
+          cancel.type = "button";
+          cancel.textContent = ["pending", "cancelled"].includes(cancellationFor(bill)?.status) ? "Status" : "Request cancel";
+          cancel.onclick = () => {
+            if (myBillsToday().includes(bill)) openCancellationDialog(String(bill.uid || bill.billNo));
+            else renderMyBills();
+          };
+          row.append(cancel);
+        }
         list.append(row);
       }
       more.hidden = ownBills.length <= myBillLimit;
@@ -5180,8 +5221,21 @@
       });
     }
 
-    setInterval(() => { if (sessionStorage.getItem("tc_session_logged") === "1" && navigator.onLine && !document.hidden) triggerBackgroundSync(); }, 25000);
-    document.addEventListener("visibilitychange", () => { if (sessionStorage.getItem("tc_session_logged") === "1" && !document.hidden && navigator.onLine) triggerBackgroundSync(); });
+    let staffBillingDay = "";
+    function refreshVisibleSession() {
+      if (sessionStorage.getItem("tc_session_logged") !== "1" || document.hidden) return;
+      if (canViewMyBills() && ["home", "my-bills"].includes(activeTabName)) {
+        const day = parseAnyDateToISO(getTodayDDMMYYYY());
+        if (day !== staffBillingDay) {
+          staffBillingDay = day;
+          if (activeTabName === "home") refreshHomeMetrics();
+          else { myBillLimit = 50; renderMyBills(); }
+        }
+      }
+      if (navigator.onLine) triggerBackgroundSync();
+    }
+    setInterval(refreshVisibleSession, 25000);
+    document.addEventListener("visibilitychange", refreshVisibleSession);
 
     document.addEventListener("keydown", event => {
       if (event.repeat || !event.altKey || event.ctrlKey || event.metaKey || activeTabName !== "pos"
