@@ -56,12 +56,19 @@ const server=http.createServer((r,s)=>{
  assert.equal(await p.locator('#shopAccountLoginHelp').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
  assert.match(await p.locator('#shopAccountLoginHelp').textContent(),/Full shop/);
  await login(p,'owner','owner','X'.repeat(24),'Owner');
- assert.match(await p.locator('#teamOwnerTag').textContent(),/Owner Name: owner/);
- assert.equal(await p.evaluate(()=>activeTabName),'home');
+ assert.equal(await p.locator('#teamOwnerTag').textContent(),'Hi, owner');
+ assert.equal(await p.evaluate(()=>activeTabName),'pos');
  assert.equal(await p.locator('#mainNav button:visible').count(),5);
- assert.ok(await p.getByRole('heading',{name:'Daily Operations'}).isVisible());
- assert.ok(await p.getByRole('heading',{name:'Admin & Setup'}).isVisible());
- console.log('PASS prototype Home landing, groups and five bottom navigation tabs');
+ await p.locator('#nav-home').click();
+ assert.ok(await p.getByRole('heading',{name:'Quick actions'}).isVisible());
+ await p.locator('#nav-more').click();
+ await p.getByRole('button',{name:/Team Access Accounts/}).click();
+ assert.ok(await p.getByRole('heading',{name:'Manage existing users'}).isVisible());
+ assert.equal(await p.locator('#nav-more').getAttribute('aria-current'),'page');
+ await p.locator('#nav-more').click();
+ await p.getByRole('button',{name:/Reorder list Low-stock/}).click();
+ assert.ok(await p.locator('#stockReorderCard').isVisible());
+ console.log('PASS Billing landing, Home shortcuts, and grouped shop tools open working screens');
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
@@ -181,7 +188,11 @@ const server=http.createServer((r,s)=>{
  assert.equal(await p.locator('button').filter({hasText:'Export Items (.xlsx)'}).count(),1);
  const cashier=await newPage({width:393,height:852},false);
  await login(cashier,'staff','worker','1234','Staff');
- await cashier.waitForFunction(()=>activeTabName==='home'&&menu.some(item=>item.id===1));
+ await cashier.waitForFunction(()=>activeTabName==='pos'&&menu.some(item=>item.id===1));
+ await cashier.locator('#nav-more').click();
+ assert.equal(await cashier.locator('#tab-more [data-shop-tool="settings"]:visible').count(),0);
+ assert.equal(await cashier.locator('#tab-more [data-shop-tool="drawer"]:visible').count(),0);
+ await cashier.locator('#nav-home').click();
  await cashier.context().setOffline(true);
  await cashier.clock.setFixedTime(new Date('2026-12-16T18:31:00Z'));
  await cashier.evaluate(()=>{
@@ -224,7 +235,8 @@ const server=http.createServer((r,s)=>{
    {uid:'local-other',billNo:'LOCAL-OTHER',billedBy:'another',date,time,total:70,items:[]}];
  });
  await login(localCashier,'staff','localworker','qa-local-password','Staff');
- await localCashier.waitForFunction(()=>activeTabName==='home');
+ await localCashier.waitForFunction(()=>activeTabName==='pos');
+ await localCashier.locator('#nav-home').click();
  assert.equal(await localCashier.locator('#homeSalesAmount').textContent(),'₹25');
  await localCashier.locator('#homeMyBills').click();
  assert.equal(await localCashier.locator('#myBillList .staff-bill-row').count(),1);
@@ -382,7 +394,7 @@ const server=http.createServer((r,s)=>{
  });
  console.log('PASS iPhone-safe header and navigation, report numbers fit with paise');
  // Compare real rendered app geometry with the supplied prototype's layout requirements.
- const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu']];
+ const screens=[['home'],['pos'],['settings','users'],['settings','security'],['staff'],['summary'],['shift-box'],['menu'],['more']];
  for(const [width,height] of [[360,780],[400,850],[800,1024],[1280,850],[1366,768]]){
   await p.setViewportSize({width,height});
   for(const mode of ['day','dark']){
@@ -402,11 +414,11 @@ const server=http.createServer((r,s)=>{
     assert.equal(result.bodyWidth,width,'Horizontal overflow: '+tab+' '+mode+' '+width);
     assert.equal(result.nav.bottom,height,'Bottom navigation must stay in viewport');
     assert.equal(result.navLabels.length,5,'Owner primary navigation count');
-    if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}
+    if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(width>=1200 ? result.primary[0].x>=result.nav.x+result.nav.w&&result.primary[0].bottom<=height : result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}
     if(tab==='pos'&&width<=840){assert.ok(result.liveBar.bottom<=result.nav.y,'Mobile bill bar overlaps nav');}
     if(panel==='users'){assert.equal(result.permissions.length,0);assert.ok(result.heading.includes('Manage existing users'));}
     console.log('UI_AUDIT',width,mode,tab,panel||'',JSON.stringify(result));
-    if(['home','pos','settings'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
+    if(['home','pos','settings','more'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
    }
   }
  }
@@ -433,13 +445,14 @@ const server=http.createServer((r,s)=>{
    });
    assert.ok(view.pageHeight<=height+2,'Page scroll: '+JSON.stringify(view));
    assert.ok(view.contentOverflow<=1,'Nested bill panel scroll: '+JSON.stringify(view));
-   assert.ok(view.controls.every(x=>x.height>0&&x.top>=view.card.top-1&&x.bottom<=view.nav.top+1),'Control outside screen: '+JSON.stringify(view));
+   const checkoutBottom=width>=1200?height:view.nav.top;
+   assert.ok(view.controls.every(x=>x.height>0&&x.top>=view.card.top-1&&x.bottom<=checkoutBottom+1),'Control outside screen: '+JSON.stringify(view));
    assert.ok(view.listScroll<=view.listClient+1,'Two-item bill must not scroll: '+JSON.stringify(view));
    assert.equal(view.grand,'₹166.00');
    await p.screenshot({path:'prototype-ui-qa/compact-bill-'+width+'x'+height+'-'+mode+'.png'});
    await p.evaluate(()=>{for(let i=1002;i<1030;i++)addToCart(i);});
    const long=await p.evaluate(()=>{const list=document.getElementById('cartListDesk'), content=document.querySelector('.desktop-bill-content'), nav=document.getElementById('mainNav').getBoundingClientRect(),last=list.lastElementChild.getBoundingClientRect();return {scroll:list.scrollHeight,client:list.clientHeight,top:list.scrollTop,last:last.bottom,listBottom:list.getBoundingClientRect().bottom,contentOverflow:content.scrollHeight-content.clientHeight,save:document.querySelector('.desktop-checkout-actions [data-primary-checkout]').getBoundingClientRect().bottom,total:document.getElementById('grandTotalDesk').getBoundingClientRect().bottom,nav:nav.top}});
-   assert.ok(long.scroll>long.client&&long.top>0&&long.last<=long.listBottom+1&&long.contentOverflow<=1&&long.save<=long.nav&&long.total<=long.nav,'Long bill: '+JSON.stringify(long));
+   assert.ok(long.scroll>long.client&&long.top>0&&long.last<=long.listBottom+1&&long.contentOverflow<=1&&long.save<=checkoutBottom&&long.total<=checkoutBottom,'Long bill: '+JSON.stringify(long));
    console.log('PASS COMPACT_BILL',width,height,mode,JSON.stringify({short:view.listClient,long:long.client,grand:view.grand}));
   }
  }
@@ -467,7 +480,7 @@ const server=http.createServer((r,s)=>{
 
  await p.evaluate(async()=>{await opsCall("ops.read");switchTab("settings",document.getElementById("nav-settings"));showSettingsPanel("advanced")});
  assert.equal(await p.locator("#opsFeatureToggles input").count(),9);
- await p.evaluate(async()=>{await opsSaveConfig(c=>{c.flags.variants=true;c.flags.targets=true;c.flags.tables=true;c.flags.customers=true;c.target=5000;c.tables=["Table 1","Table 2"];c.products["1000"]={variants:[{name:"Large",price:80}],addOns:[{name:"Extra cheese",price:15}],recipe:[],components:[]};});});
+ await p.evaluate(async()=>{await opsSaveConfig(c=>{c.flags.variants=true;c.flags.targets=true;c.flags.tables=true;c.flags.kitchen=true;c.flags.customers=true;c.target=5000;c.tables=["Table 1","Table 2"];c.products["1000"]={variants:[{name:"Large",price:80}],addOns:[{name:"Extra cheese",price:15}],recipe:[],components:[]};});});
  assert.ok(await p.locator("#opsFeatureToggles input").first().isChecked());
  await p.screenshot({path:"prototype-ui-qa/optional-features.png"});
  await p.evaluate(()=>{switchTab("pos",document.getElementById("nav-pos"));clearCart();addToCart(1000);});
@@ -493,6 +506,26 @@ const server=http.createServer((r,s)=>{
  await p.evaluate(()=>{document.getElementById('raviKitchenDialog').close();kitchenFilter='active';safeStorageSet(opsScope(),window.qaKitchen);delete window.qaKitchen;});
  await p.locator("#opsDetails").click();await p.locator("#opsDetailsDialog input[name=customerRef]").fill("QA member");await p.locator("#opsDetailsDialog select").selectOption("Table 1");await p.locator("#opsDetailsDialog .btn-primary").click();
  assert.match(await p.locator("#opsCurrentOrder").textContent(),/Table 1.*QA member/);
+ const saleCount=ctx.snapshot.bills.length;
+ const orderCount=(ctx.snapshot.opsOrders||[]).length;
+ await p.evaluate(()=>addToCart(1001));
+ await p.locator('#opsSendKitchen').evaluate(button=>{button.click();button.click();void opsOpenOrder();});
+ await p.waitForFunction(()=>Boolean(opsOrderId));
+ assert.equal(ctx.snapshot.opsOrders.length,orderCount+1);
+ assert.equal(ctx.snapshot.bills.length,saleCount);
+ assert.match(await p.locator('#opsSendKitchen').textContent(),/Sent to kitchen/);
+ await mobile.evaluate(()=>RaviCloud.syncStaff());
+ await mobile.locator('#nav-home').click();
+ await mobile.locator('#tab-home [data-shop-tool="kitchen"]').click();
+ const ticket=mobile.locator('.kitchen-ticket').filter({hasText:'Table 1'});
+ await ticket.getByRole('button',{name:'Mark preparing'}).click();
+ await ticket.getByRole('button',{name:'Mark ready'}).click();
+ await ticket.getByRole('button',{name:'Mark served'}).click();
+ await ticket.getByText('SERVED', {exact:false}).waitFor();
+ await mobile.locator('#raviKitchenDialog form button').click();
+ await p.evaluate(()=>opsCall('ops.read'));
+ assert.match(await p.locator('#opsCurrentOrder').textContent(),/Served/);
+ console.log('PASS double-tap-safe Kitchen send, second-device preparation and serving, and no bill recorded by sending');
  await p.evaluate(()=>{switchTab("summary",document.getElementById("nav-summary"));});
  assert.ok(await p.locator("#opsTargetPanel").isVisible());assert.ok(await p.locator("#opsCustomerPanel").isVisible());
  await p.screenshot({path:"prototype-ui-qa/advanced-reports.png"});

@@ -509,11 +509,13 @@
   <dialog id="deactivateTeamDialog" class="team-dialog"><h3>Deactivate User?</h3><p></p><form method="dialog" class="team-actions"><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-red" value="deactivate">Deactivate</button></form></dialog>
   <nav class="nav-tabs" id="mainNav" aria-label="Main navigation">
     <button id="nav-home" onclick="switchTab('home', this)"><span aria-hidden="true">⌂</span>Home</button>
-    <button class="active" id="nav-pos" onclick="switchTab('pos', this)"><span aria-hidden="true">₹</span>Billing</button>
+    <button class="active" id="nav-pos" aria-current="page" onclick="switchTab('pos', this)"><span aria-hidden="true">₹</span>Billing</button>
+    <button id="nav-kitchen" type="button" aria-haspopup="dialog" onclick="raviKitchenOpen()" hidden><span aria-hidden="true">♨</span>Kitchen</button>
     <button id="nav-staff" onclick="switchTab('staff', this)"><span aria-hidden="true">✉</span>Inbox</button>
     <button id="nav-summary" onclick="switchTab('summary', this)"><span aria-hidden="true">▤</span>Reports</button>
-    <button id="nav-settings" onclick="switchTab('settings', this)"><span aria-hidden="true">⚙</span>Settings</button>
-    <button class="secondary-nav" id="nav-my-bills" hidden onclick="switchTab('my-bills', this)">My Bills</button>
+    <button id="nav-my-bills" hidden onclick="switchTab('my-bills', this)"><span aria-hidden="true">▧</span>My Bills</button>
+    <button id="nav-more" onclick="switchTab('more', this)"><span aria-hidden="true">•••</span>More</button>
+    <button class="secondary-nav" id="nav-settings" onclick="switchTab('settings', this)">Settings</button>
     <button class="secondary-nav" id="nav-shift-box" hidden onclick="switchTab('shift-box', this)">Shift Box</button>
     <button class="secondary-nav" id="nav-expenses" onclick="switchTab('expenses', this)">Expenses</button>
     <button class="secondary-nav" id="nav-menu" onclick="switchTab('menu', this)">Menu Edit</button>
@@ -524,8 +526,8 @@
   <div class="container">
     <section id="tab-home" class="section">
       <div class="team-home-welcome">
-        <div><small>Fast Counter</small><h2>New Bill</h2><p id="teamHomeShop">RAVI POS</p><p id="teamHomeIdentity"></p><p class="counter-caption" id="homeSyncInfo">Instant local save · Automatic sync</p><div id="homeSalesHero" hidden><small id="homeSalesLabel">Today’s sales</small><strong id="homeSalesAmount">₹0</strong><small id="homeBillCount"></small></div></div>
-        <button class="btn btn-green" onclick="switchTab('pos',document.getElementById('nav-pos'))">Open POS →</button>
+        <div><h2 id="teamHomeShop">RAVI POS</h2><p id="teamHomeIdentity"></p><div id="homeSalesHero" hidden><small id="homeSalesLabel">Today’s sales</small><strong id="homeSalesAmount">₹0</strong><small id="homeBillCount"></small></div></div>
+        <button class="btn btn-primary" onclick="switchTab('pos',document.getElementById('nav-pos'))">New bill <span aria-hidden="true">→</span></button>
       </div>
       <div id="homeMetrics" class="home-metrics" hidden>
         <button class="card" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><small>Cash in drawer</small><strong id="homeDrawer">₹0</strong></button>
@@ -534,34 +536,70 @@
         <button class="card" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><small>Staff on duty</small><strong id="homeDuty">0</strong></button>
       </div><button id="homeStockWarning" class="card home-stock-warning" hidden onclick="switchTab('stock',document.getElementById('nav-stock'))"></button>
       <section class="home-group">
-        <div class="home-group-title"><h3>Daily Operations</h3><small>Core flow</small></div>
+        <div class="home-group-title"><h3>Quick actions</h3></div>
         <div class="team-home-grid">
-          <button class="card" id="homeShift" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><strong>Shift Box</strong><small>Current drawer cash</small></button>
-          <button class="card" id="homeAttendance" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><strong>Staff Attendance</strong><small>Staff check-in</small></button>
-          <button class="card" id="homeMessages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><strong>Shift &amp; Messages</strong><small>Team updates</small></button>
-          <button class="card" id="homeReports" onclick="switchTab('summary',document.getElementById('nav-summary'))"><strong>Reports</strong><small>Sales &amp; item export</small></button>
-        </div>
-      </section>
-      <section class="home-group" id="homeAdminGroup">
-        <div class="home-group-title"><h3>Admin &amp; Setup</h3><small>Controls</small></div>
-        <div class="team-home-stack">
-          <button class="card" id="homeMenu" onclick="switchTab('menu',document.getElementById('nav-menu'))"><span><strong>Menu Edit</strong><small id="homeMenuCount">Items &amp; prices</small></span><span aria-hidden="true">›</span></button>
-          <button class="card" id="homeTeam" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><span><strong>Team Access</strong><small>Users, Manager permissions &amp; Owners</small></span><span aria-hidden="true">›</span></button>
-          <button class="card" id="homeSettings" onclick="switchTab('settings',document.getElementById('nav-settings'))"><span><strong>Settings</strong><small>Security, PIN sync &amp; printer</small></span><span aria-hidden="true">›</span></button>
-        </div>
-      </section>
-      <section class="home-group">
-        <div class="home-group-title"><h3>Shop Tools</h3><small>Records</small></div>
-        <div class="team-home-grid">
-          <button class="card" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><strong>Expenses</strong><small>Record expenses</small></button>
-          <button class="card" onclick="switchTab('stock',document.getElementById('nav-stock'))"><strong>Stock</strong><small>Check inventory</small></button>
           <button class="card" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><strong>My Bills</strong><small>Today’s saved bills</small></button>
+          <button class="card" data-shop-tool="kitchen" hidden aria-haspopup="dialog" onclick="raviKitchenOpen()"><strong>Kitchen display</strong><small>Prepare and serve orders</small></button>
+          <button class="card" data-shop-tool="orders" hidden aria-haspopup="dialog" onclick="opsOrderList()"><strong>Open orders</strong><small>Tables and takeaway</small></button>
+          <button class="card" data-shop-tool="expenses" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><strong>Expenses</strong><small>Record a shop expense</small></button>
+          <button class="card" onclick="switchTab('stock',document.getElementById('nav-stock'))"><strong>Stock</strong><small>Inventory and expiry dates</small></button>
+          <button class="card" onclick="openStaffLoginModal()" aria-haspopup="dialog"><strong>My shift</strong><small>Punch in or out</small></button>
         </div>
       </section>
-      <section class="card home-recent" id="homeRecentActions"><div class="home-group-title"><h3>Recent Owner Actions</h3><button class="mini-btn" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users');showTeamPanel('activity')">View all →</button></div><ul id="homeMajorActions"></ul></section>
+    </section>
+    <section id="tab-more" class="section">
+      <h2 class="counter-title">Shop tools</h2>
+      <div class="shop-tool-groups">
+        <section class="home-group" data-shop-tool-group>
+          <div class="home-group-title"><h3>Counter &amp; inventory</h3></div>
+          <div class="team-home-stack">
+            <button class="card" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="menu" onclick="switchTab('menu',document.getElementById('nav-menu'))"><span><strong>Menu &amp; prices</strong><small id="homeMenuCount">Manage items</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="reorder" onclick="openShopTool('stock','stockReorderCard')"><span><strong>Reorder list</strong><small>Low-stock items and Excel export</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
+          </div>
+        </section>
+        <section class="home-group" data-shop-tool-group>
+          <div class="home-group-title"><h3>Sales &amp; customers</h3></div>
+          <div class="team-home-stack">
+            <button class="card" data-shop-tool="reports" onclick="switchTab('summary',document.getElementById('nav-summary'))"><span><strong>Sales reports</strong><small>View sales and export reports</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="settlements" onclick="openShopTool('summary','raviPlatformPanel')"><span><strong>Delivery settlements</strong><small>Swiggy and Zomato reconciliation</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="customers" onclick="openShopTool('summary','opsCustomerPanel')"><span><strong>Customers &amp; credit</strong><small>Purchase history and credit payments</small></span><span aria-hidden="true">›</span></button>
+          </div>
+        </section>
+        <section class="home-group" data-shop-tool-group>
+          <div class="home-group-title"><h3>Team</h3></div>
+          <div class="team-home-stack">
+            <button class="card" data-shop-tool="attendance" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><span><strong>Attendance</strong><small>Staff shifts and punch times</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><span><strong>Team Access</strong><small>Accounts and permissions</small></span><span aria-hidden="true">›</span></button>
+          </div>
+        </section>
+        <section class="home-group">
+          <div class="home-group-title"><h3>Setup &amp; account</h3></div>
+          <div class="team-home-stack">
+            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')"><span><strong>Shop settings</strong><small>Receipts, appearance and optional features</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('printer')"><span><strong>Receipt printer</strong><small>Turn printing on or off</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('sync')"><span><strong>Cloud &amp; Sync</strong><small>Google Drive, Sheets and backups</small></span><span aria-hidden="true">›</span></button>
+            <button class="card" onclick="logoutApp()"><span><strong>Switch account</strong><small>Return to sign in</small></span><span aria-hidden="true">›</span></button>
+          </div>
+        </section>
+      </div>
     </section>
     <div id="tab-pos" class="section active">
-      <div class="counter-toolbar"><h2 class="counter-title">Billing Counter</h2><div class="counter-tools"><button class="mini-btn" id="opsUndo" onclick="opsUndoLast()" hidden>Undo item</button><button class="mini-btn" id="opsDetails" onclick="opsOpenDetails()" hidden>Order details</button><button class="mini-btn" id="opsOrdersButton" onclick="opsOrderList()" hidden>Tables / Kitchen</button><span id="opsCurrentOrder" hidden></span><button class="mini-btn" id="heldBillButton" onclick="openHeldBills()" hidden>Held bills</button><button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button><button class="mini-btn" id="kitchenOrderButton" onclick="openKitchenOrder()" hidden>KOT / notes</button></div></div>
+      <div class="counter-toolbar">
+        <h2 class="counter-title">Billing</h2>
+        <div class="counter-tools">
+          <button class="mini-btn" id="opsSendKitchen" onclick="opsOpenOrder()" hidden>Send to kitchen</button>
+          <button class="mini-btn" id="opsOrdersButton" onclick="opsOrderList()" hidden>Open orders</button>
+          <button class="mini-btn" id="opsDetails" onclick="opsOpenDetails()" hidden>Order details</button>
+          <button class="mini-btn" id="kitchenOrderButton" onclick="openKitchenOrder()" hidden>KOT / notes</button>
+          <button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button>
+          <button class="mini-btn" id="heldBillButton" onclick="openHeldBills()" hidden>Held bills</button>
+          <button class="mini-btn" id="opsUndo" onclick="opsUndoLast()" hidden>Undo item</button>
+          <span id="opsCurrentOrder" role="status" hidden></span>
+        </div>
+      </div>
       <div class="grid-pos">
         <div class="card pos-menu-card">
           <div class="search-wrap">
@@ -845,7 +883,7 @@
         <details><summary>Add ingredient</summary><form class="shop-entry-form" onsubmit="opsAddIngredient(event)"><label>Ingredient name<input name="name" maxlength="60" required></label><label>Unit<select name="unit"><option>g</option><option>ml</option><option>pcs</option></select></label><label>Low stock threshold<input name="low" type="number" min="0" step="0.01" value="0" required></label><button class="btn btn-primary">Add ingredient</button></form></details>
         <details><summary>Purchase stock</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'purchase')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Purchase cost (total ₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Supplier<input name="supplier" maxlength="80"></label><label>Invoice no.<input name="invoice" maxlength="80"></label><label id="raviSupplierTrack" hidden><input name="trackPayable" type="checkbox"> Track unpaid supplier invoice</label><button class="btn btn-primary">Record purchase</button></form></details>
         <details><summary>Record wastage</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'waste')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Record wastage</button></form></details>
-        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div><h3>Supplier invoices and payments</h3><button type="button" class="mini-btn" onclick="raviRefreshSuppliers()">Refresh invoices</button><div id="raviSupplierRows" class="shop-entry-list"></div>
+        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div><h3 id="raviSupplierHeading">Supplier invoices and payments</h3><button type="button" class="mini-btn" onclick="raviRefreshSuppliers()">Refresh invoices</button><div id="raviSupplierRows" class="shop-entry-list"></div>
       </section>
     </div>
     <div id="tab-expenses" class="section">
@@ -1346,7 +1384,7 @@
   <dialog id="opsDiscountDialog" class="team-dialog"><h2>Owner discount approval</h2><p id="opsDiscountSummary"></p><form class="shop-entry-form"><label>Owner login ID<input name="approver" required autocomplete="off"></label><label>Current Owner PIN/password<input name="credential" type="password" maxlength="24" required autocomplete="off"></label><button class="btn btn-primary">Approve &amp; save</button></form><form method="dialog"><button class="mini-btn">Cancel</button></form></dialog>
   <dialog id="opsProductDialog" class="team-dialog"><h2 id="opsChooseTitle">Item options</h2><form class="shop-entry-form"><label>Variant<select name="variant"></select></label><div id="opsAddOnChoices"></div><button class="btn btn-primary">Add to bill</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
-  <dialog id="opsOrdersDialog" class="team-dialog"><h2>Tables & kitchen orders</h2><p>Orders are synced; held unpaid bill drafts stay on the originating device. A kitchen order is not a sale.</p><div id="opsTablesGrid" class="team-actions"></div><button class="btn btn-primary" onclick="opsOpenOrder().then(opsRenderOrders)">Open order from current bill</button><button type="button" class="mini-btn" onclick="raviKitchenOpen()">Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="opsOrdersDialog" class="team-dialog"><h2>Open orders</h2><p>Open orders are shared across devices. Held bill drafts stay on this device.</p><div id="opsTablesGrid" class="team-actions"></div><button type="button" class="btn btn-primary" id="opsOpenFromBill" onclick="opsOpenOrder()">Open order from current bill</button><button type="button" class="mini-btn" data-shop-tool="kitchen" onclick="raviKitchenOpen()" hidden>Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="raviLedgerDialog" class="team-dialog" aria-labelledby="raviLedgerTitle">
     <h2 id="raviLedgerTitle"></h2>
     <p id="raviLedgerContext"></p>
@@ -2012,7 +2050,6 @@
         const line = document.createElement("li"); line.textContent = row.actorName + " • " + row.action + " • " + new Date(row.at).toLocaleString(); return line;
       };
       list.replaceChildren(...rows.map(makeLine));
-      document.getElementById("homeMajorActions").replaceChildren(...all.slice(0,3).map(makeLine));
     }
     async function updateManagerPermissions(key, value) {
       if (getLoggedAccount().role !== "Owner" || sessionStorage.getItem("tc_session_logged") !== "1") return;
@@ -2028,20 +2065,54 @@
       } catch (err) { renderManagerControls(); showToast(err.message); }
     }
     function renderTeamHome() {
-      const account = getLoggedAccount(), owner = account.role === "Owner", manager = account.role === "Manager";
+      const account = getLoggedAccount();
       document.getElementById("teamHomeShop").textContent = configuredShopName(settings) || "RAVI POS";
-      document.getElementById("teamHomeIdentity").textContent = (owner ? "Owner Name: " : account.role + ": ") + account.username;
-      for (const id of ["homeTeam","homeSettings"]) document.getElementById(id).hidden = !owner;
-      document.getElementById("homeReports").hidden=!owner&&!(manager&&managerPerm("salesReports"));
-      document.getElementById("homeShift").hidden = !managerPerm("shiftBox");
-      document.getElementById("homeMenu").hidden = !managerPerm("menuEdit");
-      document.getElementById("homeAttendance").hidden = !account.hasAttendanceAccess;
-      document.getElementById("homeMessages").hidden = manager && !managerPerm("shiftMessages");
+      document.getElementById("teamHomeIdentity").textContent = "Hi, " + account.username;
       document.getElementById("homeMyBills").hidden = !canViewMyBills();
-      document.getElementById("homeAdminGroup").hidden = !owner && !managerPerm("menuEdit");
-      document.getElementById("homeRecentActions").hidden = !owner;
-      document.getElementById("homeMenuCount").textContent = menu.length + " active items";
       refreshHomeMetrics();
+    }
+
+    function renderShopTools(config) {
+      const account = getLoggedAccount();
+      const owner = account.role === "Owner";
+      const manager = account.role === "Manager";
+      const kitchen = config.flags?.kitchen === true;
+      const attendanceAccess = account.hasAttendanceAccess && (!manager || managerPerm("staffAttendance"));
+      const messageAccess = !manager || managerPerm("shiftMessages");
+      const visibility = {
+        kitchen,
+        orders: kitchen || config.flags?.tables === true,
+        expenses: !manager || managerPerm("addExpenses"),
+        drawer: managerPerm("shiftBox"),
+        menu: managerPerm("menuEdit"),
+        reorder: owner,
+        suppliers: owner && config.flags?.recipe === true,
+        reports: manager && managerPerm("salesReports"),
+        settlements: owner,
+        customers: owner && config.flags?.customers === true,
+        attendance: attendanceAccess,
+        messages: messageAccess,
+        settings: owner
+      };
+      for (const button of document.querySelectorAll("[data-shop-tool]")) {
+        button.hidden = !visibility[button.dataset.shopTool];
+      }
+      for (const group of document.querySelectorAll("[data-shop-tool-group]")) {
+        group.hidden = !group.querySelector("button:not([hidden])");
+      }
+      document.getElementById("nav-kitchen").hidden = !owner || !kitchen;
+      document.getElementById("nav-staff").hidden = (owner && kitchen) || (!attendanceAccess && !messageAccess);
+      document.getElementById("nav-summary").classList.toggle("secondary-nav", !owner);
+      document.getElementById("homeMenuCount").textContent = menu.length + " active items";
+    }
+
+    function openShopTool(tab, targetId) {
+      switchTab(tab, document.getElementById("nav-" + tab));
+      const target = document.getElementById(targetId);
+      if (activeTabName !== tab || target.closest("[hidden]")) return;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
     }
     function renderManagerControls() {
       const target = document.getElementById("managerPermissionTarget").value;
@@ -2123,6 +2194,7 @@
     // Optional modules (shop-scoped, server-authoritative). Old records are never migrated destructively.
     const opsFlags={variants:"Item variants & add-ons",combos:"Combo offers",recipe:"Recipe inventory & purchase costs",targets:"Sales target & comparisons",payroll:"Payroll, roster & attendance corrections",customers:"Customers, loyalty & credit",tables:"Table management",kitchen:"Kitchen order status",discountGuard:"Owner approval for large discounts"};
     let opsOrderId="",opsTable="",opsCustomer="",opsCartSeq=-1,opsLastAdded=null,opsRequestBusy=false,opsDiscountApproval=null;
+    let opsOrderRequest = null, opsOrderAttempt = null;
     function opsScope(){return "tc_ops:"+((isCloudStaff()&&typeof RaviCloud!=="undefined")?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+(isCloudStaff()?getLoggedAccount().username:"owner:"+getLoggedAccount().username);}
     function opsData(){return safeStorageGet(opsScope(),{config:{flags:{},ingredients:{},products:{},tables:[],target:0,pointsRate:100,revision:0},entries:[],orders:[]});}
     function opsConfig(){return opsData().config;}
@@ -2143,7 +2215,14 @@
       if(sessionStorage.getItem("tc_session_logged")!=="1")return;
       const owner=canConfigureBilling(),cfg=opsConfig(),flags=cfg.flags||{};
       for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
-      const label=document.getElementById("opsCurrentOrder");label.textContent=[opsTable,opsCustomer,opsOrderId?"Open order":""].filter(Boolean).join(" · ");label.hidden=!label.textContent;
+      renderShopTools(cfg);
+      document.getElementById("opsSendKitchen").hidden = !flags.kitchen;
+      updateKitchenOrderButtons();
+      const orderStatus = opsOrderId && opsData().orders.find(order => order.id === opsOrderId)?.status;
+      const label = document.getElementById("opsCurrentOrder");
+      const status = { open: "Order sent", preparing: "Preparing", ready: "Ready to serve", served: "Served" };
+      label.textContent = [opsTable, opsCustomer, opsOrderId ? status[orderStatus] || "Open order" : ""].filter(Boolean).join(" · ");
+      label.hidden = !label.textContent;
       if(activeTabName==="settings"&&document.querySelector('[data-settings-button="advanced"]')?.getAttribute("aria-pressed")==="true")opsRenderSettings();
       if(activeTabName==="menu"&&owner)opsRenderMenu();
       if(activeTabName==="stock"&&owner)opsRenderInventory();
@@ -2209,10 +2288,51 @@
     function opsBillItem(c){return {id:c.menuId||c.id,name:c.name,cat:c.cat,price:c.price,qty:c.qty,...(Number.isSafeInteger(c.opsRevision)?{opsRevision:c.opsRevision}:{}),...(c.components?{components:c.components}:{}),...(c.recipe?{recipe:c.recipe}:{}),...(Number.isFinite(c.unitCost)?{unitCost:c.unitCost}:{})};}
     function opsCartMap(){const m=new Map();for(const c of cart){const id=Number(c.menuId||c.id);m.set(id,(m.get(id)||0)+c.qty);}return m;}
     function opsBillMeta(total){return {...(opsConfig().revision?{opsRevision:opsConfig().revision}:{}),...(opsDiscountApproval?{discountApproval:opsDiscountApproval.token}:{}),...(opsCustomer&&opsEnabled("customers")?{customerRef:opsCustomer,loyaltyPoints:Math.floor(total/Math.max(1,opsConfig().pointsRate||100))}:{}),...(opsTable?{tableName:opsTable}:{}),...(opsOrderId?{orderId:opsOrderId}:{})};}
-    function opsResetCart(){opsOrderId="";opsTable="";opsCustomer="";opsLastAdded=null;opsDiscountApproval=null;opsRender();}
+    function opsResetCart(){opsOrderId="";opsTable="";opsCustomer="";opsLastAdded=null;opsDiscountApproval=null;opsOrderRequest=null;opsOrderAttempt=null;opsRender();}
     function opsOpenDetails(){const d=document.getElementById("opsDetailsDialog"),f=d.querySelector("form");f.elements.customerRef.value=opsCustomer;f.elements.customerRef.parentElement.hidden=!opsEnabled("customers");opsOptions(f.elements.table,(opsConfig().tables||[]).map(t=>[t,t]),"No table");f.elements.table.value=opsTable;f.elements.table.parentElement.hidden=!opsEnabled("tables");f.elements.table.disabled=!!opsOrderId;d.showModal();}
     function opsSaveDetails(e){e.preventDefault();const f=e.currentTarget.elements;opsCustomer=f.customerRef.value.trim().slice(0,48);if(!opsOrderId)opsTable=f.table.value;document.getElementById("opsDetailsDialog").close();opsRender();}
-    async function opsOpenOrder(){if(!cart.length)return showToast("Add items first.");if(opsOrderId)return showToast("Order already registered.");if(["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)&&!document.getElementById("custNameDesk").value.trim())return showToast("Enter the platform order ID.");if(!opsEnabled("tables")&&!opsEnabled("kitchen"))return;try{const id=crypto.randomUUID();await opsCall("ops.order",{orderId:id,status:"open",tableName:opsTable,items:cart.map(opsBillItem),note:raviPlatformKitchenNote()});opsOrderId=id;opsRender();showToast("Order opened. Hold bill to keep the unpaid draft.");}catch(e){showToast(e.message);}}
+    function updateKitchenOrderButtons() {
+      const sending = Boolean(opsOrderRequest);
+      const send = document.getElementById("opsSendKitchen");
+      const open = document.getElementById("opsOpenFromBill");
+      send.disabled = open.disabled = !cart.length || isSaving || sending || Boolean(opsOrderId);
+      send.textContent = sending ? "Sending…" : opsOrderId ? "Sent to kitchen" : "Send to kitchen";
+      open.textContent = sending ? "Opening…" : opsOrderId ? "Order opened" : "Open order from current bill";
+      for (const id of ["tab-pos", "liveBillBar", "billDrawerOverlay"]) {
+        document.getElementById(id).inert = sending;
+      }
+    }
+
+    async function opsOpenOrder() {
+      if (opsOrderRequest || isSaving || !cart.length || opsOrderId || (!opsEnabled("tables") && !opsEnabled("kitchen"))) return;
+      if (["Swiggy", "Zomato"].includes(document.getElementById("orderTypeDesk").value) && !document.getElementById("custNameDesk").value.trim()) {
+        return showToast("Enter the platform order ID.");
+      }
+      const fields = { status: "open", tableName: opsTable, items: cart.map(opsBillItem), note: raviPlatformKitchenNote() };
+      const signature = JSON.stringify(fields);
+      if (opsOrderAttempt?.signature !== signature) opsOrderAttempt = { signature, id: crypto.randomUUID() };
+      const attempt = opsOrderRequest = opsOrderAttempt;
+      updateKitchenOrderButtons();
+      try {
+        const response = await opsCall("ops.order", { ...fields, orderId: attempt.id });
+        if (opsOrderRequest !== attempt) return;
+        const order = response.orders?.find(row => row.id === attempt.id);
+        if (!order || ["closed", "cancelled"].includes(order.status)) {
+          opsOrderAttempt = null;
+          return showToast("This order is no longer open. Check Open orders before sending again.");
+        }
+        opsOrderId = attempt.id;
+        showToast(opsEnabled("kitchen") ? "Sent to kitchen." : "Order opened.", "success");
+      } catch (error) {
+        if (opsOrderRequest === attempt) showToast(error.message);
+      } finally {
+        if (opsOrderRequest === attempt) {
+          opsOrderRequest = null;
+          opsRender();
+          if (document.getElementById("opsOrdersDialog").open) opsRenderOrders();
+        }
+      }
+    }
     function opsOrderList(){const d=document.getElementById("opsOrdersDialog");opsRenderOrders();if(!d.open)d.showModal();void opsCall("ops.read").then(opsRenderOrders).catch(e=>showToast(e.message));}
     function opsRenderOrders(){const host=document.getElementById("opsOrderRows");host.replaceChildren();for(const o of opsData().orders.filter(x=>!["closed","cancelled"].includes(x.status))){const box=opsNode("div",undefined,"ops-list-row");box.append(opsNode("strong",(o.tableName||"Takeaway")+" · "+o.status),opsNode("p",o.items?.map(i=>i.name+" × "+i.qty).join(", ")||""));if(o.note)box.append(opsNode("small",o.note));
       const buttons=opsNode("div",undefined,"team-actions");for(const status of ["preparing","ready","served","cancelled"]){if(status==="cancelled"&&!canConfigureBilling()&&o.actor!==getLoggedAccount().username)continue;if(status===o.status)continue;buttons.append(opsButton(status==="cancelled"?"Cancel order":status,async()=>{if(status==="cancelled"&&!confirm("Cancel unpaid kitchen order? This does not cancel a saved bill."))return;try{await opsCall("ops.order",{orderId:o.id,status});if(status==="cancelled"&&o.id===opsOrderId){opsOrderId="";opsTable="";}opsRenderOrders();opsRender();}catch(e){showToast(e.message);}}));}box.append(buttons);host.append(box);}
@@ -2532,12 +2652,10 @@
       const manager = getLoggedAccount().role === "Manager";
       document.getElementById("nav-summary").hidden = cloudStaff && !(manager&&managerPerm("salesReports"));
       document.getElementById("nav-expenses").hidden = manager&&!managerPerm("addExpenses");
-      document.querySelector("#tab-home button[onclick*='nav-expenses']").hidden=manager&&!managerPerm("addExpenses");
       if(manager&&activeTabName==="expenses"&&!managerPerm("addExpenses"))switchTab("home",document.getElementById("nav-home"));
       if(manager&&activeTabName==="manager-report"&&!managerPerm("salesReports"))switchTab("home",document.getElementById("nav-home"));
       document.getElementById("nav-menu").hidden = (cloudStaff || manager) && !managerPerm("menuEdit");
       document.getElementById("nav-settings").hidden = cloudStaff || manager;
-      document.getElementById("nav-staff").hidden = manager && !managerPerm("shiftMessages") && !managerPerm("staffAttendance");
       document.getElementById("nav-shift-box").hidden = !managerPerm("shiftBox");
       if (manager && activeTabName === "staff" && !managerPerm("shiftMessages") && !managerPerm("staffAttendance")) switchTab("pos",document.getElementById("nav-pos"));
       if (manager && activeTabName === "menu" && !managerPerm("menuEdit")) switchTab("pos",document.getElementById("nav-pos"));
@@ -2546,13 +2664,14 @@
       document.getElementById("staffEntryList").closest(".card").hidden = manager && !managerPerm("shiftMessages");
       document.getElementById("activeShiftBanner").closest(".card").hidden = manager && !managerPerm("shiftMessages");
       document.getElementById("headerStaffBtn").hidden = sessionStorage.getItem("tc_session_logged") !== "1";
-      document.getElementById("teamOwnerTag").textContent = sessionStorage.getItem("tc_session_logged") !== "1" ? "" : (getLoggedAccount().role === "Owner" ? "Owner Name: " : getLoggedAccount().role + ": ") + getLoggedAccount().username;
+      document.getElementById("teamOwnerTag").textContent = sessionStorage.getItem("tc_session_logged") !== "1" ? "" : "Hi, " + getLoggedAccount().username;
       document.documentElement.classList.toggle("ravi-post-login", sessionStorage.getItem("tc_session_logged") === "1");
       renderManagerControls();
       renderTeamHome();
       renderMajorActions();
       document.getElementById("cloudStaffLogout").hidden = !cloudStaff;
       document.getElementById("nav-my-bills").hidden = !showMyBills;
+      if (sessionStorage.getItem("tc_session_logged") === "1") renderShopTools(opsConfig());
       document.getElementById("myBillList").replaceChildren();
       if (typeof RaviCloud !== "undefined" && !RaviCloud.ownerConnected() && !managerPerm("shiftMessages")) {
         for (const select of document.querySelectorAll("[data-staff-recipient]")) {
@@ -2564,7 +2683,7 @@
         else switchTab("pos", document.getElementById("nav-pos"));
       }
       document.querySelector('[data-settings-button="appearance"]').hidden = getLoggedAccount().role !== "Owner";
-      if (cloudStaff && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(activeTabName)) switchTab("pos", document.getElementById("nav-pos"));
+      if (cloudStaff && !["home", "pos", "staff", "more", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(activeTabName)) switchTab("pos", document.getElementById("nav-pos"));
       const acc = getLoggedAccount();
       const badgeText = document.getElementById("currentUserBadgeText");
       if (badgeText) {
@@ -2605,7 +2724,6 @@
       badge.dataset.tone = status[1];
       badge.setAttribute("aria-label","Cloud sync: " + status[0]);
       if(state==="synced") {safeStorageSet("tc_last_sync_at",Date.now());}
-      const label=document.getElementById("homeSyncInfo"); if(label){const last=safeStorageGet("tc_last_sync_at",0),pending=bills.filter(b=>b.cloud&&b.cloud.uploadedAt!==(b.updatedAt||0)&&(typeof RaviCloud==="undefined"||RaviCloud.ownsRecord(b))).length;label.textContent=state==="synced"?"Last synced "+getNowTimeIST():status[0]+" · Saved locally"+(pending?" · "+pending+" bill(s) queued":"")+(last?" · Last sync "+getNowTimeIST(new Date(last)):"");}
     }
 
     function showToast(msg, tone) {
@@ -2748,7 +2866,7 @@
     }
 
     function logoutApp() {
-      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
+      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog","raviKitchenDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
       shopDraftDirty=false;shopLogoSelection++;document.getElementById("shopDraftStatus").textContent="";
       activeHeldId="";kitchenNote="";clearCart();
       sessionStorage.removeItem("tc_session_logged");
@@ -3134,16 +3252,20 @@
       if (tab === "settings" || tab === "summary") { if (getLoggedAccount().role !== "Owner") return; }
       if (tab === "menu" && !managerPerm("menuEdit")) return;
       if (manager && (tab === "settings" || tab === "summary" || (tab === "menu" && !managerPerm("menuEdit")) || (tab === "staff" && !managerPerm("shiftMessages") && !managerPerm("staffAttendance")) || (tab === "shift-box" && !managerPerm("shiftBox")))) return;
-      if (isCloudStaff() && !["home", "pos", "staff", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(tab)) return;
+      if (isCloudStaff() && !["home", "pos", "staff", "more", "expenses", "stock", "my-bills", ...(managerPerm("menuEdit") ? ["menu"] : []), ...(managerPerm("shiftBox") ? ["shift-box"] : []), ...(managerPerm("salesReports") ? ["manager-report"] : [])].includes(tab)) return;
       if (tab === "shift-box") { if (!managerPerm("shiftBox")) return; renderShiftBox(); }
       activeTabName = tab;
       if (tab === "home") renderTeamHome();
       if(tab==="manager-report")renderManagerReport();
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      document.querySelectorAll(".nav-tabs button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".nav-tabs button").forEach(button => {
+        button.classList.remove("active");
+        button.removeAttribute("aria-current");
+      });
       document.getElementById("tab-" + tab).classList.add("active");
-      const primaryTab = btn?.classList.contains("secondary-nav") ? document.getElementById("nav-home") : btn;
-      if (primaryTab) primaryTab.classList.add("active");
+      const primaryTab = btn && !btn.hidden && !btn.classList.contains("secondary-nav") ? btn : document.getElementById("nav-more");
+      primaryTab.classList.add("active");
+      primaryTab.setAttribute("aria-current", "page");
       window.scrollTo(0,0);
       if (tab === "pos") requestAnimationFrame(fitBillingCounter);
       if (tab === "staff") { renderAttendance(); showStaffPanel(getLoggedAccount().role==="Staff" || (getLoggedAccount().role==="Manager"&&!managerPerm("staffAttendance"))?"messages":staffPanel); if (RaviCloud.ownerConnected()) loadEntryStaff(); }
@@ -3543,12 +3665,13 @@
     let isSaving = false;
 
     function updateCheckoutButtons() {
-      for (const button of document.querySelectorAll("[data-primary-checkout]")) button.disabled = isSaving || !cart.length;
+      for (const button of document.querySelectorAll("[data-primary-checkout]")) button.disabled = isSaving || Boolean(opsOrderRequest) || !cart.length;
       document.getElementById("opsUndo").disabled = isSaving || opsLastAdded === null || !cart.some(line => line.id === opsLastAdded);
+      updateKitchenOrderButtons();
     }
 
     function checkoutBill(openPrintAfter) {
-      if (isSaving || sessionStorage.getItem("tc_session_logged") !== "1") return;
+      if (isSaving || opsOrderRequest || sessionStorage.getItem("tc_session_logged") !== "1") return;
       if(isCloudStaff()&&opsEnabled("discountGuard")&&cart.length){const t=getCartTotals();if(t.discount>(opsConfig().discountLimit||0)){const a=opsDiscountApproval;if(!a||a.expires<Date.now()||a.discount!==t.discount||a.total!==t.grand||a.sub!==t.itemsSub){opsDiscountApproval=null;return opsAskDiscount(openPrintAfter,t);}}}
       isSaving = true;
       updateCheckoutButtons();

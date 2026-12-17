@@ -710,35 +710,37 @@ html.ravi-post-login[data-theme="dark"] {
 html[data-theme="dark"] #appLoginScreen {--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#475569;--input-bg:#172033;color-scheme:dark;}
 @media(max-width:400px){#appLoginScreen .login-box{padding:18px;border-radius:18px;}}
 
-/* RAVI premium navy + burnt orange brand; semantic success/error stay distinct. */
+/* RAVI POS brand and workspaces */
 html.ravi-post-login[data-theme="day"] {
- --bg:#f8f5f0;--card:#fff;--input-bg:#fff;--text:#111827;--border:#e7e0d6;--th-bg:#f8f5f0;
- --amber:#a65315;--amber-soft:#ffedd5;--accent-fill:#a65315;--espresso:#111827;--roast:#26334a;
+ --bg:#f8f5f3;--card:#fff;--input-bg:#fff;--text:#231e25;--muted:#625863;--border:#e6dce0;--th-bg:#f8f5f3;
+ --amber:#8e5011;--amber-soft:#fff1dc;--accent-fill:#a32239;--espresso:#231e25;--roast:#392833;
  --brand-logo-bg:#111827;--brand-logo-fg:#ffb454;--brand-logo-border:#f59e0b;
- --ring:0 0 0 3px #fbb15c55;--brand-accent:#a65315;--brand-surface:#ffedd5;
+ --ring:0 0 0 3px #b5264352;--brand-accent:#9e2038;--brand-surface:#fae8ed;
+ --ravi-action:#a62039;--ravi-action-text:#fff;--ravi-hero:#8d1730;
 }
 html.ravi-post-login[data-theme="dark"] {
- --bg:#0f172a;--card:#1e293b;--input-bg:#172033;--text:#f1f5f9;--border:#334155;
- --amber:#ffb454;--amber-soft:#49321d;--accent-fill:#fbb15c;--espresso:#111827;--roast:#26334a;
+ --bg:#181419;--card:#241e25;--input-bg:#1c171e;--text:#f8eef4;--muted:#c2afbd;--border:#4a3a47;--th-bg:#241e25;
+ --amber:#ffc273;--amber-soft:#49321d;--accent-fill:#ffaac0;--espresso:#231e25;--roast:#392833;
  --brand-logo-bg:#111827;--brand-logo-fg:#ffb454;--brand-logo-border:#f59e0b;
- --ring:0 0 0 3px #fbb15c55;--brand-accent:#ffb454;--brand-surface:#49321d;
+ --ring:0 0 0 3px #ffaac060;--brand-accent:#ffadc3;--brand-surface:#4e2838;
+ --ravi-action:#ff9ab6;--ravi-action-text:#300d1d;--ravi-hero:#461e31;
 }
 .ravi-post-login .r-logo-badge,#appLoginScreen .r-monogram-lg {object-fit:contain;background:#111827;border:0;box-shadow:none;padding:0;}
 .ravi-post-login .btn-primary,.ravi-post-login[data-theme="dark"] .btn-primary,
 .ravi-post-login .team-home-welcome .btn,.ravi-post-login [data-primary-checkout] {
- background:#fbb15c;color:#111827;border-color:#fbb15c;box-shadow:none;
+ background:var(--ravi-action);color:var(--ravi-action-text);border-color:var(--ravi-action);box-shadow:none;
 }
-.ravi-post-login .team-home-welcome {background:#111827;}
-.ravi-post-login[data-theme="dark"] .team-home-welcome {background:#1e293b;border:1px solid var(--border);}
-.ravi-post-login .team-home-welcome small {color:#ffb454;}
-.ravi-post-login #mainNav button.active,.ravi-post-login[data-theme="dark"] #mainNav button.active {background:#111827;color:#ffb454;}
+.ravi-post-login .team-home-welcome {background:var(--ravi-hero);}
+.ravi-post-login .team-home-welcome :is(small,p),.ravi-post-login #homeSalesHero strong {color:#fff1f5;}
+.ravi-post-login .team-home-welcome .btn {background:#fff1f5;color:#7c142a;border-color:#fff1f5;min-height:44px;}
+.ravi-post-login #mainNav button.active,.ravi-post-login[data-theme="dark"] #mainNav button.active {background:var(--brand-surface);color:var(--brand-accent);}
 .ravi-post-login .team-home-stack .card > span:last-child {color:var(--brand-accent);}
 .ravi-post-login .menu-item.in-cart {border:2px solid var(--brand-accent);background:var(--brand-surface);}
 .ravi-post-login .menu-item .price {color:var(--brand-accent);}
-.ravi-post-login .team-toggle input:checked {background:#a65315;}
-.ravi-post-login #userAccessControlCard .team-actions .mini-btn:first-child {background:#fbb15c;color:#111827;border-color:#fbb15c;}
+.ravi-post-login .team-toggle input:checked {background:var(--ravi-action);}
+.ravi-post-login #userAccessControlCard .team-actions .mini-btn:first-child {background:var(--ravi-action);color:var(--ravi-action-text);border-color:var(--ravi-action);}
 .ravi-post-login #teamOwners .team-owner-tag,.ravi-post-login[data-theme="dark"] #teamOwners .team-owner-tag {background:var(--brand-surface);color:var(--brand-accent);}
-.ravi-post-login .pill.active,.ravi-post-login[data-theme="dark"] .pill.active {background:#111827;color:#ffb454;border-color:#a65315;}
+.ravi-post-login .pill.active,.ravi-post-login[data-theme="dark"] .pill.active {background:var(--brand-surface);color:var(--brand-accent);border-color:var(--brand-accent);}
 .ravi-post-login .delete-login-id {color:var(--notice-danger-fg);border-color:var(--notice-danger-border);}
 #appLoginScreen {--bg:#f8f5f0;--card:#fff;--border:#e7e0d6;--text:#111827;--amber:#a65315;--amber-soft:#ffedd5;--accent-fill:#a65315;background:#f8f5f0;}
 html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--amber-soft:#49321d;--accent-fill:#fbb15c;}
@@ -978,3 +980,43 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #billCancellationDialog .btn{width:100%;white-space:normal;min-height:44px}
 #billCancellationDialog #cancelConfirmTitle{margin:0}
 #billCancellationDialog #cancelConfirmHelp{margin:0}
+
+.ravi-post-login [hidden] {display:none!important}
+.ravi-post-login :is(#tab-more, #tab-home) {max-width:900px;margin-inline:auto}
+.shop-tool-groups {display:grid;gap:14px;align-items:start}
+.shop-tool-groups .home-group {margin:0}
+.shop-tool-groups .team-home-stack .card > span:last-child {font-size:20px;padding-inline:4px}
+.ravi-post-login :is(#raviSupplierHeading,#stockReorderCard,#raviPlatformPanel,#opsCustomerPanel) {scroll-margin-top:calc(var(--ravi-toast-top,70px) + 12px)}
+.ravi-post-login .team-home-grid .card:focus-visible,
+.ravi-post-login .team-home-stack .card:focus-visible,
+.ravi-post-login #mainNav button:focus-visible {outline:2px solid var(--brand-accent);outline-offset:-3px}
+.ravi-post-login .counter-tools {align-items:center}
+.ravi-post-login .counter-tools button {min-height:36px}
+.ravi-post-login #opsSendKitchen:not(:disabled) {background:var(--brand-surface);color:var(--brand-accent);border-color:var(--brand-accent)}
+.ravi-post-login .quick-pay button[aria-pressed="true"] {background:var(--brand-surface);color:var(--brand-accent);border-color:var(--brand-accent)}
+.ravi-post-login #opsCurrentOrder {color:var(--notice-success-fg);background:var(--notice-success-bg);padding:5px 8px;border-radius:7px}
+.ravi-post-login #activityAlert {min-height:34px}
+.ravi-post-login #homeSalesHero strong {color:#fff1f5}
+@media (min-width:700px) {
+ .shop-tool-groups {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+}
+@media (max-width:699px) {
+ .ravi-post-login[data-theme="day"] body > header {background:var(--ravi-hero)}
+ .ravi-post-login[data-theme="day"] :is(header h1,#teamOwnerTag) {color:#fff1f5}
+ .ravi-post-login .counter-tools button {min-height:44px}
+}
+@media (min-width:1200px) {
+ html.ravi-post-login {--ravi-nav-height:0px;--ravi-sidebar-width:164px}
+ .ravi-post-login body {padding-inline-start:var(--ravi-sidebar-width)}
+ .ravi-post-login body > header {margin-inline-start:calc(-1 * var(--ravi-sidebar-width));width:calc(100% + var(--ravi-sidebar-width));z-index:80}
+ .ravi-post-login #mainNav {
+   top:var(--ravi-toast-top,58px);right:auto;bottom:0;width:var(--ravi-sidebar-width);height:auto;
+   flex-direction:column;justify-content:flex-start;padding:10px 8px;
+   border-top:0;border-right:1px solid var(--border);background:var(--card);
+ }
+ .ravi-post-login #mainNav button:not(.secondary-nav):not([hidden]) {
+   flex:none;max-width:none;min-height:46px;flex-direction:row;justify-content:flex-start;
+   gap:9px;padding:8px 10px;font-size:13px;
+ }
+ .ravi-post-login #mainNav button span {width:18px;text-align:center}
+}

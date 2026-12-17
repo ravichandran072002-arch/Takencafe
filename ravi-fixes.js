@@ -250,7 +250,7 @@
     $r("loginPassInput").dispatchEvent(new Event("input"));
     applyRolePermissionsUI();
     logMajorAction("Session started");
-    switchTab("home", $r("nav-home"));
+    switchTab("pos", $r("nav-pos"));
     updateStaffUIState();
     const greeting = $r("loginGreeting");
     greeting.hidden = false;
