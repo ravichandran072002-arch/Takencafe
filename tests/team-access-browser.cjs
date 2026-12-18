@@ -567,6 +567,40 @@ const server=http.createServer((r,s)=>{
  await p.screenshot({path:'prototype-ui-qa/bill-cancellation-complete.png'});
  await p.locator('#cancelCloseBtn').click();
  console.log('PASS bill management: separate cancellation/refund/stock, no unnecessary credential or repeat actions, original bill retained');
+
+ // Large menus load in batches, and search still indexes items past the first batch.
+ await p.context().setOffline(true);
+ await p.setViewportSize({width:393,height:852});
+ await p.evaluate(()=>{
+  switchTab('pos',document.getElementById('nav-pos'));
+  clearCart();
+  menu=Array.from({length:175},(_,i)=>({id:4000+i,name:'Counter item '+String(i).padStart(3,'0'),cat:'Snacks',price:25}));
+  document.getElementById('searchMenu').value='';
+  renderCategories();selectCategory('All');
+ });
+ const cards=p.locator('[data-menu-card]');
+ assert.equal(await cards.count(),48);
+ const keptFirstCard=await p.locator('[data-menu-more]').evaluate(button=>{
+  const firstCard=document.querySelector('[data-menu-card]');
+  button.click();
+  return firstCard.isConnected;
+ });
+ assert.equal(await cards.count(),96);
+ assert.equal(keptFirstCard,true);
+ await p.locator('#searchMenu').fill('counter item 174');
+ await p.locator('#searchMenu').press('Enter');
+ assert.equal(await cards.count(),1);
+ assert.equal(await p.evaluate(()=>cart[0].id),4174);
+ await p.locator('#clearMenuSearch').click();
+ assert.equal(await cards.count(),48);
+ await p.setViewportSize({width:852,height:393});
+ await p.evaluate(()=>window.scrollTo(0,0));
+ await p.waitForFunction(()=>{
+  const button=document.querySelector('.desktop-checkout-actions [data-primary-checkout]');
+  return button.getBoundingClientRect().bottom <= document.getElementById('mainNav').getBoundingClientRect().top;
+ });
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),852);
+ console.log('PASS large menu batching, whole-menu keyboard search, and visible landscape checkout');
  await p.evaluate(()=>logoutApp());
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
  assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 177, 92)');

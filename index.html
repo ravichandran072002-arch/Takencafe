@@ -1546,14 +1546,15 @@
     }
     const DEVICE_LABEL = getDeviceLabel();
 
+    const shopDateFormat = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric"
+    });
+    const shopTimeFormat = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true
+    });
+
     function getTodayDDMMYYYY(dateObj) {
-      const d = dateObj || new Date();
-      const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Kolkata",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric"
-      }).formatToParts(d);
+      const parts = shopDateFormat.formatToParts(dateObj || new Date());
       const day = parts.find(p => p.type === "day").value;
       const month = parts.find(p => p.type === "month").value;
       const year = parts.find(p => p.type === "year").value;
@@ -1561,13 +1562,7 @@
     }
 
     function getNowTimeIST(dateObj) {
-      const d = dateObj || new Date();
-      return d.toLocaleTimeString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true
-      });
+      return shopTimeFormat.format(dateObj || new Date());
     }
 
     function restoreBillDateTime(bill) {
@@ -2042,7 +2037,8 @@
       renderMajorActions();
     }
     function renderMajorActions() {
-      const list = document.getElementById("majorActionLog"); if (!list) return;
+      const list = document.getElementById("majorActionLog");
+      if (activeTabName !== "settings" || !list || list.closest(".ravi-panel-hidden,.settings-panel-inactive")) return;
       const all = safeStorageGet("tc_major_actions", []).filter(row=>!row.endpoint||row.endpoint===settings.gdriveUrl).slice().sort((a,b)=>b.at-a.at);
       const search=(document.getElementById("activitySearch")?.value||"").toLowerCase(), day=document.getElementById("activityDate")?.value;
       const rows=all.filter(row=>(!search||(row.actorName+" "+row.action).toLowerCase().includes(search))&&(!day||parseAnyDateToISO(getTodayDDMMYYYY(new Date(row.at)))===day)).slice(0,majorActionLimit);
@@ -2137,6 +2133,7 @@
       renderShopEntries();opsRender();
     }
     function refreshHomeMetrics(){
+      if (activeTabName !== "home") return;
       const owner = sessionStorage.getItem("tc_session_logged") === "1" && getLoggedAccount().role === "Owner";
       const ownSales = canViewMyBills();
       document.getElementById("homeMetrics").hidden = !owner;
@@ -3358,6 +3355,12 @@
     }
 
     function handleMenuGridClick(event) {
+      if (event.target.closest("[data-menu-more]")) {
+        const firstNewItem = menuView.count;
+        const matches = renderMenu(true);
+        document.getElementById("menuGrid").querySelector(`[data-id="${matches[firstNewItem]?.id}"]`)?.focus();
+        return;
+      }
       const favorite = event.target.closest("[data-favorite]");
       if (favorite) {
         const id = Number(favorite.dataset.favorite);
@@ -3392,20 +3395,31 @@
       if (add) addToCart(Number(add.dataset.menuAdd || add.dataset.id));
     }
 
-    function renderMenu() {
+    const menuBatchSize = 48;
+    let menuView = { category: "", query: "", count: menuBatchSize };
+
+    function renderMenu(showMore = false) {
       const search = document.getElementById("searchMenu");
       document.getElementById("clearMenuSearch").hidden = !search.value;
       const query = search.value.trim().toLowerCase();
+      const sameFilter = menuView.category === activeCat && menuView.query === query;
+      const appendFrom = showMore && sameFilter ? menuView.count : 0;
+      menuView = {
+        category: activeCat,
+        query,
+        count: sameFilter ? menuView.count + (showMore ? menuBatchSize : 0) : menuBatchSize
+      };
       const terms = query ? query.split(/\s+/) : [];
       const cartMap = opsCartMap();
       const topSellers = activeCat === "Top sellers";
       const filtered = (topSellers ? topSellingMenuItems() : menu).filter(item => {
         if (!topSellers && (activeCat === "★ Favorites" ? !favoriteItems.has(item.id) : activeCat !== "All" && item.cat !== activeCat)) return false;
+        if (!terms.length) return true;
         const text = `${item.name} ${item.cat}`.toLowerCase();
         return terms.every(term => text.includes(term));
       });
       const grid = document.getElementById("menuGrid");
-      grid.innerHTML = filtered.length ? filtered.map(item => {
+      const cards = filtered.length ? filtered.slice(appendFrom, menuView.count).map(item => {
         const quantity = cartMap.get(item.id) || 0;
         const name = xmlEsc(item.name), favorite = favoriteItems.has(item.id);
         return `<article class="menu-item-wrap" data-menu-card="${item.id}" data-in-cart="${quantity > 0}">
@@ -3420,6 +3434,14 @@
           </div>
         </article>`;
       }).join("") : `<p class="menu-empty" role="status">${query ? "No matching items in this category." : activeCat === "★ Favorites" ? "Tap a star on a menu item to pin it here." : topSellers ? "Best-selling items appear here after saving bills." : "No menu items yet."}</p>`;
+      const remaining = filtered.length - menuView.count;
+      const more = remaining > 0 ? `<button type="button" class="mini-btn menu-more" data-menu-more>Show more items (${remaining} remaining)</button>` : "";
+      if (appendFrom) {
+        grid.querySelector("[data-menu-more]")?.remove();
+        grid.insertAdjacentHTML("beforeend", cards + more);
+      } else {
+        grid.innerHTML = cards + more;
+      }
       return filtered;
     }
 
@@ -4191,11 +4213,16 @@
       const net = cashSales + addedCash - expenseTotal;
       return { cashSales, addedCash, expenseTotal, available: Math.max(0, net), shortfall: Math.max(0, -net) };
     }
+    const wholeRupeeFormat = new Intl.NumberFormat("en-IN", {
+      style: "currency", currency: "INR", minimumFractionDigits: 0
+    });
+    const paiseFormat = new Intl.NumberFormat("en-IN", {
+      style: "currency", currency: "INR", minimumFractionDigits: 2
+    });
+
     function moneyLabel(value) {
       const rounded = Number(Number(value || 0).toFixed(2)) || 0;
-      return rounded.toLocaleString("en-IN", {
-        style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2
-      });
+      return (Number.isInteger(rounded) ? wholeRupeeFormat : paiseFormat).format(rounded);
     }
     // Existing canonical cash records are shopEntries(kind=cash); no separate database.
     function computeDrawer(dayISO) {
@@ -4363,6 +4390,7 @@
         balance.batches.push({ at: row.updatedAt, quantity: row.amount });
         items.set(row.menuItemId, balance);
       }
+      if (!items.size) return {};
       const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
       for (const bill of bills) {
         for (const item of bill.items || []) {
@@ -4706,11 +4734,19 @@
       renderStaffActivity();
       const staff = isCloudStaff();
       const owner = getLoggedAccount().role === "Owner" && sessionStorage.getItem("tc_session_logged") === "1";
-      document.getElementById("stockAlertPreferences").hidden = !owner;
-      document.getElementById("stockUpdatedNotice").checked = stockAlertPreferences().updates;
-      document.getElementById("stockExpiryNotice").checked = stockAlertPreferences().expiry;
-      document.getElementById("stockExpiryDays").value=stockAlertPreferences().expiryDays||1;document.getElementById("stockLowThreshold").value=stockAlertPreferences().lowThreshold??5;
-      const target=document.getElementById("stockThresholdItem"),selected=target.value;target.replaceChildren(new Option("Select item",""),...menu.map(i=>new Option(i.name,i.id)));target.value=selected;target.onchange=()=>document.getElementById("stockThresholdValue").value=stockAlertPreferences().thresholds?.[target.value]??stockAlertPreferences().lowThreshold??5;
+      const stockPage = activeTabName === "stock";
+      const prefs = stockAlertPreferences();
+      if (stockPage) {
+        document.getElementById("stockAlertPreferences").hidden = !owner;
+        document.getElementById("stockUpdatedNotice").checked = prefs.updates;
+        document.getElementById("stockExpiryNotice").checked = prefs.expiry;
+        document.getElementById("stockExpiryDays").value = prefs.expiryDays || 1;
+        document.getElementById("stockLowThreshold").value = prefs.lowThreshold ?? 5;
+        const target = document.getElementById("stockThresholdItem"), selected = target.value;
+        target.replaceChildren(new Option("Select item", ""), ...menu.map(item => new Option(item.name, item.id)));
+        target.value = selected;
+        target.onchange = () => document.getElementById("stockThresholdValue").value = lowStockThreshold(target.value);
+      }
       const id = getLoggedAccount().username;
       const rows = shopEntries.filter(row => !staff || (row.cloud ? RaviCloud.ownsRecord(row) : row.kind === "stock" || row.recipient === id || row.by===id))
         .sort((a,b) => b.updatedAt - a.updatedAt);
@@ -4727,18 +4763,20 @@
       const stock = rows.filter(row => row.kind === "stock");
       const today = parseAnyDateToISO(getTodayDDMMYYYY());
       const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0,10);
-      const cutoff=new Date(Date.parse(today+"T00:00:00Z")+(stockAlertPreferences().expiryDays||1)*86400000).toISOString().slice(0,10);const expiring=stock.filter(row=>row.expiry&&row.expiry<=cutoff);
+      const cutoff=new Date(Date.parse(today+"T00:00:00Z")+(prefs.expiryDays||1)*86400000).toISOString().slice(0,10);const expiring=stock.filter(row=>row.expiry&&row.expiry<=cutoff);
       const alert = document.getElementById("stockAlert");
-      alert.hidden = !owner || !stockAlertPreferences().expiry || !expiring.length;
+      alert.hidden = !owner || !prefs.expiry || !expiring.length;
       alert.textContent = expiring.length + " expiry alerts";
       alert.dataset.tone = "warning";
       alert.title = alert.textContent;
-      const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
-      const currentBalances = currentStockBalances();
-      const balances = Object.values(currentBalances).map(row => row.name + " · " + row.quantity + " remaining");
-      document.getElementById("stockReorderCard").hidden = !owner;
-      if (owner && activeTabName === "stock") renderStockReorder(currentBalances);
-      render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · Batch qty ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
+      if (stockPage) {
+        const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
+        const currentBalances = currentStockBalances();
+        const balances = Object.values(currentBalances).map(row => row.name + " · " + row.quantity + " remaining");
+        document.getElementById("stockReorderCard").hidden = !owner;
+        if (owner) renderStockReorder(currentBalances);
+        render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · Batch qty ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
+      }
       document.getElementById("staffEntryTitle").textContent = staffPanel==="advances"?"Staff advances":"Messages";
       document.getElementById("staffReplyForm").hidden=!(staff&&staffPanel==="messages"&&(getLoggedAccount().role!=="Manager"||managerPerm("shiftMessages")));
       const entries = document.getElementById("staffEntryList");
