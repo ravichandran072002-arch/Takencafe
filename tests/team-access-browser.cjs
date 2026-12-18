@@ -61,6 +61,11 @@ const server=http.createServer((r,s)=>{
  assert.equal(await p.locator('#mainNav button:visible').count(),5);
  await p.locator('#nav-home').click();
  assert.ok(await p.getByRole('heading',{name:'Quick actions'}).isVisible());
+ assert.equal(await p.locator('#homeSalesChart button').count(),7);
+ assert.ok(await p.locator('#homeTopItems').isVisible());
+ await p.locator('#homeSalesChart .is-today').click();
+ assert.equal(await p.evaluate(()=>activeTabName),'summary');
+ assert.ok(await p.locator('#reportDrilldown').isVisible());
  await p.locator('#nav-more').click();
  await p.getByRole('button',{name:/Team Access Accounts/}).click();
  assert.ok(await p.getByRole('heading',{name:'Manage existing users'}).isVisible());
@@ -209,6 +214,9 @@ const server=http.createServer((r,s)=>{
  assert.equal(await cashier.locator('#homeSalesAmount').textContent(),'₹60');
  assert.equal(await cashier.locator('#homeBillCount').textContent(),'1 bill');
  assert.equal(await cashier.locator('#homeMetrics').isVisible(),false);
+ assert.equal(await cashier.locator('#homeSalesOverview').isVisible(),false);
+ assert.match(await cashier.locator('#homeRecentList').textContent(),/OWN-TODAY/);
+ assert.doesNotMatch(await cashier.locator('#homeRecentList').textContent(),/YESTERDAY|OTHER|OWNER/);
  await cashier.locator('#homeMyBills').click();
  assert.equal(await cashier.locator('#myBillList .staff-bill-row').count(),2);
  assert.match(await cashier.locator('#myBillList').textContent(),/OWN-TODAY/);
@@ -514,6 +522,12 @@ const server=http.createServer((r,s)=>{
  assert.equal(ctx.snapshot.opsOrders.length,orderCount+1);
  assert.equal(ctx.snapshot.bills.length,saleCount);
  assert.match(await p.locator('#opsSendKitchen').textContent(),/Sent to kitchen/);
+ await p.locator('#nav-home').click();
+ assert.match(await p.locator('#homeRecentList').textContent(),/Table 1.*Open/);
+ await p.locator('#homeRecentAll').click();
+ await p.locator('#opsOrdersDialog').waitFor({state:'visible'});
+ await p.locator('#opsOrdersDialog form button').click();
+ await p.locator('#nav-pos').click();
  await mobile.evaluate(()=>RaviCloud.syncStaff());
  await mobile.locator('#nav-home').click();
  await mobile.locator('#tab-home [data-shop-tool="kitchen"]').click();

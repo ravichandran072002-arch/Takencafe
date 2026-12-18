@@ -507,14 +507,28 @@
 
   <dialog id="deleteTeamDialog" class="team-dialog"><h3>Delete Login ID?</h3><p></p><form method="dialog" class="team-actions"><button class="btn btn-outline" value="cancel" autofocus>Cancel</button><button class="btn btn-red" value="delete">Delete ID</button></form></dialog>
   <dialog id="deactivateTeamDialog" class="team-dialog"><h3>Deactivate User?</h3><p></p><form method="dialog" class="team-actions"><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-red" value="deactivate">Deactivate</button></form></dialog>
+  <svg class="dashboard-icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="dash-icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></symbol>
+    <symbol id="dash-icon-billing" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM8 8h8M8 12h8M8 16h4"/></symbol>
+    <symbol id="dash-icon-kitchen" viewBox="0 0 24 24"><path d="M6 17v-5a4 4 0 1 1 3-7 4 4 0 0 1 6 0 4 4 0 1 1 3 7v5zM6 21h12v-4"/></symbol>
+    <symbol id="dash-icon-orders" viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0M3 16h18M5 20h14M12 5v3"/></symbol>
+    <symbol id="dash-icon-inbox" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="dash-icon-reports" viewBox="0 0 24 24"><path d="M4 4v16h17M8 16v-4m4 4V8m4 8v-6m4 6V6"/></symbol>
+    <symbol id="dash-icon-menu" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="dash-icon-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2zM17 4a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"/></symbol>
+    <symbol id="dash-icon-expenses" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2L5 7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h15v-5M3 9h17v6h-6v-4h6"/><path d="M17 13h1"/></symbol>
+    <symbol id="dash-icon-stock" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5m-9 5v8M7.5 5.5l9 5"/></symbol>
+    <symbol id="dash-icon-shift" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="dash-icon-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  </svg>
   <nav class="nav-tabs" id="mainNav" aria-label="Main navigation">
-    <button id="nav-home" onclick="switchTab('home', this)"><span aria-hidden="true">⌂</span>Home</button>
-    <button class="active" id="nav-pos" aria-current="page" onclick="switchTab('pos', this)"><span aria-hidden="true">₹</span>Billing</button>
-    <button id="nav-kitchen" type="button" aria-haspopup="dialog" onclick="raviKitchenOpen()" hidden><span aria-hidden="true">♨</span>Kitchen</button>
-    <button id="nav-staff" onclick="switchTab('staff', this)"><span aria-hidden="true">✉</span>Inbox</button>
-    <button id="nav-summary" onclick="switchTab('summary', this)"><span aria-hidden="true">▤</span>Reports</button>
-    <button id="nav-my-bills" hidden onclick="switchTab('my-bills', this)"><span aria-hidden="true">▧</span>My Bills</button>
-    <button id="nav-more" onclick="switchTab('more', this)"><span aria-hidden="true">•••</span>More</button>
+    <button id="nav-home" onclick="switchTab('home', this)"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-home"/></svg>Home</button>
+    <button class="active" id="nav-pos" aria-current="page" onclick="switchTab('pos', this)"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-billing"/></svg>Billing</button>
+    <button id="nav-kitchen" type="button" aria-haspopup="dialog" onclick="raviKitchenOpen()" hidden><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-kitchen"/></svg>Kitchen</button>
+    <button id="nav-staff" onclick="switchTab('staff', this)"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-inbox"/></svg>Inbox</button>
+    <button id="nav-summary" onclick="switchTab('summary', this)"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-reports"/></svg>Reports</button>
+    <button id="nav-my-bills" hidden onclick="switchTab('my-bills', this)"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-billing"/></svg>My Bills</button>
+    <button id="nav-more" onclick="switchTab('more', this)"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-more"/></svg>More</button>
     <button class="secondary-nav" id="nav-settings" onclick="switchTab('settings', this)">Settings</button>
     <button class="secondary-nav" id="nav-shift-box" hidden onclick="switchTab('shift-box', this)">Shift Box</button>
     <button class="secondary-nav" id="nav-expenses" onclick="switchTab('expenses', this)">Expenses</button>
@@ -529,23 +543,42 @@
         <div><h2 id="teamHomeShop">RAVI POS</h2><p id="teamHomeIdentity"></p><div id="homeSalesHero" hidden><small id="homeSalesLabel">Today’s sales</small><strong id="homeSalesAmount">₹0</strong><small id="homeBillCount"></small></div></div>
         <button class="btn btn-primary" onclick="switchTab('pos',document.getElementById('nav-pos'))">New bill <span aria-hidden="true">→</span></button>
       </div>
+      <section class="home-group">
+        <div class="home-group-title"><h3>Quick actions</h3></div>
+        <div class="team-home-grid">
+          <button class="card" data-tile-tone="berry" onclick="switchTab('pos',document.getElementById('nav-pos'))"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-billing"/></svg><strong>Billing</strong></button>
+          <button class="card" data-tile-tone="blue" data-shop-tool="orders" hidden aria-haspopup="dialog" onclick="opsOrderList()"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-orders"/></svg><strong>Open orders</strong></button>
+          <button class="card" data-tile-tone="amber" data-shop-tool="kitchen" hidden aria-haspopup="dialog" onclick="raviKitchenOpen()"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-kitchen"/></svg><strong>Kitchen display</strong></button>
+          <button class="card" data-tile-tone="berry" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-billing"/></svg><strong>My Bills</strong></button>
+          <button class="card" data-tile-tone="green" onclick="switchTab('stock',document.getElementById('nav-stock'))"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-stock"/></svg><strong>Stock</strong></button>
+          <button class="card" data-tile-tone="amber" data-shop-tool="expenses" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-expenses"/></svg><strong>Expenses</strong></button>
+          <button class="card" data-tile-tone="blue" data-shop-tool="sales" hidden onclick="switchTab('summary',document.getElementById('nav-summary'))"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-reports"/></svg><strong>Reports</strong></button>
+          <button class="card" data-tile-tone="green" data-shop-tool="menu" hidden onclick="switchTab('menu',document.getElementById('nav-menu'))"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-menu"/></svg><strong>Menu</strong></button>
+          <button class="card" data-tile-tone="blue" data-shop-tool="customers" hidden onclick="openShopTool('summary','opsCustomerPanel')"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-people"/></svg><strong>Customers</strong></button>
+          <button class="card" data-tile-tone="berry" onclick="openStaffLoginModal()" aria-haspopup="dialog"><svg class="dashboard-icon" aria-hidden="true"><use href="#dash-icon-shift"/></svg><strong>My shift</strong></button>
+        </div>
+      </section>
       <div id="homeMetrics" class="home-metrics" hidden>
         <button class="card" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><small>Cash in drawer</small><strong id="homeDrawer">₹0</strong></button>
         <button class="card" onclick="switchTab('summary',document.getElementById('nav-summary'));openReportDetail('online')"><small>Online sales</small><strong id="homeOnline">₹0</strong></button>
         <button class="card" onclick="switchTab('summary',document.getElementById('nav-summary'));openReportDetail('expenses')"><small>Today's expenses</small><strong id="homeExpenses">₹0</strong></button>
         <button class="card" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><small>Staff on duty</small><strong id="homeDuty">0</strong></button>
-      </div><button id="homeStockWarning" class="card home-stock-warning" hidden onclick="switchTab('stock',document.getElementById('nav-stock'))"></button>
-      <section class="home-group">
-        <div class="home-group-title"><h3>Quick actions</h3></div>
-        <div class="team-home-grid">
-          <button class="card" id="homeMyBills" hidden onclick="switchTab('my-bills',document.getElementById('nav-my-bills'))"><strong>My Bills</strong><small>Today’s saved bills</small></button>
-          <button class="card" data-shop-tool="kitchen" hidden aria-haspopup="dialog" onclick="raviKitchenOpen()"><strong>Kitchen display</strong><small>Prepare and serve orders</small></button>
-          <button class="card" data-shop-tool="orders" hidden aria-haspopup="dialog" onclick="opsOrderList()"><strong>Open orders</strong><small>Tables and takeaway</small></button>
-          <button class="card" data-shop-tool="expenses" onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><strong>Expenses</strong><small>Record a shop expense</small></button>
-          <button class="card" onclick="switchTab('stock',document.getElementById('nav-stock'))"><strong>Stock</strong><small>Inventory and expiry dates</small></button>
-          <button class="card" onclick="openStaffLoginModal()" aria-haspopup="dialog"><strong>My shift</strong><small>Punch in or out</small></button>
-        </div>
-      </section>
+      </div>
+      <button id="homeStockWarning" class="card home-stock-warning" hidden onclick="switchTab('stock',document.getElementById('nav-stock'))"></button>
+      <div class="home-dashboard-details">
+        <section class="card home-dashboard-card" id="homeSalesOverview" hidden>
+          <div class="home-panel-heading"><h3>Sales overview</h3><small>Last 7 days</small></div>
+          <div id="homeSalesChart" class="home-sales-chart"></div>
+        </section>
+        <section class="card home-dashboard-card" id="homeRecent" hidden>
+          <div class="home-panel-heading"><h3 id="homeRecentHeading">Recent orders</h3><button class="mini-btn" id="homeRecentAll" type="button">View all</button></div>
+          <div id="homeRecentList" class="home-recent-list"></div>
+        </section>
+        <section class="card home-dashboard-card" id="homeTopItems" hidden>
+          <div class="home-panel-heading"><h3>Top items today</h3><button type="button" class="mini-btn" onclick="switchTab('summary',document.getElementById('nav-summary'));setReportRange('today')">Reports</button></div>
+          <ol id="homeTopItemsList" class="home-top-items"></ol>
+        </section>
+      </div>
     </section>
     <section id="tab-more" class="section">
       <h2 class="counter-title">Shop tools</h2>
@@ -2061,9 +2094,8 @@
       } catch (err) { renderManagerControls(); showToast(err.message); }
     }
     function renderTeamHome() {
-      const account = getLoggedAccount();
       document.getElementById("teamHomeShop").textContent = configuredShopName(settings) || "RAVI POS";
-      document.getElementById("teamHomeIdentity").textContent = "Hi, " + account.username;
+      document.getElementById("teamHomeIdentity").textContent = getTodayDDMMYYYY();
       document.getElementById("homeMyBills").hidden = !canViewMyBills();
       refreshHomeMetrics();
     }
@@ -2084,6 +2116,7 @@
         reorder: owner,
         suppliers: owner && config.flags?.recipe === true,
         reports: manager && managerPerm("salesReports"),
+        sales: owner || (manager && managerPerm("salesReports")),
         settlements: owner,
         customers: owner && config.flags?.customers === true,
         attendance: attendanceAccess,
@@ -2139,14 +2172,21 @@
       document.getElementById("homeMetrics").hidden = !owner;
       document.getElementById("homeSalesHero").hidden = !owner && !ownSales;
       document.getElementById("homeStockWarning").hidden = true;
+      document.getElementById("homeSalesOverview").hidden = !owner;
+      document.getElementById("homeTopItems").hidden = !owner;
+      document.getElementById("homeRecent").hidden = !owner && !ownSales;
       if (!owner && !ownSales) return;
       const day = parseAnyDateToISO(getTodayDDMMYYYY());
-      const rows = owner ? activeSales().filter(bill => parseAnyDateToISO(bill.date) === day) : activeSales(myBillsToday(day));
+      const sales = owner ? activeSales() : activeSales(myBillsToday(day));
+      const rows = owner ? sales.filter(bill => parseAnyDateToISO(bill.date) === day) : sales;
       const sum = (records, amount) => records.reduce((total, record) => total + amount(record), 0);
       document.getElementById("homeSalesLabel").textContent = owner ? "Today’s sales" : "My sales today";
       document.getElementById("homeSalesAmount").textContent = moneyLabel(sum(rows, bill => Number(bill.total || 0)));
       document.getElementById("homeBillCount").textContent = rows.length + (rows.length === 1 ? " bill" : " bills");
+      renderHomeRecent(owner, rows);
       if (!owner) return;
+      renderHomeSalesChart(day, sales);
+      renderHomeTopItems(rows);
       const ex = expenses.filter(expense => parseAnyDateToISO(expense.date) === day);
       document.getElementById("homeDrawer").textContent=moneyLabel(computeDrawer(day).available);
       document.getElementById("homeOnline").textContent=moneyLabel(sum(rows,billOnlineAmount));
@@ -2154,6 +2194,93 @@
       document.getElementById("homeDuty").textContent=new Set(attendance.filter(isCurrentManualShift).map(a=>a.userId||a.name)).size;
       const warnings=inboxRows().filter(n=>["stock","expiry"].includes(notificationType(n)) && /low stock|out of stock|expir/i.test(inboxTitle(n)));
       const warning=document.getElementById("homeStockWarning");warning.hidden=!warnings.length;warning.textContent=warnings.length+" stock alerts · View inventory →";
+    }
+
+    const dashboardWeekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" });
+
+    function renderHomeSalesChart(day, sales) {
+      const date = Date.parse(day + "T00:00:00Z");
+      const days = Array.from({ length: 7 }, (_, index) => new Date(date - (6 - index) * 86400000));
+      const totals = new Map(days.map(entry => [entry.toISOString().slice(0, 10), 0]));
+      for (const bill of sales) {
+        const key = parseAnyDateToISO(bill.date);
+        if (totals.has(key)) totals.set(key, totals.get(key) + (Number(bill.total) || 0));
+      }
+      const highest = Math.max(1, ...totals.values());
+      const bars = days.map(entry => {
+        const key = entry.toISOString().slice(0, 10), total = totals.get(key);
+        const label = dashboardWeekday.format(entry);
+        const button = opsButton("", () => {
+          switchTab("summary", document.getElementById("nav-summary"));
+          if (activeTabName === "summary") openReportDay(key);
+        });
+        button.className = "home-sales-day";
+        button.title = key + " · " + moneyLabel(total);
+        button.setAttribute("aria-label", "Sales on " + key + ", " + moneyLabel(total));
+        const track = opsNode("span", undefined, "home-sales-track");
+        const bar = opsNode("span", undefined, "home-sales-bar");
+        bar.style.height = Math.max(0, total / highest * 100) + "%";
+        track.append(bar);
+        button.append(track, opsNode("span", key === day ? "Today" : label));
+        button.classList.toggle("is-today", key === day);
+        return button;
+      });
+      document.getElementById("homeSalesChart").replaceChildren(...bars);
+    }
+
+    function renderHomeRecent(owner, sales) {
+      const list = document.getElementById("homeRecentList");
+      const all = document.getElementById("homeRecentAll");
+      const operations = owner ? opsData() : null;
+      const flags = operations?.config?.flags;
+      const orders = flags?.tables || flags?.kitchen
+        ? (operations.orders || []).filter(order => ["open", "preparing", "ready", "served"].includes(order.status)) : [];
+      const viewBills = () => {
+        if (!owner) return switchTab("my-bills", document.getElementById("nav-my-bills"));
+        switchTab("summary", document.getElementById("nav-summary"));
+        if (activeTabName === "summary") openReportDetail("sales");
+      };
+      const statuses = { open: "Open", preparing: "Preparing", ready: "Ready", served: "Served" };
+      document.getElementById("homeRecentHeading").textContent = owner ? "Recent orders" : "My bills today";
+      all.textContent = orders.length ? "Open orders" : owner ? "Today’s bills" : "My Bills";
+      all.onclick = orders.length ? opsOrderList : viewBills;
+      list.replaceChildren();
+      const addRow = (title, subtitle, detail, status, action) => {
+        const button = opsButton("", action);
+        button.className = "home-recent-row";
+        button.dataset.status = status;
+        const left = opsNode("span");
+        left.append(opsNode("strong", title), opsNode("small", subtitle));
+        button.append(left, opsNode("span", detail, "home-recent-status"));
+        list.append(button);
+      };
+      for (const order of orders.sort((a, b) => b.at - a.at).slice(0, 2)) {
+        const count = (order.items || []).reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+        addRow(order.tableName || "Takeaway", count + (count === 1 ? " item" : " items"), statuses[order.status], order.status, opsOrderList);
+      }
+      for (const bill of sales.slice(0, 4 - list.childElementCount)) {
+        addRow("Bill " + bill.billNo, [bill.time, bill.mode].filter(Boolean).join(" · "), moneyLabel(bill.total), "paid", () => {
+          if (canConfigureBilling() || myBillsToday().includes(bill)) openReceipt(bill);
+        });
+      }
+      if (!list.childElementCount) list.textContent = owner ? "No orders or bills today." : "No bills saved today.";
+    }
+
+    function renderHomeTopItems(sales) {
+      const counts = new Map();
+      for (const bill of sales) {
+        for (const item of bill.items || []) {
+          if (item.name) counts.set(item.name, (counts.get(item.name) || 0) + (Number(item.qty) || 0));
+        }
+      }
+      const list = document.getElementById("homeTopItemsList");
+      list.replaceChildren();
+      for (const [name, qty] of [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+        const row = opsNode("li");
+        row.append(opsNode("span", name), opsNode("strong", qty + " sold"));
+        list.append(row);
+      }
+      if (!list.childElementCount) list.append(opsNode("li", "No item sales today."));
     }
     function renderManagerReport(){const host=document.getElementById("managerReportRows");host.replaceChildren();if(!managerPerm("salesReports"))return;for(const row of RaviCloud.managerReport()||[]){const line=document.createElement("p");line.textContent=row.date+" · "+row.count+" bills · "+moneyLabel(row.sales)+" · Cash "+moneyLabel(row.cash)+" · Online "+moneyLabel(row.online);host.append(line);}if(!host.childElementCount)host.textContent="No report data yet."; }
     function setReportRange(range){const date=new Date(); const today=parseAnyDateToISO(getTodayDDMMYYYY(date)); const start=new Date(today+"T00:00:00Z");let end=today;
@@ -2199,7 +2326,7 @@
     function opsNode(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
     function opsButton(label,fn){const b=opsNode("button",label,"mini-btn");b.type="button";b.onclick=fn;return b;}
     function opsOptions(sel,values,placeholder){const val=sel.value;sel.replaceChildren(...(placeholder?[new Option(placeholder,"")]:[]),...values.map(r=>new Option(r[1],r[0])));if([...sel.options].some(o=>o.value===val))sel.value=val;}
-    function opsReceive(remote){if(!remote?.config)return;const prev=opsData();if((remote.config.revision||0)<(prev.config?.revision||0))return;safeStorageSet(opsScope(),{config:remote.config,entries:Array.isArray(remote.entries)?remote.entries:[],orders:remote.orders||[],schedules:remote.schedules||[]});opsRender();}
+    function opsReceive(remote){if(!remote?.config)return;const prev=opsData();if((remote.config.revision||0)<(prev.config?.revision||0))return;safeStorageSet(opsScope(),{config:remote.config,entries:Array.isArray(remote.entries)?remote.entries:[],orders:remote.orders||[],schedules:remote.schedules||[]});opsRender();refreshHomeMetrics();}
     async function opsCall(action,fields={}){
       if(sessionStorage.getItem("tc_session_logged")!=="1")throw Error("Sign in first.");
       const scope=opsScope(),uid=sessionStorage.getItem("tc_logged_uid");

@@ -1005,6 +1005,69 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .ravi-post-login #opsCurrentOrder {color:var(--notice-success-fg);background:var(--notice-success-bg);padding:5px 8px;border-radius:7px}
 .ravi-post-login #activityAlert {min-height:34px}
 .ravi-post-login #homeSalesHero strong {color:#fff1f5}
+.dashboard-icon-definitions {position:absolute;width:0;height:0;overflow:hidden}
+.dashboard-icon {
+  display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;
+}
+#mainNav .dashboard-icon {width:18px;height:18px}
+.ravi-post-login #tab-home {max-width:1080px}
+.ravi-post-login #tab-home .team-home-welcome {margin-bottom:15px;padding:14px 16px}
+.ravi-post-login #tab-home .team-home-welcome h2 {margin:0 0 3px;font-size:21px}
+.ravi-post-login #tab-home .team-home-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:8px
+}
+.ravi-post-login #tab-home .team-home-grid .card {
+  align-items:center;justify-content:center;text-align:center;gap:7px;
+  min-height:76px;padding:9px 4px;border-radius:12px;box-shadow:none;
+}
+.ravi-post-login #tab-home .team-home-grid .card strong {
+  font-size:.75rem;font-weight:750;line-height:1.1;overflow-wrap:anywhere;
+}
+.ravi-post-login #tab-home .team-home-grid .dashboard-icon {
+  width:36px;height:36px;padding:8px;border-radius:11px;
+  color:var(--tile-ink);background:var(--tile-fill);
+}
+[data-tile-tone="berry"] {--tile-ink:var(--brand-accent);--tile-fill:var(--brand-surface)}
+[data-tile-tone="blue"] {--tile-ink:var(--notice-info-fg);--tile-fill:var(--notice-info-bg)}
+[data-tile-tone="green"] {--tile-ink:var(--notice-success-fg);--tile-fill:var(--notice-success-bg)}
+[data-tile-tone="amber"] {--tile-ink:var(--notice-warning-fg);--tile-fill:var(--notice-warning-bg)}
+.ravi-post-login #homeMetrics {gap:8px;margin:0 0 12px}
+.ravi-post-login #homeMetrics .card {min-height:62px;padding:10px;gap:5px}
+.ravi-post-login #homeMetrics strong {font-size:clamp(17px,2.25vw,24px)}
+.home-dashboard-details {display:grid;gap:10px}
+.home-dashboard-card {min-width:0;margin:0;padding:12px}
+.home-panel-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.home-panel-heading h3 {font-size:1rem;margin:0}
+.home-panel-heading small {color:var(--muted);white-space:nowrap}
+.home-panel-heading .mini-btn {min-height:40px;flex:none}
+.home-sales-chart {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.home-sales-day {
+  min-width:0;display:grid;grid-template-rows:68px auto;gap:6px;align-items:end;
+  padding:4px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:11px;cursor:pointer;
+}
+.home-sales-day.is-today {color:var(--brand-accent);font-weight:800}
+.home-sales-day:focus-visible {outline:2px solid var(--brand-accent)}
+.home-sales-track {width:min(24px,100%);height:100%;margin:auto;display:flex;align-items:end;background:var(--bg);border-radius:5px;overflow:hidden}
+.home-sales-bar {width:100%;background:var(--brand-accent);border-radius:5px 5px 0 0}
+.home-recent-list {color:var(--muted);font-size:.84rem}
+.home-recent-row {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:47px;width:100%;
+  text-align:left;border:0;border-top:1px solid var(--border);background:none;color:var(--text);padding:7px 3px;cursor:pointer;
+}
+.home-recent-row > span:first-child {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.home-recent-row small {color:var(--muted)}
+.home-recent-status {flex:none;font-weight:750;color:var(--brand-accent)}
+.home-recent-row[data-status="preparing"] .home-recent-status {color:var(--notice-warning-fg)}
+.home-recent-row:is([data-status="ready"],[data-status="served"]) .home-recent-status {color:var(--notice-success-fg)}
+.home-top-items {display:grid;gap:8px;list-style:none;margin:0;padding:0;color:var(--muted);font-size:.85rem}
+.home-top-items li {display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding:7px 0;overflow-wrap:anywhere}
+.home-top-items strong {flex:none;color:var(--text)}
+@media (min-width:700px) {
+ .ravi-post-login #tab-home .team-home-grid {grid-template-columns:repeat(auto-fit,minmax(106px,1fr))}
+ .home-dashboard-details {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #homeTopItems {grid-column:1/-1}
+}
 @media (min-width:700px) {
  .shop-tool-groups {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 }
