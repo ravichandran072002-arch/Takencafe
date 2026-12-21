@@ -86,6 +86,13 @@ const server=http.createServer((r,s)=>{
  ],{tea:{name:'Tea',unit:'g'}}));
  assert.deepEqual(priceRows.map(r=>[r.supplier,r.unitCost]),[['B',6],['a',8]]);
  console.log('PASS department navigation and historical supplier unit-cost comparison');
+ const codeAndTax=await p.evaluate(()=>{
+ const m=[{id:1},{id:2}],cfg={products:{1:{shortcode:'T01'},2:{shortcode:'T02'}}};
+ const rows=raviTaxRegisterRows([{uid:'a',billNo:1,date:'18/12/2026',sub:100,gst:5,total:105},{uid:'b',billNo:2,date:'19/12/2026',sub:10,gst:0,total:10}],new Set(['a']),'2026-12-18','2026-12-18');
+ return {code:raviFindShortcode(' t01 ',m,cfg)?.id,invalid:raviFindShortcode('none',m,cfg),row:rows[1],count:rows.length};
+ });
+ assert.equal(codeAndTax.code,1);assert.equal(codeAndTax.invalid,null);assert.equal(codeAndTax.count,2);assert.equal(codeAndTax.row[6],5);assert.equal(codeAndTax.row[8],'Cancelled');
+ console.log('PASS shortcode lookup and date-filtered tax register');
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);

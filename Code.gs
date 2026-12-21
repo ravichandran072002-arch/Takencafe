@@ -382,7 +382,8 @@ function raviOpsConfig(raw){
   for(const [id,v] of Object.entries(raw.ingredients||{}).slice(0,500)){raviOpsId(id);const name=raviOpsText(v.name);if(!name)throw Error("Ingredient name required");ingredients[id]={name,unit:["g","ml","pcs"].includes(v.unit)?v.unit:"pcs",low:raviOpsNumber(v.low||0),cost:raviOpsNumber(v.cost||0)};}
   const parts=(v,limit)=>{if(!Array.isArray(v))return [];return v.slice(0,limit).map(p=>({id:raviOpsId(p.id),qty:raviOpsNumber(p.qty,1000000)})).filter(p=>p.qty>0);};
   const options=v=>Array.isArray(v)?v.slice(0,24).map(x=>({name:raviOpsText(x.name,40),price:raviOpsNumber(x.price)})).filter(x=>x.name):[];
-  for(const [id,v] of Object.entries(raw.products||{}).slice(0,800)){raviOpsId(id);products[id]={variants:options(v.variants),addOns:options(v.addOns),components:parts(v.components,30).filter(p=>p.id!==id),recipe:parts(v.recipe,30).filter(p=>ingredients[p.id]),...(v.cost!==undefined&&v.cost!==null&&v.cost!==""?{cost:raviOpsNumber(v.cost)}:{})};}
+  const usedShortcodes=new Set();
+  for(const [id,v] of Object.entries(raw.products||{}).slice(0,800)){raviOpsId(id);const shortcode=String(v.shortcode||'').trim().toUpperCase();if(shortcode&&(!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(shortcode)||usedShortcodes.has(shortcode)))throw Error('Invalid or duplicate shortcode');if(shortcode)usedShortcodes.add(shortcode);products[id]={...(shortcode?{shortcode}:{}),variants:options(v.variants),addOns:options(v.addOns),components:parts(v.components,30).filter(p=>p.id!==id),recipe:parts(v.recipe,30).filter(p=>ingredients[p.id]),...(v.cost!==undefined&&v.cost!==null&&v.cost!==""?{cost:raviOpsNumber(v.cost)}:{})};}
   const tables=[...new Set((Array.isArray(raw.tables)?raw.tables:[]).map(t=>raviOpsText(t,40)).filter(Boolean))].slice(0,100);
   const platformRates=Object.fromEntries(["Swiggy","Zomato"].map(p=>[p,raviOpsNumber(raw.platformRates?.[p]||0,100)]));
   return {flags,ingredients,products,tables,platformRates,target:raviOpsNumber(raw.target||0),discountLimit:raviOpsNumber(raw.discountLimit||0),pointsRate:raviOpsNumber(raw.pointsRate||100),revision:Number(raw.revision)||0};
@@ -394,7 +395,7 @@ function raviOpsItem(item){
 }
 function raviOpsBillExtra(row){return {...(Number.isSafeInteger(row.opsRevision)?{opsRevision:row.opsRevision}:{}),...(row.discountApproval?{discountApproval:raviOpsId(row.discountApproval)}:{}),...(row.customerRef?{customerRef:raviOpsText(row.customerRef,48)}:{}),...(row.tableName?{tableName:raviOpsText(row.tableName,40)}:{}),...(row.orderId?{orderId:raviOpsId(row.orderId)}:{}),...(Number.isFinite(row.loyaltyPoints)&&row.loyaltyPoints>=0?{loyaltyPoints:Math.min(100000000,Math.floor(row.loyaltyPoints))}:{})};}
 function raviOpsPublic(current,role,staffId){
-  const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;c.supplierPayables=owner;c.platformOverhead=owner;
+  const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;c.menuShortcodes=true;c.supplierPayables=owner;c.platformOverhead=owner;
   if(owner)return {config:c,entries:(current.opsEntries||[]).filter(e=>role==="primary"||!["payroll","schedule","attendanceCorrection"].includes(e.kind)),orders:current.opsOrders||[]};
   delete c.platformRates;
   const products=Object.fromEntries(Object.entries(c.products).map(([id,p])=>[id,{...p}]));for(const p of Object.values(products))delete p.cost;

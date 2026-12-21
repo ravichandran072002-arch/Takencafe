@@ -62,3 +62,10 @@ assert.equal(ctx.snapshot.shopEntries[0].amount,125);
 assert.equal(ctx.raviOpsPublic(ctx.snapshot,'staff','staff').config.supplierPayables,false);
 assert.equal(ctx.snapshot.expenses,undefined);
 console.log('PASS audited overhead revision, supplier invoice opt-in, payment caps and duplicate protection, role isolation, single cash withdrawal');
+
+const codeConfig=ctx.raviOpsConfig({products:{1:{shortcode:'mt01'},2:{shortcode:'T02'}}});
+assert.equal(codeConfig.products[1].shortcode,'MT01');
+assert.throws(()=>ctx.raviOpsConfig({products:{1:{shortcode:'t01'},2:{shortcode:'T01'}}}),/duplicate shortcode/);
+assert.throws(()=>ctx.raviOpsConfig({products:{1:{shortcode:'bad code'}}}),/Invalid or duplicate shortcode/);
+assert.equal(ctx.raviOpsPublic({opsConfig:codeConfig},'staff','worker').config.products[1].shortcode,'MT01');
+console.log('PASS shared shortcode normalization, duplicates and staff visibility');

@@ -592,6 +592,7 @@
 <button class="card" data-shop-tool="suppliers" hidden onclick="openShopTool('stock','raviSupplierCompare')"><span><strong>Supplier price comparison</strong><small>Compare latest recorded ingredient unit costs</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Finance &amp; settlements</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-shop-tool="sales" onclick="switchTab('summary',document.getElementById('nav-summary'))"><span><strong>Sales reports</strong><small>View sales and export reports</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="expenses" hidden onclick="switchTab('expenses',document.getElementById('nav-expenses'))"><span><strong>Expenses</strong><small>Record and review shop expenses</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-shop-tool="settlements" onclick="openShopTool('summary','raviPlatformPanel')"><span><strong>Delivery settlements</strong><small>Swiggy and Zomato reconciliation</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Cloud, security &amp; settings</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><span><strong>Team Access</strong><small>Accounts and permissions</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')"><span><strong>Shop settings</strong><small>Receipts, appearance and optional features</small></span><span aria-hidden="true">›</span></button>
@@ -616,7 +617,7 @@
         <div class="card pos-menu-card">
           <div class="search-wrap">
             <span class="search-icon" aria-hidden="true">⌕</span>
-            <input type="text" id="searchMenu" aria-label="Search menu" placeholder="Search items or categories" autocomplete="off" enterkeyhint="search" oninput="handleMenuSearch()" onkeydown="handleMenuSearchKey(event)" />
+            <input type="text" id="searchMenu" aria-label="Search menu" placeholder="Search item, category or code" autocomplete="off" enterkeyhint="search" oninput="handleMenuSearch()" onkeydown="handleMenuSearchKey(event)" />
             <button type="button" id="clearMenuSearch" aria-label="Clear menu search" onclick="clearMenuSearch()" hidden>×</button>
           </div>
           <div class="pills" id="categoryPills" role="group" aria-label="Menu categories" onclick="handleMenuCategoryClick(event)"></div>
@@ -810,7 +811,7 @@
       <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details id="raviCampaignDetails"><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
         <details><summary>Receive credit payment</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'payment')"><label>Customer<select name="customerRef" id="opsPaymentCustomer" required></select></label><label>Amount ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><button class="btn btn-primary">Record repayment</button></form></details>
       </section>
-      <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button></div>
+      <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button><button class="btn btn-outline" id="raviTaxExport" onclick="raviExportTaxReport()" hidden>Export tax register (.xlsx)</button></div>
       <label class="card sales-filter">Sales by staff<select id="salesStaffFilter" onchange="billsLimit=60;renderSummary()"><option value="">All staff</option></select></label>
       <div class="card">
         <span class="card-title">📅 Date-Wise Filter & Excel Export (.xlsx)</span>
@@ -943,10 +944,10 @@
         <input type="text" id="manageSearch" placeholder="Search item to edit price or delete..." oninput="debouncedRenderMenuManager()" style="margin-bottom:8px;" />
         <div id="menuManagerList" style="max-height:50vh;overflow-y:auto;"></div>
       </div>
-      <section class="card" id="opsMenuPanel" hidden><h2>Item options & recipe</h2><p>Configure existing menu items — no duplicate menu. Variant prices are full prices; add-ons are extra. Combo component IDs deduct finished-item stock. Recipe quantities use ingredient units.</p>
+      <section class="card" id="opsMenuPanel" hidden><h2>Item options, shortcodes & recipe</h2><p>Configure existing menu items — no duplicate menu. Variant prices are full prices; add-ons are extra. Combo component IDs deduct finished-item stock. Recipe quantities use ingredient units.</p>
         <form id="opsProductForm" class="shop-entry-form" onsubmit="opsProductSubmit(event)">
           <label>Menu item<select name="product" onchange="opsLoadProduct()" required></select></label>
-          <label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
+          <label id="raviShortcodeField" hidden>Quick billing shortcode<input name="shortcode" maxlength="16" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,15}" placeholder="MT01" autocomplete="off"><small>Unique code; type it in billing search and press Enter.</small></label><label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
           <label>Add-ons (Name | extra price)<textarea name="addOns" rows="3" placeholder="Extra cheese | 25"></textarea></label>
           <label>Combo components (Menu item ID | qty)<textarea name="components" rows="3"></textarea><small id="opsComponentHelp"></small></label>
           <label>Recipe (Ingredient ID | qty)<textarea name="recipe" rows="3"></textarea><small id="opsIngredientHelp"></small></label>
@@ -1449,6 +1450,7 @@
         <small id="rGstin" style="display:block;"></small><small id="rFssai" style="display:block;"></small>
       </div>
       <div id="rMeta" style="margin:6px 0;font-size:11px;"></div>
+      <div id="raviReceiptCustomer" style="font-size:11px;margin:4px 0" hidden></div>
       <div id="rItems" style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0;"></div>
       <div id="rTotals" style="margin-top:6px;"></div>
       <div style="text-align:center;margin-top:10px;">
@@ -1530,9 +1532,9 @@
 
           const manifestObj = {
             id: "ravi-pos-app",
-            name: "RAVI",
-            short_name: "RAVI",
-            description: "RAVI - POS & Shop Management",
+            name: "RAVI POS",
+            short_name: "RAVI POS",
+            description: "RAVI POS & Shop Management",
             start_url: window.location.href,
             display: "standalone",
             background_color: "#f4efe9",
@@ -2319,7 +2321,7 @@
     function opsRender(){
       if(sessionStorage.getItem("tc_session_logged")!=="1")return;
       const owner=canConfigureBilling(),cfg=opsConfig(),flags=cfg.flags||{};
-      for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
+      for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(cfg.menuShortcodes||flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
       renderShopTools(cfg);
       document.getElementById("opsSendKitchen").hidden = !flags.kitchen;
       updateKitchenOrderButtons();
@@ -2342,18 +2344,19 @@
     }
     function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);});}
     function opsRenderMenu(){
-      const f=document.getElementById("opsProductForm");opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
+      const f=document.getElementById("opsProductForm");document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
       document.getElementById("opsIngredientHelp").textContent=Object.entries(opsConfig().ingredients).map(([id,r])=>id+" = "+r.name+" ("+r.unit+")").join(" · ")||"Add ingredients in Stock first.";
     }
     function opsLoadProduct(){
       const f=document.getElementById("opsProductForm"),v=opsConfig().products[f.elements.product.value]||{};
       const opt=a=>(a||[]).map(x=>x.name+" | "+x.price).join("\n"),parts=a=>(a||[]).map(x=>x.id+" | "+x.qty).join("\n");
-      f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";
+      f.elements.shortcode.value=v.shortcode||"";f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";
       document.getElementById("opsComponentHelp").textContent=menu.map(m=>m.id+" = "+m.name).join(" · ");
     }
     function opsParseLines(v,kind){const lines=v.split("\n").map(x=>x.trim()).filter(Boolean);return lines.map(s=>{const [name,n,...extra]=s.split("|").map(x=>x.trim());if(!name||!n||extra.length||!Number.isFinite(Number(n))||Number(n)<0||(kind==="part"&&Number(n)<=0))throw Error("Use one name or ID | number per line.");return kind==="part"?{id:name,qty:Number(n)}:{name,price:Number(n)};});}
     function opsProductSubmit(e){e.preventDefault();const f=e.currentTarget.elements,id=f.product.value;if(!id)return;try{
-      const v={variants:opsParseLines(f.variants.value,"opt"),addOns:opsParseLines(f.addOns.value,"opt"),components:opsParseLines(f.components.value,"part"),recipe:opsParseLines(f.recipe.value,"part"),...(f.cost.value!==""?{cost:Number(f.cost.value)}:{})};
+      const shortcode=f.shortcode.disabled?"":f.shortcode.value.trim().toUpperCase();if(shortcode&&(!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(shortcode)||Object.entries(opsConfig().products).some(([key,p])=>key!==id&&p.shortcode===shortcode)))throw Error("Enter a unique shortcode (1–16 letters, digits, dash or underscore).");
+      const v={...(shortcode?{shortcode}:{}),variants:opsParseLines(f.variants.value,"opt"),addOns:opsParseLines(f.addOns.value,"opt"),components:opsParseLines(f.components.value,"part"),recipe:opsParseLines(f.recipe.value,"part"),...(f.cost.value!==""?{cost:Number(f.cost.value)}:{})};
       if(v.components.some(p=>p.id===id||!menu.some(m=>String(m.id)===p.id)||opsConfig().products[p.id]?.components?.length))throw Error("Choose existing non-combo component IDs.");
       if(v.recipe.some(p=>!opsConfig().ingredients[p.id]))throw Error("Unknown ingredient ID.");
       void opsSaveConfig(c=>c.products[id]=v);
@@ -3478,11 +3481,17 @@
       renderMenu();
     }
 
+    function raviMenuShortcode(item,config=opsConfig()){return String(config.products?.[String(item.id)]?.shortcode||"").toUpperCase();}
+    function raviFindShortcode(value,items=menu,config=opsConfig()){
+      const code=String(value||"").trim().toUpperCase();if(!code)return null;
+      const matches=items.filter(item=>raviMenuShortcode(item,config)===code);return matches.length===1?matches[0]:null;
+    }
     function handleMenuSearchKey(event) {
       if (event.isComposing) return;
       if (event.key === "Escape" && event.currentTarget.value) { clearMenuSearch(); return; }
       if (event.key !== "Enter" || event.repeat || !event.currentTarget.value.trim()) return;
       event.preventDefault();
+      const exact=raviFindShortcode(event.currentTarget.value);if(exact){clearMenuSearch();addToCart(exact.id);return;}
       const matches = renderMenu();
       if (matches.length === 1) addToCart(matches[0].id);
     }
@@ -3548,7 +3557,7 @@
       const filtered = (topSellers ? topSellingMenuItems() : menu).filter(item => {
         if (!topSellers && (activeCat === "★ Favorites" ? !favoriteItems.has(item.id) : activeCat !== "All" && item.cat !== activeCat)) return false;
         if (!terms.length) return true;
-        const text = `${item.name} ${item.cat}`.toLowerCase();
+        const text = `${item.name} ${item.cat} ${raviMenuShortcode(item)}`.toLowerCase();
         return terms.every(term => text.includes(term));
       });
       const grid = document.getElementById("menuGrid");
@@ -3557,7 +3566,7 @@
         const name = xmlEsc(item.name), favorite = favoriteItems.has(item.id);
         return `<article class="menu-item-wrap" data-menu-card="${item.id}" data-in-cart="${quantity > 0}">
           <button type="button" class="menu-item" data-id="${item.id}" aria-label="Add ${name}">
-            <span class="cat">${xmlEsc(item.cat)}</span><span class="name">${name}</span><span class="price">${moneyLabel(item.price)}</span>
+            <span class="cat">${xmlEsc(item.cat)}${raviMenuShortcode(item)?" · "+xmlEsc(raviMenuShortcode(item)):""}</span><span class="name">${name}</span><span class="price">${moneyLabel(item.price)}</span>
           </button>
           <button type="button" class="favorite-item" aria-label="Favorite ${name}" aria-pressed="${favorite}" data-favorite="${item.id}">${favorite ? "★" : "☆"}</button>
           <div class="menu-stepper">
@@ -3958,6 +3967,7 @@
       document.getElementById("rPhone").textContent = p.phone ? ("Ph: " + p.phone) : "";
       document.getElementById("rGstin").textContent = p.gstin ? ("GSTIN: " + p.gstin) : "";document.getElementById("rFssai").textContent=p.fssai?"FSSAI: "+p.fssai:"";document.getElementById("rFooter").textContent=p.receiptFooter;
       document.getElementById("rMeta").textContent = "Bill: "+(b.billNo||"")+" | "+(b.date||"")+" "+(b.time||"")+" · Type: "+b.type+" | Mode: "+(b.mode||"")+" | Staff: "+(b.staff||"Staff");
+      const receiptCustomer=document.getElementById("raviReceiptCustomer");const customer=String(b.customer||"").trim();receiptCustomer.textContent=customer?((["Swiggy","Zomato"].includes(b.type)?"Platform order: ":"Customer / table: ")+customer):"";receiptCustomer.hidden=!customer;
       document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:6px";const name=document.createElement("span"),value=document.createElement("span");name.textContent=i.name+" × "+i.qty;value.textContent="₹"+i.price*i.qty;row.append(name,value);return row;}));
       document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>GST (5%)</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
       const qrBox = document.getElementById("rQrBox");
@@ -4415,6 +4425,7 @@
     }
 
     function renderSummary() {
+      document.getElementById("raviTaxExport").hidden=!canConfigureBilling();
       const todayISO = parseAnyDateToISO(getTodayDDMMYYYY());
       const todayBills = activeSales().filter(b => parseAnyDateToISO(b.date) === todayISO);
       const todayExp = expenses.filter(e => parseAnyDateToISO(e.date) === todayISO);
@@ -5012,7 +5023,7 @@
       const q = (document.getElementById("manageSearch")?.value || "").toLowerCase();
       const filtered = menu.filter(m => m.name.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q));
       document.getElementById("menuCount").textContent = menu.length;
-      document.getElementById("menuManagerList").innerHTML = filtered.map(m => `<div class="mgr-row"><div class="mgr-info"><div style="font-weight:700;font-size:13px;">${m.name}</div><small style="color:var(--muted);">${m.cat}</small></div><div class="mgr-controls"><button class="mini-btn" onclick="adjustItemPrice(${m.id}, -5)">-5</button><input type="number" class="price-input" value="${m.price}" onchange="setDirectItemPrice(${m.id}, this.value)" /><button class="mini-btn" onclick="adjustItemPrice(${m.id}, 5)">+5</button><button class="mini-btn edit" onclick="openEditModal(${m.id})">Edit</button><button class="mini-btn del ${pendingDeleteId === m.id ? 'confirm' : ''}" onclick="deleteMenuItem(${m.id})">${pendingDeleteId === m.id ? 'Confirm?' : 'Remove'}</button></div></div>`).join("");
+      document.getElementById("menuManagerList").innerHTML = filtered.map(m => `<div class="mgr-row"><div class="mgr-info"><div style="font-weight:700;font-size:13px;">${xmlEsc(m.name)}</div><small style="color:var(--muted);">${xmlEsc(m.cat)}${raviMenuShortcode(m)?" · "+xmlEsc(raviMenuShortcode(m)):""}</small></div><div class="mgr-controls"><button class="mini-btn" onclick="adjustItemPrice(${m.id}, -5)">-5</button><input type="number" class="price-input" value="${m.price}" onchange="setDirectItemPrice(${m.id}, this.value)" /><button class="mini-btn" onclick="adjustItemPrice(${m.id}, 5)">+5</button><button class="mini-btn edit" onclick="openEditModal(${m.id})">Edit</button><button class="mini-btn del ${pendingDeleteId === m.id ? 'confirm' : ''}" onclick="deleteMenuItem(${m.id})">${pendingDeleteId === m.id ? 'Confirm?' : 'Remove'}</button></div></div>`).join("");
     }
 
     function crc32(bytes) { let crc = -1; for (let i = 0; i < bytes.length; i++) { crc ^= bytes[i]; for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0); } return (crc ^ -1) >>> 0; }
@@ -5185,6 +5196,25 @@
       triggerBackgroundSync();
     }
 
+    function raviTaxRegisterRows(records,cancelled,from,to) {
+      const rows=[["Bill","Date","Order type","Items subtotal","Packing","Discount","Tax recorded","Bill total","Status"]];
+      for(const b of records){
+        const day=parseAnyDateToISO(b.date);
+        if(!day||(from&&day<from)||(to&&day>to))continue;
+        const num=v=>v===null||v===undefined||v===""?"":Number.isFinite(Number(v))?Number(v):"";
+        rows.push([String(b.billNo||b.uid||""),day,String(b.type||""),num(b.sub),num(b.packing),num(b.discount),num(b.gst),num(b.total),cancelled.has(String(b.uid||b.billNo))?"Cancelled":"Active"]);
+      }
+      return rows;
+    }
+    function raviExportTaxReport(){
+      if(!canConfigureBilling())return;
+      const from=document.getElementById("filterFromDate").value,to=document.getElementById("filterToDate").value;
+      if(from&&to&&from>to)return showToast("Choose a valid date range.");
+      const cancelled=new Set(cancellationRows().filter(c=>c.status==="cancelled").map(c=>c.billId));
+      const rows=raviTaxRegisterRows(bills,cancelled,from,to);
+      const notes=[["Tax register — recorded bill values only"],["Cancelled invoices retained and labelled; exclude or reconcile as applicable."],["Missing values are blank; tax rates and HSN are not inferred."],["Not a statutory GST return. Verify with your accountant before filing."]];
+      saveOrShareFile(generateXlsxBytes([{name:"Tax_register",rows},{name:"Read_me",rows:notes}]),"RAVI_Tax_Register_"+(from||"all")+"_"+(to||"all")+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
     function exportItemsExcel() {
       const menuRows = [["S.No", "Item Name", "Category", "Selling Price (INR)"]];
       menu.forEach((m, idx) => menuRows.push([idx + 1, m.name, m.cat, m.price]));

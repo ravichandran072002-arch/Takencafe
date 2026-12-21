@@ -90,3 +90,9 @@ Bill management now shows separate bill, refund and optional stock-return states
 - Supplier comparison uses latest recorded purchase amount/quantity per ingredient and supplier, sorted by historical unit cost. Not a live quote or purchase ordering integration. No new cloud fields, no shop data reset.
 - App display name RAVI POS; existing Android/iOS identifiers, Electron package and userData directory, signing configuration and shop name remain unchanged. Staging workflows produce candidate builds only; iOS IPA is unsigned.
 - Pending: task assignment, leave, purchase orders, automatic campaign sending, full offline KOT/reconciliation and production real-device QA. Do not install on the live shop before regression and migration verification.
+
+
+## 2.0.11 — Staging: menu shortcodes and tax register
+- Owner can configure unique menu shortcodes on existing item options, synced through existing ops config. Requires matching Apps Script deployment (same URL, data, credentials). Old server hides shortcode input. Exact code + Enter uses existing add-to-cart/options flow. No change to pricing or tax calculation.
+- Owner can export a date-filtered Excel register of saved tax, amounts and cancellation states; not a statutory GST return. Existing historical tax not recalculated. Customer/table or platform reference shown on print preview. Finance includes expense shortcut. Dynamic web manifest branding RAVI POS.
+- Existing package IDs, signing configuration and shop storage unchanged. Still pending: configurable taxes, true split bills, terminal management, staff tasks/leave, purchase orders, direct aggregator and marketing APIs, offline payment/KOT verification and device QA. Staging only.
