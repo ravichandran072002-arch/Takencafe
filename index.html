@@ -580,45 +580,24 @@
         </section>
       </div>
     </section>
-    <section id="tab-more" class="section">
-      <h2 class="counter-title">Shop tools</h2>
-      <div class="shop-tool-groups">
-        <section class="home-group" data-shop-tool-group>
-          <div class="home-group-title"><h3>Counter &amp; inventory</h3></div>
-          <div class="team-home-stack">
-            <button class="card" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="menu" onclick="switchTab('menu',document.getElementById('nav-menu'))"><span><strong>Menu &amp; prices</strong><small id="homeMenuCount">Manage items</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="reorder" onclick="openShopTool('stock','stockReorderCard')"><span><strong>Reorder list</strong><small>Low-stock items and Excel export</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
-          </div>
-        </section>
-        <section class="home-group" data-shop-tool-group>
-          <div class="home-group-title"><h3>Sales &amp; customers</h3></div>
-          <div class="team-home-stack">
-            <button class="card" data-shop-tool="reports" onclick="switchTab('summary',document.getElementById('nav-summary'))"><span><strong>Sales reports</strong><small>View sales and export reports</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="settlements" onclick="openShopTool('summary','raviPlatformPanel')"><span><strong>Delivery settlements</strong><small>Swiggy and Zomato reconciliation</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="customers" onclick="openShopTool('summary','opsCustomerPanel')"><span><strong>Customers &amp; credit</strong><small>Purchase history and credit payments</small></span><span aria-hidden="true">›</span></button>
-          </div>
-        </section>
-        <section class="home-group" data-shop-tool-group>
-          <div class="home-group-title"><h3>Team</h3></div>
-          <div class="team-home-stack">
-            <button class="card" data-shop-tool="attendance" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><span><strong>Attendance</strong><small>Staff shifts and punch times</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><span><strong>Team Access</strong><small>Accounts and permissions</small></span><span aria-hidden="true">›</span></button>
-          </div>
-        </section>
-        <section class="home-group">
-          <div class="home-group-title"><h3>Setup &amp; account</h3></div>
-          <div class="team-home-stack">
-            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')"><span><strong>Shop settings</strong><small>Receipts, appearance and optional features</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('printer')"><span><strong>Receipt printer</strong><small>Turn printing on or off</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('sync')"><span><strong>Cloud &amp; Sync</strong><small>Google Drive, Sheets and backups</small></span><span aria-hidden="true">›</span></button>
-            <button class="card" onclick="logoutApp()"><span><strong>Switch account</strong><small>Return to sign in</small></span><span aria-hidden="true">›</span></button>
-          </div>
-        </section>
-      </div>
-    </section>
+    <section id="tab-more" class="section"><h2 class="counter-title">Shop tools</h2><div class="shop-tool-groups"><section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Operations</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="menu" onclick="switchTab('menu',document.getElementById('nav-menu'))"><span><strong>Menu &amp; prices</strong><small id="homeMenuCount">Manage items</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="kitchenOwner" hidden onclick="raviKitchenOpen()"><span><strong>Kitchen display</strong><small>Open shared kitchen orders</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="reorder" onclick="openShopTool('stock','stockReorderCard')"><span><strong>Reorder list</strong><small>Low-stock items and Excel export</small></span><span aria-hidden="true">›</span></button></div></section>
+<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Attendance &amp; payroll</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="attendance" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><span><strong>Attendance</strong><small>Staff shifts and punch times</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="payroll" hidden onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('advances');openShopTool('staff','opsPayrollPanel')"><span><strong>Payroll &amp; schedule</strong><small>Salary, overtime and staff roster</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button></div></section>
+<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Marketing &amp; customers</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="customers" onclick="openShopTool('summary','opsCustomerPanel')"><span><strong>Customers &amp; credit</strong><small>Purchase history and credit payments</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="customers" hidden onclick="openShopTool('summary','raviCampaignDetails');document.getElementById('raviCampaignDetails').open=true"><span><strong>Campaign draft</strong><small>Copy a message for opted-in customers</small></span><span aria-hidden="true">›</span></button></div></section>
+<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Purchases</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="suppliers" hidden onclick="openShopTool('stock','raviSupplierCompare')"><span><strong>Supplier price comparison</strong><small>Compare latest recorded ingredient unit costs</small></span><span aria-hidden="true">›</span></button></div></section>
+<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Finance &amp; settlements</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="sales" onclick="switchTab('summary',document.getElementById('nav-summary'))"><span><strong>Sales reports</strong><small>View sales and export reports</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="settlements" onclick="openShopTool('summary','raviPlatformPanel')"><span><strong>Delivery settlements</strong><small>Swiggy and Zomato reconciliation</small></span><span aria-hidden="true">›</span></button></div></section>
+<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Cloud, security &amp; settings</h3></div><div class="team-home-stack"><button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('users')"><span><strong>Team Access</strong><small>Accounts and permissions</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('shop')"><span><strong>Shop settings</strong><small>Receipts, appearance and optional features</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('printer')"><span><strong>Receipt printer</strong><small>Turn printing on or off</small></span><span aria-hidden="true">›</span></button>
+<button class="card" data-shop-tool="settings" onclick="switchTab('settings',document.getElementById('nav-settings'));showSettingsPanel('sync')"><span><strong>Cloud &amp; Sync</strong><small>Google Drive, Sheets and backups</small></span><span aria-hidden="true">›</span></button></div></section>
+<section class="home-group"><div class="team-home-stack"><button class="card" onclick="logoutApp()"><span><strong>Switch account</strong><small>Return to sign in</small></span><span aria-hidden="true">›</span></button></div></section></div></section>
     <div id="tab-pos" class="section active">
       <div class="counter-toolbar">
         <h2 class="counter-title">Billing</h2>
@@ -828,7 +807,7 @@
       <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs report-ranges" role="group" aria-label="Sales date range"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
       <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><details id="raviPlatformRateSettings" hidden><summary>Default commission rates</summary><form id="raviPlatformRateForm" class="shop-entry-form" onsubmit="raviPlatformSaveRates(event)"><label>Swiggy %<input name="Swiggy" type="number" min="0" max="100" step="0.01" required></label><label>Zomato %<input name="Zomato" type="number" min="0" max="100" step="0.01" required></label><button class="btn btn-primary">Save rates</button></form><small>Defaults only; actual bill deductions can differ.</small></details><button type="button" class="mini-btn" onclick="raviPlatformExport()">Export online order report (.xlsx)</button><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
-      <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
+      <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details id="raviCampaignDetails"><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
         <details><summary>Receive credit payment</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'payment')"><label>Customer<select name="customerRef" id="opsPaymentCustomer" required></select></label><label>Amount ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><button class="btn btn-primary">Record repayment</button></form></details>
       </section>
       <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button></div>
@@ -916,7 +895,7 @@
         <details><summary>Add ingredient</summary><form class="shop-entry-form" onsubmit="opsAddIngredient(event)"><label>Ingredient name<input name="name" maxlength="60" required></label><label>Unit<select name="unit"><option>g</option><option>ml</option><option>pcs</option></select></label><label>Low stock threshold<input name="low" type="number" min="0" step="0.01" value="0" required></label><button class="btn btn-primary">Add ingredient</button></form></details>
         <details><summary>Purchase stock</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'purchase')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Purchase cost (total ₹)<input name="amount" type="number" min="0" step="0.01" required></label><label>Supplier<input name="supplier" maxlength="80"></label><label>Invoice no.<input name="invoice" maxlength="80"></label><label id="raviSupplierTrack" hidden><input name="trackPayable" type="checkbox"> Track unpaid supplier invoice</label><button class="btn btn-primary">Record purchase</button></form></details>
         <details><summary>Record wastage</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'waste')"><label>Ingredient<select name="ingredient" data-ops-ingredient required></select></label><label>Quantity<input name="qty" type="number" min="0.01" step="0.01" required></label><label>Reason<input name="note" required maxlength="120"></label><button class="btn btn-primary">Record wastage</button></form></details>
-        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div><h3 id="raviSupplierHeading">Supplier invoices and payments</h3><button type="button" class="mini-btn" onclick="raviRefreshSuppliers()">Refresh invoices</button><div id="raviSupplierRows" class="shop-entry-list"></div>
+        <h3>Purchase & wastage history</h3><div id="opsInventoryLog" class="shop-entry-list"></div><h3 id="raviSupplierHeading">Supplier invoices and payments</h3><button type="button" class="mini-btn" onclick="raviRefreshSuppliers()">Refresh invoices</button><div id="raviSupplierRows" class="shop-entry-list"></div><section id="raviSupplierCompare" aria-labelledby="raviSupplierCompareHeading"><h3 id="raviSupplierCompareHeading">Supplier price comparison</h3><p>Latest recorded purchase cost per ingredient unit; historical records, not live supplier quotes.</p><div id="raviSupplierCompareRows" class="shop-entry-list"></div></section>
       </section>
     </div>
     <div id="tab-expenses" class="section">
@@ -2115,6 +2094,8 @@
         menu: managerPerm("menuEdit"),
         reorder: owner,
         suppliers: owner && config.flags?.recipe === true,
+        kitchenOwner: owner && kitchen,
+        payroll: primaryOwnerControls() && config.flags?.payroll === true && attendanceAccess,
         reports: manager && managerPerm("salesReports"),
         sales: owner || (manager && managerPerm("salesReports")),
         settlements: owner,
@@ -2502,8 +2483,33 @@
       catch (error) { showToast(error.message); }
     }
 
+    function raviSupplierPriceRows(entries,ingredients) {
+      const latest=new Map();
+      for(const row of entries||[]){
+        if(row.kind!=="purchase"||!Object.prototype.hasOwnProperty.call(ingredients,row.ingredient)||typeof row.supplier!=="string")continue;
+        const supplier=row.supplier.trim(), qty=Number(row.qty), amount=Number(row.amount), at=Number(row.at)||0;
+        if(!supplier||!Number.isFinite(qty)||qty<=0||!Number.isFinite(amount)||amount<=0)continue;
+        const key=JSON.stringify([row.ingredient,supplier.normalize("NFKC").replace(/\s+/g," ").toLowerCase()]);
+        if(latest.has(key)&&latest.get(key).at>at)continue;
+        latest.set(key,{ingredient:row.ingredient,supplier,unitCost:amount/qty,at,date:row.date||""});
+      }
+      return [...latest.values()].sort((a,b)=>String(ingredients[a.ingredient].name).localeCompare(String(ingredients[b.ingredient].name))||String(a.ingredient).localeCompare(String(b.ingredient))||a.unitCost-b.unitCost||a.supplier.localeCompare(b.supplier));
+    }
+    function raviRenderSupplierPrices(){
+      const host=document.getElementById("raviSupplierCompareRows");host.replaceChildren();
+      if(!canConfigureBilling()||!opsEnabled("recipe"))return;
+      const ingredients=opsConfig().ingredients||{}, rows=raviSupplierPriceRows(opsData().entries,ingredients);
+      if(!rows.length){host.append(opsNode("p","No comparable purchases yet. Record supplier, quantity and cost in Purchase stock."));return;}
+      let previous=null;
+      for(const row of rows){
+        const ingredient=ingredients[row.ingredient];
+        if(previous!==row.ingredient){host.append(opsNode("h4",ingredient.name+" · "+ingredient.unit));previous=row.ingredient;}
+        host.append(opsNode("p",row.supplier+" · "+moneyLabel(row.unitCost)+" / "+ingredient.unit+(row.date?" · "+row.date:"")));
+      }
+    }
     function raviSupplierSummary() {
       if (!canConfigureBilling()) return;
+      raviRenderSupplierPrices();
       const host = document.getElementById("raviSupplierRows");
       const enabled = opsConfig()?.supplierPayables === true;
       const entries = opsData().entries || [];

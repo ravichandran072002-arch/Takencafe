@@ -74,6 +74,18 @@ const server=http.createServer((r,s)=>{
  await p.getByRole('button',{name:/Reorder list Low-stock/}).click();
  assert.ok(await p.locator('#stockReorderCard').isVisible());
  console.log('PASS Billing landing, Home shortcuts, and grouped shop tools open working screens');
+ await p.locator('#nav-more').click();
+ assert.ok(await p.getByRole('heading',{name:'Finance & settlements'}).isVisible());
+ assert.ok(await p.getByRole('button',{name:/Sales reports View sales/}).isVisible());
+ const priceRows=await p.evaluate(()=>raviSupplierPriceRows([
+ {kind:'purchase',ingredient:'tea',supplier:'A',qty:10,amount:100,at:1},
+ {kind:'purchase',ingredient:'tea',supplier:'a',qty:10,amount:80,at:2},
+ {kind:'purchase',ingredient:'tea',supplier:'B',qty:5,amount:30,at:1},
+ {kind:'purchase',ingredient:'tea',supplier:'C',qty:0,amount:10,at:3},
+ {kind:'waste',ingredient:'tea',supplier:'D',qty:5,amount:5,at:3}
+ ],{tea:{name:'Tea',unit:'g'}}));
+ assert.deepEqual(priceRows.map(r=>[r.supplier,r.unitCost]),[['B',6],['a',8]]);
+ console.log('PASS department navigation and historical supplier unit-cost comparison');
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);

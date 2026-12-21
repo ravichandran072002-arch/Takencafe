@@ -3,7 +3,7 @@ name: Build RAVI POS iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ main, ravi-pos-2-cloud-compatible ]
+    branches: [ main, ravi-pos-2-cloud-compatible, ravi-pos-3-staging ]
 
 jobs:
   build-ios:
@@ -42,8 +42,8 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/App.xcarchive \
             archive \
-            MARKETING_VERSION=2.0.9 \
-            CURRENT_PROJECT_VERSION=24 \
+            MARKETING_VERSION=2.0.10 \
+            CURRENT_PROJECT_VERSION=25 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
