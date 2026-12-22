@@ -269,7 +269,53 @@ const server=http.createServer((r,s)=>{
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'day');
  assert.equal(await p.locator('button').filter({hasText:'Export Items (.xlsx)'}).count(),1);
  const cashier=await newPage({width:393,height:852},false);
- await login(cashier,'staff','worker','1234','Staff');
+ await cashier.clock.install();
+ const probeGate=Promise.withResolvers();
+ const timedOutLoginGate=Promise.withResolvers();
+ const retryGate=Promise.withResolvers();
+ let loginAttempts=0;
+ const isStaffLogin=request=>request.url()===endpoint && request.method()==='POST'
+  && request.postDataJSON()?.action==='staff.login';
+ const loginRoute=endpoint+'**';
+ await cashier.route(loginRoute,async route=>{
+  const request=route.request();
+  if(request.method()==='GET') await probeGate.promise;
+  if(isStaffLogin(request)){
+   loginAttempts++;
+   if(loginAttempts===1){
+    await timedOutLoginGate.promise;
+    return route.abort();
+   }
+   await retryGate.promise;
+  }
+  return route.fallback();
+ });
+ const probeRequest=cashier.waitForRequest(endpoint+'?raviProtocol=1');
+ await cashier.locator('#loginMode').selectOption('staff');
+ await cashier.locator('#loginUserIdInput').fill('worker');
+ await cashier.locator('#loginPassInput').fill('1234');
+ await cashier.locator('#appLoginButton').click();
+ await probeRequest;
+ await cashier.clock.fastForward(9000);
+ assert.equal(await cashier.locator('#loginSyncHint').textContent(),'Connecting to your shop…');
+ const firstLoginRequest=cashier.waitForRequest(isStaffLogin);
+ probeGate.resolve();
+ await firstLoginRequest;
+ await cashier.clock.fastForward(31000);
+ await cashier.waitForFunction(()=>document.getElementById('loginSyncHint').textContent.includes('took too long'));
+ assert.equal(loginAttempts,1,'A timed-out PIN submission must not be replayed');
+ assert.equal(await cashier.locator('#loginPassInput').inputValue(),'1234');
+ timedOutLoginGate.resolve();
+
+ const retryRequest=cashier.waitForRequest(isStaffLogin);
+ await cashier.locator('#appLoginButton').click();
+ await retryRequest;
+ await cashier.clock.fastForward(16000);
+ assert.equal(await cashier.locator('#loginSyncHint').textContent(),'Connecting to your shop…');
+ retryGate.resolve();
+ await cashier.waitForFunction(()=>sessionStorage.getItem('tc_logged_role')==='Staff');
+ await cashier.unroute(loginRoute);
+ console.log('PASS slow connection check, staff PIN timeout without replay, and successful retry');
  await cashier.waitForFunction(()=>activeTabName==='pos'&&menu.some(item=>item.id===1));
  await cashier.locator('#nav-more').click();
  assert.equal(await cashier.locator('#tab-more [data-shop-tool="settings"]:visible').count(),0);

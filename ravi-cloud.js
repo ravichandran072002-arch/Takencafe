@@ -1127,14 +1127,39 @@ const RaviCloud = (() => {
 
   const protocolCache = new Map();
 
+  async function fetchCloudJson(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      const data = await response.json().catch(error => {
+        if (error instanceof SyntaxError) return null;
+        throw error;
+      });
+      return { ok: response.ok, data };
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw Error("The shop server took too long to respond. Try again.");
+      }
+      if (error instanceof TypeError || error.name === "AbortError") {
+        throw Error(navigator.onLine
+          ? "Could not reach the shop server. Check your internet connection and try again."
+          : "You’re offline. Connect to the internet and try again.");
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function request(raw, action, fields) {
     const endpoint = endpointUrl(raw);
     let entry = protocolCache.get(endpoint);
     if (!entry || entry.expires <= Date.now()) {
       entry = { expires: Date.now() + 60000, promise: (async () => {
-        const probe = await fetchWithTimeout(endpoint + "?raviProtocol=1", { cache: "no-store" }, 8000);
-        const info = await probe.json().catch(() => null);
-        if (!probe.ok || info?.protocol !== protocol) {
+        const { ok, data: info } = await fetchCloudJson(endpoint + "?raviProtocol=1", { cache: "no-store" }, 20000);
+        if (!ok || !info) throw Error("The shop link did not return a valid response. Ask the Owner to check the Apps Script link.");
+        if (info.protocol !== protocol) {
           throw Error("The owner must deploy the updated RAVI Apps Script for this link.");
         }
         return info;
@@ -1172,15 +1197,18 @@ const RaviCloud = (() => {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ protocol, action, ...fields,sessionDevice,deviceLabel:DEVICE_LABEL })
     };
-    let response, result;
+    const timeoutMs = action === "storage.configure" ? 60000 : action === "staff.login" ? 30000 : 15000;
+    let ok, result;
     // A busy response happens before the server handles the request, so only that result is safe to retry.
     for (const delay of [0, 350, 800, 1600]) {
       if (delay) await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 150));
-      response = await fetchWithTimeout(endpoint, options, action === "storage.configure" ? 60000 : 15000);
-      result = await response.json();
+      ({ ok, data: result } = await fetchCloudJson(endpoint, options, timeoutMs));
+      if (!result || typeof result !== "object" || Array.isArray(result)) {
+        throw Error("The shop server returned an invalid response. Try again.");
+      }
       if (result?.reason !== "busy") break;
     }
-    if (!response.ok || result?.ok !== true) {
+    if (!ok || result.ok !== true) {
       const opsErrors={"ops-conflict":"Settings changed on another device or settlement already exists. Sync and try again.","ops-disabled":"This optional feature is disabled.","ops-balance":"Amount exceeds the outstanding balance.","table-busy":"Table is already occupied or no longer available.","discount-unapproved":"A bill needs Owner discount approval; the local bill is retained.","invalid-backup":"Backup is unavailable or belongs to a different shop."};Object.assign(opsErrors,{
         "supplier-invoice-required":"Enter a supplier, a unique invoice number and a positive purchase amount.",
         "supplier-invoice-exists":"This supplier invoice is already recorded. Refresh the invoices before trying again.",

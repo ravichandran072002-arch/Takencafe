@@ -156,6 +156,7 @@
         loginHint.textContent = "Invalid login ID or password.";
         return;
       }
+      const connecting = "Connecting to your shop…";
       try {
         const endpoint = RaviCloud.staffShopLink();
         const method = /^\d{4}$/.test(pw) ? "pin" : "password";
@@ -164,6 +165,7 @@
         if (enroll && (!/^\d{4}$/.test(pin) || pin !== $r("confirmLoginPin").value)) {
           throw Error("Enter the same 4-digit PIN in both fields.");
         }
+        loginHint.textContent = connecting;
         const result = await RaviCloud.staff(endpoint, id, pw, method);
         if (!sameLogin() || RaviCloud.staffShopLink() !== endpoint) return;
         const isOnlineOwner = result.role === "primary" || result.role === "co-owner";
@@ -186,6 +188,8 @@
         }
       } catch (error) {
         if (sameLogin()) loginHint.textContent = error.message;
+      } finally {
+        if (loginHint.textContent === connecting) loginHint.textContent = "";
       }
       return;
     }
