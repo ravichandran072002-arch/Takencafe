@@ -600,10 +600,10 @@
 <button class="card" data-tile-tone="teal" data-shop-tool="reorder" onclick="openShopTool('stock','stockReorderCard')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-stock"/></svg><strong>Reorder list</strong><small>Low-stock items and Excel export</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Attendance &amp; payroll</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="blue" data-shop-tool="attendance" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('attendance')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-shift"/></svg><strong>Attendance</strong><small>Staff shifts and punch times</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="green" data-shop-tool="payroll" hidden onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('advances');openShopTool('staff','opsPayrollPanel')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-payroll"/></svg><strong>Payroll &amp; schedule</strong><small>Salary, overtime and staff roster</small></span><span aria-hidden="true">›</span></button>
-<button class="card" data-tile-tone="blue" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-inbox"/></svg><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button></div></section>
+<button class="card" data-tile-tone="blue" data-shop-tool="workflows" hidden onclick="raviWorkflowOpen('task')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg><strong>Staff tasks</strong><small>Assignments, completion and review</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="purple" data-shop-tool="workflows" hidden onclick="raviWorkflowOpen('leave')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-shift"/></svg><strong>Leave management</strong><small>Requests and approval</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="blue" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-inbox"/></svg><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Marketing &amp; customers</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="purple" data-shop-tool="customers" onclick="openShopTool('summary','opsCustomerPanel')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-people"/></svg><strong>Customers &amp; credit</strong><small>Purchase history and credit payments</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="orange" data-shop-tool="customers" hidden onclick="openShopTool('summary','raviCampaignDetails');document.getElementById('raviCampaignDetails').open=true"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign draft</strong><small>Copy a message for opted-in customers</small></span><span aria-hidden="true">›</span></button></div></section>
-<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Purchases</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="teal" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
+<section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Purchases</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="teal" data-shop-tool="purchaseOrders" hidden onclick="raviWorkflowOpen('purchaseOrder')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Purchase orders</strong><small>Supplier ordering and receipt status</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="teal" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="purple" data-shop-tool="suppliers" hidden onclick="openShopTool('stock','raviSupplierCompare')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-compare"/></svg><strong>Supplier price comparison</strong><small>Compare latest recorded ingredient unit costs</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Finance &amp; settlements</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="orange" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-expenses"/></svg><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="purple" data-shop-tool="sales" onclick="switchTab('summary',document.getElementById('nav-summary'))"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg><strong>Sales reports</strong><small>View sales and export reports</small></span><span aria-hidden="true">›</span></button>
@@ -1410,6 +1410,15 @@
     <form method="dialog"><button class="mini-btn">Close</button></form>
   </dialog>
   <dialog id="raviPlatformDialog" class="team-dialog"><h2>Platform record</h2><form class="shop-entry-form"><label data-fees>Commission base ₹<input name="base" type="number" min="0" step="0.01" required></label><label data-fees>Commission %<input name="rate" type="number" min="0" max="100" step="0.01" required></label><label data-fees>Other deductions ₹<input name="charges" type="number" min="0" step="0.01" value="0" required></label><label data-fees>Food cost ₹ (optional)<input name="foodCost" type="number" min="0" step="0.01"></label><label data-settlement>Amount actually received ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label data-settlement>Settlement / bank reference<input name="reference" maxlength="80" required></label><button class="btn btn-primary">Confirm record</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+<dialog id="raviWorkflowDialog" class="team-dialog" aria-labelledby="raviWorkflowTitle">
+  <div class="report-detail-heading"><h2 id="raviWorkflowTitle">Work management</h2><button class="mini-btn" type="button" onclick="document.getElementById('raviWorkflowDialog').close()">Close</button></div>
+  <p id="raviWorkflowHint" role="status"></p>
+  <button class="mini-btn" type="button" onclick="raviWorkflowRefresh()">Refresh</button>
+  <form class="shop-entry-form" data-workflow-form="task" hidden onsubmit="raviWorkflowCreate(event,'task')"><label>Staff login ID<input name="staff" maxlength="32" required autocomplete="off"></label><label>Task<input name="title" maxlength="120" required></label><label>Due date<input name="due" type="date" required></label><label>Instructions<input name="note" maxlength="200"></label><button class="btn btn-primary">Assign task</button></form>
+  <form class="shop-entry-form" data-workflow-form="leave" hidden onsubmit="raviWorkflowCreate(event,'leave')"><label>From<input name="from" type="date" required></label><label>To<input name="to" type="date" required></label><label>Reason<input name="note" maxlength="200" required></label><button class="btn btn-primary">Request leave</button></form>
+  <form class="shop-entry-form" data-workflow-form="purchaseOrder" hidden onsubmit="raviWorkflowCreate(event,'purchaseOrder')"><label>Supplier<input name="supplier" maxlength="80" required></label><label>Item<input name="title" maxlength="120" required></label><label>Quantity<input name="qty" type="number" min="0.01" max="1000000" step="0.01" required></label><label>Unit<input name="unit" maxlength="24" placeholder="kg, pcs, litre" required></label><label>Estimated total ₹<input name="amount" type="number" min="0" max="100000000" step="0.01" required></label><label>Note<input name="note" maxlength="200"></label><button class="btn btn-primary">Create purchase order</button></form>
+  <div id="raviWorkflowRows" class="shop-entry-list"></div>
+</dialog>
   <dialog id="raviKitchenDialog" class="team-dialog" aria-labelledby="raviKitchenTitle">
     <div class="kitchen-heading"><h2 id="raviKitchenTitle">Kitchen display</h2><form method="dialog"><button class="mini-btn">Close</button></form></div>
     <p id="raviKitchenStatus" role="status"></p>
@@ -2111,6 +2120,8 @@
         reports: manager && managerPerm("salesReports"),
         sales: owner || (manager && managerPerm("salesReports")),
         settlements: owner,
+        workflows: config.workflowsV3===true&&(owner||isCloudStaff()),
+        purchaseOrders: config.workflowsV3===true&&owner,
         customers: owner && config.flags?.customers === true,
         attendance: attendanceAccess,
         messages: messageAccess,
@@ -2313,6 +2324,41 @@
     const opsFlags={variants:"Item variants & add-ons",combos:"Combo offers",recipe:"Recipe inventory & purchase costs",targets:"Sales target & comparisons",payroll:"Payroll, roster & attendance corrections",customers:"Customers, loyalty & credit",tables:"Table management",kitchen:"Kitchen order status",discountGuard:"Owner approval for large discounts"};
     let opsOrderId="",opsTable="",opsCustomer="",opsCartSeq=-1,opsLastAdded=null,opsRequestBusy=false,opsDiscountApproval=null;
     let opsOrderRequest = null, opsOrderAttempt = null;
+    let raviWorkflowType="task",raviWorkflowBusy=false,raviWorkflowPending=null;
+    function raviWorkflowAccess(type){return sessionStorage.getItem("tc_session_logged")==="1"&&opsConfig().workflowsV3===true&&(canConfigureBilling()||(isCloudStaff()&&type!=="purchaseOrder"));}
+    function raviWorkflowOpen(type){
+      if(!raviWorkflowAccess(type))return showToast("Connect to the updated shop cloud first.");
+      raviWorkflowType=type;const d=document.getElementById("raviWorkflowDialog");if(!d.open)d.showModal();
+      raviWorkflowRender();void raviWorkflowRefresh();
+    }
+    function raviWorkflowRender(){
+      const d=document.getElementById("raviWorkflowDialog");if(!d.open)return;
+      const type=raviWorkflowType,owner=canConfigureBilling(),host=document.getElementById("raviWorkflowRows");host.replaceChildren();
+      if(!raviWorkflowAccess(type)){d.close();return;}
+      document.getElementById("raviWorkflowTitle").textContent={task:"Staff tasks",leave:"Leave management",purchaseOrder:"Purchase orders"}[type];
+      for(const f of d.querySelectorAll("[data-workflow-form]"))f.hidden=f.dataset.workflowForm!==type||(type==="leave"?owner:!owner);
+      document.getElementById("raviWorkflowHint").textContent=type==="purchaseOrder"?"Track supplier orders here. Mark received only after delivery; record actual inventory purchase separately.":type==="leave"?"Leave approval is a record only; payroll and attendance are not changed automatically.":"Assignments and status updates sync across signed-in devices.";
+      const rows=(opsData().workflows||[]).filter(x=>x.type===type);
+      for(const r of rows.slice(0,150)){
+        const row=opsNode("div",undefined,"ravi-workflow-row"),title=opsNode("strong",type==="leave"?r.staff+" · "+r.from+" – "+r.to:r.title),status=opsNode("span",r.status,"ravi-workflow-status");
+        row.append(title,status,opsNode("p",type==="purchaseOrder"?r.supplier+" · "+r.qty+" "+r.unit+" · "+moneyLabel(r.amount):type==="task"?r.staff+" · Due "+r.due:r.note));
+        if(type!=="leave"&&r.note)row.append(opsNode("small",r.note));if(r.statusNote)row.append(opsNode("small",r.statusNote));
+        const choices=type==="task"?(owner?{assigned:["cancelled"],completed:["reviewed","assigned","cancelled"]}:{assigned:["completed"]}):type==="leave"?(owner?{requested:["approved","denied"],approved:["cancelled"]}:{requested:["cancelled"]}):owner?{draft:["ordered","cancelled"],ordered:["received","cancelled"]}:{};
+        const actions=opsNode("div",undefined,"team-actions");for(const next of choices[r.status]||[])actions.append(opsButton({completed:"Complete",reviewed:"Approve completion",assigned:"Reopen",approved:"Approve",denied:"Decline",cancelled:"Cancel",ordered:"Mark ordered",received:"Mark received"}[next],()=>raviWorkflowChange(r,next)));
+        row.append(actions);host.append(row);
+      }
+      if(!rows.length)host.append(opsNode("p","No records yet."));
+      if(rows.length>150)host.append(opsNode("p","Showing newest 150 records."));
+    }
+    async function raviWorkflowRefresh(){if(!raviWorkflowAccess(raviWorkflowType)||raviWorkflowBusy)return;try{await opsCall("ops.read");}catch(e){showToast("Refresh failed. Showing last synced records.");}}
+    async function raviWorkflowSubmit(payload,form){
+      if(raviWorkflowBusy||!raviWorkflowAccess(raviWorkflowType))return;
+      const scope=opsScope(),key=JSON.stringify(payload);
+      if(!raviWorkflowPending||raviWorkflowPending.scope!==scope||raviWorkflowPending.key!==key)raviWorkflowPending={scope,key,id:crypto.randomUUID()};
+      raviWorkflowBusy=true;try{await opsCall("ops.workflow",{entry:{...payload,id:raviWorkflowPending.id}});raviWorkflowPending=null;if(form)form.reset();showToast("Workflow updated.");}catch(e){showToast(e.message+" — refresh before retrying.");}finally{raviWorkflowBusy=false;}
+    }
+    function raviWorkflowCreate(e,type){e.preventDefault();const f=e.currentTarget,raw=Object.fromEntries(new FormData(f));if(type==="purchaseOrder"){raw.qty=Number(raw.qty);raw.amount=Number(raw.amount);}void raviWorkflowSubmit({operation:"create",type,...raw},f);}
+    function raviWorkflowChange(row,status){if(!confirm("Change status to "+status+"?"))return;void raviWorkflowSubmit({operation:"status",targetId:row.id,previousId:row.latestId,status});}
     function opsScope(){return "tc_ops:"+((isCloudStaff()&&typeof RaviCloud!=="undefined")?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+(isCloudStaff()?getLoggedAccount().username:"owner:"+getLoggedAccount().username);}
     function opsData(){return safeStorageGet(opsScope(),{config:{flags:{},ingredients:{},products:{},tables:[],target:0,pointsRate:100,revision:0},entries:[],orders:[]});}
     function opsConfig(){return opsData().config;}
@@ -2320,7 +2366,7 @@
     function opsNode(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
     function opsButton(label,fn){const b=opsNode("button",label,"mini-btn");b.type="button";b.onclick=fn;return b;}
     function opsOptions(sel,values,placeholder){const val=sel.value;sel.replaceChildren(...(placeholder?[new Option(placeholder,"")]:[]),...values.map(r=>new Option(r[1],r[0])));if([...sel.options].some(o=>o.value===val))sel.value=val;}
-    function opsReceive(remote){if(!remote?.config)return;const prev=opsData();if((remote.config.revision||0)<(prev.config?.revision||0))return;safeStorageSet(opsScope(),{config:remote.config,entries:Array.isArray(remote.entries)?remote.entries:[],orders:remote.orders||[],schedules:remote.schedules||[]});opsRender();refreshHomeMetrics();}
+    function opsReceive(remote){if(!remote?.config)return;const prev=opsData();if((remote.config.revision||0)<(prev.config?.revision||0))return;safeStorageSet(opsScope(),{config:remote.config,entries:Array.isArray(remote.entries)?remote.entries:[],orders:remote.orders||[],schedules:remote.schedules||[],workflows:remote.workflows||[]});opsRender();refreshHomeMetrics();}
     async function opsCall(action,fields={}){
       if(sessionStorage.getItem("tc_session_logged")!=="1")throw Error("Sign in first.");
       const scope=opsScope(),uid=sessionStorage.getItem("tc_logged_uid");
@@ -2334,6 +2380,7 @@
       const owner=canConfigureBilling(),cfg=opsConfig(),flags=cfg.flags||{};
       for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(cfg.menuShortcodes||flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
       renderShopTools(cfg);
+      if(document.getElementById('raviWorkflowDialog').open)raviWorkflowRender();
       document.getElementById("opsSendKitchen").hidden = !flags.kitchen;
       updateKitchenOrderButtons();
       const orderStatus = opsOrderId && opsData().orders.find(order => order.id === opsOrderId)?.status;
@@ -3010,7 +3057,7 @@
     }
 
     function logoutApp() {
-      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog","raviKitchenDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
+      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog","raviKitchenDialog","raviWorkflowDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
       shopDraftDirty=false;shopLogoSelection++;document.getElementById("shopDraftStatus").textContent="";
       activeHeldId="";kitchenNote="";clearCart();
       sessionStorage.removeItem("tc_session_logged");

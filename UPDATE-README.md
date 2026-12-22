@@ -121,3 +121,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 
 ## 2.0.17 — Logo-led navy and gold theme (staging)
 - Removes mismatching burgundy branding tokens; original navy/gold R artwork remains unchanged. Navy headers/home/report panels, amber-gold primary actions, gold active states, light neutral workspace and deep navy dark mode. Semantic warning/error/success and module icon colors remain distinct. PWA metadata and offline SVG caching aligned. Adds computed palette assertions; existing business functions and records untouched.
+
+
+## 3.0.0 beta 1 — Staff workflows and purchase orders (staging)
+- Cloud-authenticated task assignment, staff completion, owner review/reopen/cancel; staff leave request, overlap check and owner approve/decline; single-item supplier purchase order draft/ordered/received/cancelled. Append-only changes with stale-state and replay protection; staff see only their own workflows and never purchase costs/orders. No automatic stock receipt, payment or payroll change. Record actual purchases separately. New modules require matching Apps Script deployment on same existing URL and storage; no automatic third-party integrations. Beta only: configurable GST, true split bills, full terminal and offline reconciliation, API automation and device QA remain release gates. iOS candidate unsigned. Existing data untouched.

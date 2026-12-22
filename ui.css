@@ -1180,3 +1180,11 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 html[data-theme="dark"] #appLoginScreen {background:#0b1220;--card:#182438;--input-bg:#111c2e;--border:#38475f;}
 #appLoginScreen .login-box {border-color:#d6a15a;}
 #appLoginScreen .r-monogram-lg,.ravi-post-login .r-logo-badge {background:#111827;color:#ffb454;border-color:#d6a15a;}
+
+/* Shared navy/gold workflow panels */
+#raviWorkflowDialog{width:min(96vw,760px);max-width:96vw;max-height:90dvh;overflow:auto;color:var(--text);background:var(--card)}
+#raviWorkflowDialog form[hidden]{display:none!important}
+#raviWorkflowDialog form{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px}
+.ravi-workflow-row{border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;overflow-wrap:anywhere}
+.ravi-workflow-row :is(p,small,.team-actions){grid-column:1/-1;margin:0}
+.ravi-workflow-status{color:var(--brand-accent);background:var(--brand-surface);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:700;align-self:start}

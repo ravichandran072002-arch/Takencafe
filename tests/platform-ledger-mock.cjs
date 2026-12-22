@@ -69,3 +69,25 @@ assert.throws(()=>ctx.raviOpsConfig({products:{1:{shortcode:'t01'},2:{shortcode:
 assert.throws(()=>ctx.raviOpsConfig({products:{1:{shortcode:'bad code'}}}),/Invalid or duplicate shortcode/);
 assert.equal(ctx.raviOpsPublic({opsConfig:codeConfig},'staff','worker').config.products[1].shortcode,'MT01');
 console.log('PASS shared shortcode normalization, duplicates and staff visibility');
+
+const workflowProps={getProperty:key=>({'staff:worker':'hash','staff:other':'hash','RAVI_PRIMARY_ID':'owner'})[key]};
+const wf=(entry,role='primary',id='owner')=>ctx.raviOpsAction({action:'ops.workflow',id,entry},workflowProps,role);
+const task={id:'task-1',operation:'create',type:'task',staff:'worker',title:'Clean counter',due:'2026-12-23'};
+assert.equal(wf(task,'staff','worker').ok,false);assert.equal(wf(task).ok,true);assert.equal(wf(task).ok,true);
+assert.equal(ctx.raviOpsPublic(ctx.snapshot,'staff','other').workflows.length,0);
+assert.equal(ctx.raviOpsPublic(ctx.snapshot,'staff','worker').workflows[0].status,'assigned');
+const complete={id:'task-complete',operation:'status',targetId:'task-1',previousId:'task-1',status:'completed'};
+assert.equal(wf(complete,'staff','other').ok,false);assert.equal(wf(complete,'staff','worker').ok,true);
+assert.equal(wf({...complete,id:'stale'},'staff','worker').reason,'workflow-conflict');
+assert.equal(wf({id:'review',operation:'status',targetId:'task-1',previousId:'task-complete',status:'reviewed'}).ok,true);
+const leave={id:'leave-1',operation:'create',type:'leave',from:'2026-12-24',to:'2026-12-25',note:'Travel'};
+assert.equal(wf(leave,'staff','worker').ok,true);assert.equal(wf({...leave,id:'leave-2'},'staff','worker').reason,'workflow-overlap');
+assert.equal(wf({id:'approve',operation:'status',targetId:'leave-1',previousId:'leave-1',status:'approved'}).ok,true);
+const financial=JSON.stringify([ctx.snapshot.bills,ctx.snapshot.expenses,ctx.snapshot.shopEntries]);
+const po={id:'po-1',operation:'create',type:'purchaseOrder',title:'Milk',supplier:'Vendor',qty:5,unit:'litre',amount:250};
+assert.equal(wf(po,'manager','other').ok,false);assert.equal(wf(po).ok,true);
+assert.equal(wf({id:'po-ordered',operation:'status',targetId:'po-1',previousId:'po-1',status:'ordered'}).ok,true);
+assert.equal(wf({id:'po-received',operation:'status',targetId:'po-1',previousId:'po-ordered',status:'received'}).ok,true);
+assert.equal(ctx.raviOpsPublic(ctx.snapshot,'staff','worker').workflows.some(x=>x.type==='purchaseOrder'),false);
+assert.equal(JSON.stringify([ctx.snapshot.bills,ctx.snapshot.expenses,ctx.snapshot.shopEntries]),financial);
+console.log('PASS workflow task/leave/purchase lifecycle, idempotency, stale-state rejection, role isolation and financial preservation');
