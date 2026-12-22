@@ -1,0 +1,44 @@
+name: Attach RAVI POS RC3 installers
+
+on:
+  push:
+    branches: [release/ravi-pos-3.0.0-rc.3]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download and verify the four existing RC3 packages
+        shell: bash
+        run: |
+          gh run download 51040291707 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-Signed-APK --dir android
+          gh run download 51042441750 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-Windows --dir windows
+          gh run download 51040291691 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-macOS --dir macos
+          gh run download 51040291720 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-iOS-IPA --dir ios
+
+          mkdir installers
+          mv android/RAVI-POS.apk installers/RAVI-POS-3.0.0-rc.3-Android.apk
+          mv 'windows/RAVI POS Setup 3.0.0-rc.3.exe' installers/RAVI-POS-3.0.0-rc.3-Windows.exe
+          mv 'macos/RAVI POS-3.0.0-rc.3-universal.dmg' installers/RAVI-POS-3.0.0-rc.3-macOS.dmg
+          mv ios/RAVI-POS-iOS.ipa installers/RAVI-POS-3.0.0-rc.3-iPhone.ipa
+
+          sha256sum --check <<'CHECKSUMS'
+          11e98de85db66260217ffb45db4ef77373a96686472831a7debbe6f00539abb9  installers/RAVI-POS-3.0.0-rc.3-Android.apk
+          1383c5a63673cf710c43c9b8c5d0274b7be9bada7e978cc76a7cb7702ef9b85d  installers/RAVI-POS-3.0.0-rc.3-Windows.exe
+          4c078649135f7436892895228a1cafe35829a3cbf2a1be31164d33e55d227d85  installers/RAVI-POS-3.0.0-rc.3-macOS.dmg
+          4edeef2d503de4dcc98985e0c207f9f071c7c1a62479e29804b30e102d26d0da  installers/RAVI-POS-3.0.0-rc.3-iPhone.ipa
+          CHECKSUMS
+
+      - name: Attach verified installers to the existing draft prerelease
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/492718457" |
+            jq -e '.draft and .prerelease and .tag_name == "v3.0.0-rc.3" and .target_commitish == "7a42c6b15644bf28df1218be57eb1ef31f5b7395"' >/dev/null
+          gh release upload v3.0.0-rc.3 --repo "$GITHUB_REPOSITORY" installers/*
