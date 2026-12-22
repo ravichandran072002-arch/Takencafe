@@ -1,0 +1,95 @@
+name: Attach verified RAVI POS RC5 installers
+
+on:
+  push:
+    branches: [release/ravi-pos-3.0.0-rc.5]
+    paths: [.github/workflows/attach-rc5-installers.yml]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 7f1b4d86b242aba8439ae022882a7ae076eaecd4
+          persist-credentials: false
+      - name: Attach completed builds from the tested RC5 commit
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import plistlib
+          import subprocess
+          from zipfile import ZipFile
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          commit = "7f1b4d86b242aba8439ae022882a7ae076eaecd4"
+          tag = "v3.0.0-rc.5"
+
+          def api(route):
+              output = subprocess.check_output(["gh", "api", f"repos/{repository}/{route}"])
+              return json.loads(output)
+
+          release = api("releases/493562187")
+          assert release["tag_name"] == tag and release["target_commitish"] == commit and release["prerelease"]
+          qa = api("actions/runs/51174018605")
+          assert qa["head_sha"] == commit and qa["conclusion"] == "success"
+          attached = {asset["name"] for asset in release["assets"] if asset["state"] == "uploaded"}
+
+          builds = [
+              (51174018529, 158050977007, "RAVI-POS-Signed-APK", "RAVI-POS.apk", "Android.apk"),
+              (51174018733, 158050977870, "RAVI-POS-Windows", "RAVI POS Setup 3.0.0-rc.5.exe", "Windows.exe"),
+              (51174018733, 158050977192, "RAVI-POS-macOS", "RAVI POS-3.0.0-rc.5-universal.dmg", "macOS.dmg"),
+              (51174018647, 158050977153, "RAVI-POS-iOS-IPA", "RAVI-POS-iOS.ipa", "iPhone.ipa"),
+          ]
+
+          for run_id, job_id, artifact, filename, destination in builds:
+              name = "RAVI-POS-3.0.0-rc.5-" + destination
+              if name in attached:
+                  continue
+              assert api(f"actions/runs/{run_id}")["head_sha"] == commit
+              job = api(f"actions/jobs/{job_id}")
+              assert job["run_id"] == run_id
+              if job["conclusion"] != "success":
+                  print(destination, job["status"], job["conclusion"], flush=True)
+                  continue
+              folder = Path("release-downloads") / destination
+              subprocess.run(["gh", "run", "download", str(run_id), "--repo", repository,
+                              "--name", artifact, "--dir", str(folder)], check=True)
+              package = folder / name
+              (folder / filename).rename(package)
+              if package.suffix in {".apk", ".ipa"}:
+                  with ZipFile(package) as app:
+                      assert app.testzip() is None
+                      for asset in ("index.html", "ravi-cloud.js", "ravi-fixes.js", "sw.js"):
+                          path, = (entry for entry in app.namelist() if entry.endswith("/public/" + asset))
+                          assert app.read(path) == Path(asset).read_bytes(), (name, asset)
+                      if package.suffix == ".ipa":
+                          info = plistlib.loads(app.read("Payload/App.app/Info.plist"))
+                          assert info["CFBundleIdentifier"] == "com.takencafe.app"
+                          assert info["CFBundleVersion"] == "39"
+                  if package.suffix == ".apk":
+                      cert = subprocess.check_output(["keytool", "-printcert", "-jarfile", str(package)])
+                      assert b"30:05:F2:E8:19:96:E1:86:26:FB:0C:0E:BB:74:38:ED:7C:B2:66:52" in cert
+              elif package.suffix == ".exe":
+                  with package.open("rb") as installer:
+                      assert installer.read(2) == b"MZ"
+              else:
+                  with package.open("rb") as disk_image:
+                      disk_image.seek(-512, 2)
+                      assert disk_image.read(4) == b"koly"
+
+              with package.open("rb") as stream:
+                  print(name, hashlib.file_digest(stream, "sha256").hexdigest(), flush=True)
+              subprocess.run(["gh", "release", "upload", tag, "--repo", repository, str(package)], check=True)
+          PY
