@@ -2757,7 +2757,7 @@
     let lastBill = null;
     let pendingDeleteId = null;
     let pendingReset = false;
-    let btCharacteristic = null;
+    let btCharacteristic = null, btPrintBusy = false, btPairBusy = false;
     let isSyncing = false;
     let syncQueued = false;
 
@@ -4176,10 +4176,13 @@
     function triggerSystemPrint() { if (safeStorageGet("tc_receipt_printer", false) === true) window.print(); }
 
     async function connectBluetoothPrinter() {
-      if (!navigator.bluetooth) return showToast("Use System/USB Print or pair printer in Device Bluetooth Settings");
+      if (!navigator.bluetooth) return showToast("Bluetooth printing is unavailable here. Use System / USB Print.");
+      if(btPairBusy)return;
+      btPairBusy=true;btCharacteristic=null;
       try {
         const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb", "49535343-fe7d-4ae5-8fa9-9fafd205e455", "e7810a71-73ae-499d-8c15-faa9aef0c3f2"] });
         const server = await device.gatt.connect();
+        device.addEventListener("gattserverdisconnected",()=>{if(btCharacteristic?.service?.device===device){btCharacteristic=null;document.getElementById("btPrinterStatus").textContent="Printer disconnected";}});
         const services = await server.getPrimaryServices();
         for (const svc of services) {
           const chars = await svc.getCharacteristics();
@@ -4188,15 +4191,20 @@
         }
         if (btCharacteristic) { document.getElementById("btPrinterStatus").textContent = "Connected to: " + (device.name || "Thermal Printer"); showToast("Bluetooth Printer Connected!"); }
         else showToast("Connected, but no print channel found. Use System Print.");
-      } catch (e) { showToast("Printer pairing cancelled or not turned on"); }
+      } catch (e) { btCharacteristic=null;showToast("Printer pairing cancelled or unavailable. Try System / USB Print."); } finally {btPairBusy=false;}
     }
 
     async function printBluetoothThermal() {
+      if(btPrintBusy||!lastBill||sessionStorage.getItem("tc_session_logged")!=="1")return;
       if(cancellationFor(lastBill)?.status==="cancelled")return showToast("Cancelled bill — use System / USB Print for the marked copy.");
       if (previewReceiptKind!=="sale")return showToast("For a kitchen or test slip, use System / USB Print.");
       if (!lastBill || safeStorageGet("tc_receipt_printer", false) !== true) return;
-      const p=activeReceiptProfile();
+      const bill=lastBill, uid=sessionStorage.getItem("tc_logged_uid"), p=activeReceiptProfile();
+      btPrintBusy=true;
+      try {
       if (!btCharacteristic) { await connectBluetoothPrinter(); if (!btCharacteristic) return; }
+      if(lastBill!==bill||previewReceiptKind!=="sale"||uid!==sessionStorage.getItem("tc_logged_uid")||sessionStorage.getItem("tc_session_logged")!=="1"||cancellationFor(bill)?.status==="cancelled")return showToast("Bill or account changed. Reopen the receipt to print.");
+      const channel=btCharacteristic;
       const w = settings.paperSize === "58mm" ? 32 : 48, line = "-".repeat(w) + "\n";
       const pad = (l, r) => l + " ".repeat(Math.max(1, w - l.length - r.length)) + r + "\n";
       const ESC = "\x1B", GS = "\x1D";
@@ -4212,8 +4220,16 @@
       if (lastBill.gst) txt += pad("GST (5%)", `Rs.${Number(lastBill.gst).toFixed(2)}`);
       txt += ESC + "E\x01" + pad("GRAND TOTAL", `Rs.${lastBill.total}`) + ESC + "E\x00" + line + ESC + "a\x01"+p.receiptFooter+"\n\n\n" + GS + "V\x00";
       const bytes = new TextEncoder().encode(txt);
-      for (let i = 0; i < bytes.length; i += 100) await btCharacteristic.writeValue(bytes.slice(i, i + 100));
-      showToast("Printed to Bluetooth Thermal Printer!");
+      for (let i = 0; i < bytes.length; i += 100) {
+        if(btCharacteristic!==channel||uid!==sessionStorage.getItem("tc_logged_uid")||sessionStorage.getItem("tc_session_logged")!=="1")throw Error("Printer or session disconnected");
+        const chunk=bytes.slice(i,i+100);
+        if(channel.properties?.write&&typeof channel.writeValueWithResponse==="function")await channel.writeValueWithResponse(chunk);
+        else if(channel.properties?.writeWithoutResponse&&typeof channel.writeValueWithoutResponse==="function")await channel.writeValueWithoutResponse(chunk);
+        else await channel.writeValue(chunk);
+      }
+      showToast("Receipt sent to printer. Check the printed copy.");
+      } catch(e){btCharacteristic=null;document.getElementById("btPrinterStatus").textContent="Print interrupted — check printer";showToast("Print interrupted. Check for a partial receipt before retrying. Saved bill is unchanged.");}
+      finally{btPrintBusy=false;}
     }
 
     function buildReceiptPdf(bill) {

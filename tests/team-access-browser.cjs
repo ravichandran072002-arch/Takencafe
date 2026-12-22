@@ -193,6 +193,26 @@ const server=http.createServer((r,s)=>{
  await p.evaluate(()=>{shopEntries=window.qaStock;delete window.qaStock;});
  console.log('PASS fast counter controls, top sellers, and Owner reorder export');
  console.log('PASS live cart, printer button, checkout attribution and old bill retained');
+ const printerAudit=await p.evaluate(async()=>{
+   const original={bill:lastBill,kind:previewReceiptKind,channel:btCharacteristic,enabled:localStorage.getItem('tc_receipt_printer'),status:document.getElementById('btPrinterStatus').textContent};
+   const before=localStorage.getItem('tc_bills');let writes=0,release;
+   try{
+     lastBill=bills.find(b=>b.uid==='legacy');previewReceiptKind='sale';
+     localStorage.setItem('tc_receipt_printer','true');
+     btCharacteristic={properties:{write:true},writeValueWithResponse:async()=>{writes++;if(writes===1)await new Promise(resolve=>release=resolve);}};
+     const first=printBluetoothThermal();await Promise.resolve();await printBluetoothThermal();
+     const single=writes===1;release();await first;
+     btCharacteristic={properties:{writeWithoutResponse:true},writeValueWithoutResponse:async()=>{throw Error('mock disconnect');}};
+     await printBluetoothThermal();
+     return {single,recovered:!btPrintBusy&&btCharacteristic===null,unchanged:localStorage.getItem('tc_bills')===before,interrupted:document.getElementById('btPrinterStatus').textContent.includes('interrupted')};
+   }finally{
+     lastBill=original.bill;previewReceiptKind=original.kind;btCharacteristic=original.channel;
+     if(original.enabled===null)localStorage.removeItem('tc_receipt_printer');else localStorage.setItem('tc_receipt_printer',original.enabled);
+     document.getElementById('btPrinterStatus').textContent=original.status;
+   }
+ });
+ assert.deepEqual(printerAudit,{single:true,recovered:true,unchanged:true,interrupted:true});
+ console.log('PASS mocked Bluetooth write, double-tap guard, disconnect recovery and saved bill preservation');
  await p.evaluate(()=>switchTab('summary',document.getElementById('nav-summary')));
  await p.locator('.report-kpi').filter({hasText:"Today's Total Sales"}).click();
  assert.match(await p.locator('#reportDetailRows').textContent(),/Tea/);

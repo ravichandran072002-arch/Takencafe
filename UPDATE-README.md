@@ -104,3 +104,8 @@ Bill management now shows separate bill, refund and optional stock-return states
 
 ## 2.0.13 — Isolated fresh-install onboarding (staging)
 - Existing installation storage is not reset; fresh installations start with an empty menu and blank cloud link/address, and no Takencafe default menu restore. First local setup requires shop name and replacement ID/password before billing. Fresh devices can explicitly join an existing cloud shop with its link and issued login. Shared local bootstrap credentials are not cloud credentials. One shop per storage profile, no in-place switching of populated shops. New cloud deployments must use separate folders, script and keys. Added fresh setup and credential rotation browser coverage; real-device migration/performance still pending.
+
+
+## 2.0.14 — Printer reliability (staging)
+- Prevent overlapping Bluetooth prints/pairing, handle interrupted writes and disconnected printers, distinguish supported write modes, and recheck receipt/account after pairing. No automatic reprint or bill mutation. Successful write is described as sent, not physical print confirmation.
+- Browser mock regression covers duplicate print tap, write rejection, retry state and saved bill preservation. Physical printer and OS Web Bluetooth support still require real-device verification; use System / USB Print where unsupported. iOS IPA remains unsigned. No production cloud changes.
