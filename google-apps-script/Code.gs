@@ -492,7 +492,7 @@ function raviWorkflowAction(req,props,role,cur){
   writeBackup(cur,true);return {ok:true,...raviOpsPublic(cur,role,actor)};
 }
 function raviOpsPublic(current,role,staffId){
-  const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;c.menuShortcodes=true;c.supplierPayables=owner;c.platformOverhead=owner;c.workflowsV3=true;c.taxV3=true;c.terminalsV3=true;c.itemTaxV3=true;c.counterKitchenV3=true;c.consentV3=true;
+  const c=raviOpsConfig(current.opsConfig),owner=["primary","co-owner"].includes(role);c.platformLedger=true;c.menuShortcodes=true;c.supplierPayables=owner;c.platformOverhead=owner;c.workflowsV3=true;c.taxV3=true;c.terminalsV3=true;c.itemTaxV3=true;c.counterKitchenV3=true;c.consentV3=true;c.kotOutboxV3=true;
   const workflows=raviWorkflowRows(current,role,staffId);
   if(owner)return {workflows,config:c,entries:(current.opsEntries||[]).filter(e=>role==="primary"||!["payroll","schedule","attendanceCorrection"].includes(e.kind)),orders:current.opsOrders||[]};
   delete c.platformRates;
@@ -548,6 +548,13 @@ function raviOpsAction(req,props,role){
   const owner=["primary","co-owner"].includes(role),primary=role==="primary",cur=readBackup(),cfg=raviOpsConfig(cur.opsConfig),now=Date.now(),actor=req.id||"owner";
   if(req.action==="ops.read")return {ok:true,...raviOpsPublic(cur,role,req.id)};
   if(req.action==="ops.workflow")return raviWorkflowAction(req,props,role,cur);
+  if(req.action==="ops.orderAbandon"){
+    const id=raviOpsId(req.orderId),orders=cur.opsOrders||[],old=orders.find(o=>o.id===id);
+    if(old&&old.actor!==actor&&!owner)return {ok:false,reason:"order-owner"};
+    if(old?.status==="closed"||(cur.bills||[]).some(b=>b.orderId===id))return {ok:false,reason:"order-already-billed"};
+    if(old?.status!=="cancelled"){cur.opsOrders=[...orders.filter(o=>o.id!==id),{...(old||{id,actor,items:[],tableName:"",at:now}),status:"cancelled",updatedAt:now,updatedBy:actor}];writeBackup(cur,true);}
+    return {ok:true,orderAck:{id,status:"cancelled"},...raviOpsPublic(cur,role,req.id)};
+  }
   if(req.action==="ops.approveDiscount"){
     if(owner||!cfg.flags.discountGuard||!["staff","manager"].includes(role))return {ok:false};
     const approver=String(req.approver||"").trim().toLowerCase(),approverRole=raviRole(props,approver);
@@ -564,7 +571,7 @@ function raviOpsAction(req,props,role){
     if(!cfg.flags.tables&&!cfg.flags.kitchen)return {ok:false,reason:"ops-disabled"};
     const id=raviOpsId(req.orderId),orders=cur.opsOrders||[],old=orders.find(o=>o.id===id),status=String(req.status),tableName=raviOpsText(req.tableName,40);
     if(!["open","preparing","ready","served","closed","cancelled"].includes(status))return {ok:false};
-    if(old&&status==="open"){if(!owner&&old.actor!==actor)return {ok:false,reason:"order-owner"};return {ok:true,...raviOpsPublic(cur,role,req.id)};}
+    if(old&&status==="open"){if(!owner&&old.actor!==actor)return {ok:false,reason:"order-owner"};return {ok:true,orderAck:{id,status:old.status},...raviOpsPublic(cur,role,req.id)};}
     if(old&&["closed","cancelled"].includes(old.status))return {ok:true,...raviOpsPublic(cur,role,req.id)};
     if(!old){
       if(status!=="open"||!Array.isArray(req.items)||!req.items.length||req.items.length>200)return {ok:false};

@@ -128,6 +128,8 @@ const server=http.createServer((r,s)=>{
  const releaseMath=await p.evaluate(()=>({tax:raviMixedTax([{price:100,qty:1,taxRate:5},{price:100,qty:1,taxRate:12}],0,20,5,"exclusive"),split:raviPartitionCart([{id:1,qty:3,price:20},{id:2,qty:1,price:50}],[1,0])}));
  assert.equal(releaseMath.tax.gst,15.3);assert.equal(releaseMath.split.first[0].qty,1);assert.equal(releaseMath.split.rest[0].qty,2);assert.equal(releaseMath.split.rest[1].qty,1);
  console.log('PASS mixed GST and separate unpaid invoice partition');
+ const kotDraftTest=await p.evaluate(()=>{const savedCart=cart,held=heldBills(),oldId=activeHeldId,oldAttempt=opsOrderAttempt;try{cart=[{id:1,name:"Tea",cat:"Drinks",price:10,qty:1}];const attempt={id:"qa-kot",signature:"qa",durable:true};if(!raviKotDraft(attempt))return false;opsOrderAttempt=attempt;const row=heldBills().find(x=>x.id===activeHeldId);return row.opsMeta.orderAttempt.id==="qa-kot"&&raviPendingKot()&&raviResolveKotDraft("qa-kot")&&heldBills().find(x=>x.id===activeHeldId).opsMeta.orderId==="qa-kot";}finally{safeStorageSet(heldBillKey(),held);cart=savedCart;activeHeldId=oldId;opsOrderAttempt=oldAttempt;}});
+ assert.equal(kotDraftTest,true);console.log('PASS durable pending kitchen draft and acknowledgement');
 
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);

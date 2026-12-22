@@ -1398,7 +1398,7 @@
   <dialog id="opsProductDialog" class="team-dialog"><h2 id="opsChooseTitle">Item options</h2><form class="shop-entry-form"><label>Variant<select name="variant"></select></label><div id="opsAddOnChoices"></div><button class="btn btn-primary">Add to bill</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="raviSplitInvoiceDialog" class="team-dialog"><h2>Split into separate invoices</h2><p>Choose quantities for the first invoice. Remaining items are saved as an unpaid held draft on this device. Packing and discounts must be entered separately after splitting. Only unsent local carts are supported.</p><form id="raviSplitInvoiceForm" class="shop-entry-form" onsubmit="raviSplitInvoiceApply(event)"><div id="raviSplitInvoiceRows"></div><button class="btn btn-primary">Split unpaid cart</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
-  <dialog id="opsOrdersDialog" class="team-dialog"><h2>Open orders</h2><p>Open orders are shared across devices. Held bill drafts stay on this device.</p><div id="opsTablesGrid" class="team-actions"></div><button type="button" class="btn btn-primary" id="opsOpenFromBill" onclick="opsOpenOrder()">Open order from current bill</button><button type="button" class="mini-btn" data-shop-tool="kitchen" onclick="raviKitchenOpen()" hidden>Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="opsOrdersDialog" class="team-dialog"><h2>Open orders</h2><p>Open orders are shared across devices. Held bill drafts stay on this device.</p><div id="opsTablesGrid" class="team-actions"></div><button type="button" class="btn btn-primary" id="opsOpenFromBill" onclick="opsOpenOrder()">Open order from current bill</button><button type="button" class="mini-btn" id="raviAbandonKot" onclick="raviAbandonPendingKot()" hidden>Cancel pending KOT</button><button type="button" class="mini-btn" data-shop-tool="kitchen" onclick="raviKitchenOpen()" hidden>Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="raviLedgerDialog" class="team-dialog" aria-labelledby="raviLedgerTitle">
     <h2 id="raviLedgerTitle"></h2>
     <p id="raviLedgerContext"></p>
@@ -2390,7 +2390,7 @@
       const orderStatus = opsOrderId && opsData().orders.find(order => order.id === opsOrderId)?.status;
       const label = document.getElementById("opsCurrentOrder");
       const status = { open: "Order sent", preparing: "Preparing", ready: "Ready to serve", served: "Served" };
-      label.textContent = [opsTable, opsCustomer, opsOrderId ? status[orderStatus] || "Open order" : ""].filter(Boolean).join(" · ");
+      label.textContent = [opsTable, opsCustomer, opsOrderId ? status[orderStatus] || "Open order" : raviPendingKot()?"KOT pending · resolve before billing":""].filter(Boolean).join(" · ");
       label.hidden = !label.textContent;
       if(activeTabName==="settings"&&document.querySelector('[data-settings-button="advanced"]')?.getAttribute("aria-pressed")==="true")opsRenderSettings();
       if(activeTabName==="menu"&&owner)opsRenderMenu();
@@ -2454,7 +2454,7 @@
       f.onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b.disabled)return;b.disabled=true;try{const stableId=activeHeldId||crypto.randomUUID(),billUid="s:"+getLoggedAccount().username+":"+stableId;
         const r=await opsCall("ops.approveDiscount",{approver:f.elements.approver.value,approvalCredential:f.elements.credential.value,billUid,discount:t.discount,total:t.grand,sub:t.itemsSub});opsDiscountApproval={token:r.token,expires:r.expires,stableId,discount:t.discount,total:t.grand,sub:t.itemsSub};d.close();checkoutBill(print);}catch(err){showToast(err.message);}finally{f.elements.credential.value="";b.disabled=false;}};d.showModal();
     }
-    function opsClearCart(){if(opsOrderId&&!confirm("Clear this local cart? The synced kitchen order remains open until cancelled or paid."))return;clearCart();}
+    function opsClearCart(){if(raviPendingKot()&&!confirm("Clear this counter? The pending kitchen draft is saved under Held bills."))return;if(opsOrderId&&!confirm("Clear this local cart? The synced kitchen order remains open until cancelled or paid."))return;clearCart();}
     function opsUndoLast(){if(opsLastAdded===null||!cart.some(c=>c.id===opsLastAdded))return;const id=opsLastAdded;opsLastAdded=null;updateQty(id,-1);}
     function opsBillItem(c){return {id:c.menuId||c.id,name:c.name,cat:c.cat,price:c.price,qty:c.qty,...(Number.isSafeInteger(c.opsRevision)?{opsRevision:c.opsRevision}:{}),...(c.components?{components:c.components}:{}),...(c.recipe?{recipe:c.recipe}:{}),...(Number.isFinite(c.unitCost)?{unitCost:c.unitCost}:{})};}
     function opsCartMap(){const m=new Map();for(const c of cart){const id=Number(c.menuId||c.id);m.set(id,(m.get(id)||0)+c.qty);}return m;}
@@ -2467,13 +2467,31 @@
       const send = document.getElementById("opsSendKitchen");
       const open = document.getElementById("opsOpenFromBill");
       send.disabled = open.disabled = !cart.length || isSaving || sending || Boolean(opsOrderId);
-      send.textContent = sending ? "Sending…" : opsOrderId ? "Sent to kitchen" : "Send to kitchen";
-      open.textContent = sending ? "Opening…" : opsOrderId ? "Order opened" : "Open order from current bill";
+      send.textContent = sending ? "Sending…" : opsOrderId ? "Sent to kitchen" : raviPendingKot()?"Retry pending KOT":"Send to kitchen";document.getElementById("raviAbandonKot").hidden=!raviPendingKot();document.getElementById("raviAbandonKot").disabled=sending;
+      open.textContent = sending ? "Opening…" : opsOrderId ? "Order opened" : raviPendingKot()?"Retry pending KOT":"Open order from current bill";
       for (const id of ["tab-pos", "liveBillBar", "billDrawerOverlay"]) {
         document.getElementById(id).inert = sending;
       }
     }
 
+    function raviPendingKot(){return Boolean(opsOrderAttempt?.durable&&!opsOrderId);}
+    function raviKotDraft(attempt){
+      const fields={};for(const key of ["orderType","payMode","custName","splitCash","packCharge","discount"])fields[key]=document.getElementById(key+"Desk").value;
+      const id=activeHeldId||crypto.randomUUID(),row={id,at:Date.now(),items:cart.map(i=>({...i})),fields,opsMeta:{table:opsTable,customer:opsCustomer,orderAttempt:attempt},gst:document.getElementById("applyGstDesk").checked,kitchenNote,total:getCartTotals().grand};
+      const rows=heldBills().filter(d=>d.id!==id);if(rows.length>=100){showToast("Resume an existing held bill first.");return false;}
+      if(!safeStorageSet(heldBillKey(),[row,...rows]))return false;activeHeldId=id;return true;
+    }
+    function raviResolveKotDraft(orderId){
+      const rows=heldBills(),row=rows.find(d=>d.id===activeHeldId);if(!row||!row.opsMeta?.orderAttempt)return false;
+      return safeStorageSet(heldBillKey(),rows.map(d=>d.id!==row.id?d:{...d,opsMeta:{...d.opsMeta,orderAttempt:null,orderId}}));
+    }
+    async function raviAbandonPendingKot(){
+      if(!raviPendingKot()||opsOrderRequest||!confirm("Cancel this pending kitchen request? If it reached the kitchen, the unpaid order will be cancelled. Check with kitchen staff."))return;
+      const attempt=opsOrderRequest=opsOrderAttempt;updateKitchenOrderButtons();
+      try{const r=await opsCall("ops.orderAbandon",{orderId:attempt.id});if(opsOrderRequest!==attempt)return;if(r.orderAck?.status!=="cancelled"||!raviResolveKotDraft(""))return showToast("Cancellation not reconciled. Retry before billing.");opsOrderAttempt=null;showToast("Pending kitchen request cancelled.");}
+      catch(e){if(opsOrderRequest===attempt)showToast(e.message+" — pending draft kept.");}
+      finally{if(opsOrderRequest===attempt){opsOrderRequest=null;opsRender();updateCheckoutButtons();}}
+    }
     async function opsOpenOrder() {
       if (opsOrderRequest || isSaving || !cart.length || opsOrderId || (!opsEnabled("tables") && !opsEnabled("kitchen"))) return;
       if (["Swiggy", "Zomato"].includes(document.getElementById("orderTypeDesk").value) && !document.getElementById("custNameDesk").value.trim()) {
@@ -2481,21 +2499,25 @@
       }
       const fields = { status: "open", tableName: opsTable, items: cart.map(opsBillItem), note: raviPlatformKitchenNote(),...(opsConfig().counterKitchenV3===true?{counter:raviCounterName()}:{}) };
       const signature = JSON.stringify(fields);
-      if (opsOrderAttempt?.signature !== signature) opsOrderAttempt = { signature, id: crypto.randomUUID() };
+      if(raviPendingKot()&&opsOrderAttempt.signature!==signature)return showToast("Pending KOT changed. Clear and resume its saved draft, or cancel the pending request first.");
+      if (opsOrderAttempt?.signature !== signature){const next={signature,id:crypto.randomUUID(),durable:opsConfig().kotOutboxV3===true};if(next.durable&&!raviKotDraft(next))return;opsOrderAttempt=next;}
+      if(raviPendingKot()&&!navigator.onLine){opsRender();updateCheckoutButtons();return showToast("KOT pending on this device. Resume draft and retry when online; kitchen has not been confirmed.");}
       const attempt = opsOrderRequest = opsOrderAttempt;
       updateKitchenOrderButtons();
       try {
         const response = await opsCall("ops.order", { ...fields, orderId: attempt.id });
         if (opsOrderRequest !== attempt) return;
         const order = response.orders?.find(row => row.id === attempt.id);
+        if(attempt.durable&&response.orderAck?.status==="cancelled"){if(raviResolveKotDraft(""))opsOrderAttempt=null;return showToast("Kitchen request was cancelled. Review the cart before sending again.");}
         if (!order || ["closed", "cancelled"].includes(order.status)) {
-          opsOrderAttempt = null;
+          if(!attempt.durable)opsOrderAttempt = null;
           return showToast("This order is no longer open. Check Open orders before sending again.");
         }
+        if(attempt.durable&&!raviResolveKotDraft(attempt.id))return showToast("Kitchen response received, but draft could not be updated. Retry before billing.");
         opsOrderId = attempt.id;
         showToast(opsEnabled("kitchen") ? "Sent to kitchen." : "Order opened.", "success");
       } catch (error) {
-        if (opsOrderRequest === attempt) showToast(error.message);
+        if (opsOrderRequest === attempt) showToast(error.message+(attempt.durable?" — saved pending KOT; retry from this draft.":""));
       } finally {
         if (opsOrderRequest === attempt) {
           opsOrderRequest = null;
@@ -3842,6 +3864,7 @@ function raviCurrentTax(){
       document.getElementById("kitchenOrderButton").disabled=!cart.length;
     }
     function holdCurrentBill(){
+      if(raviPendingKot()){if(confirm("Pending kitchen draft is already saved. Return it to Held bills?")){clearCart();showToast("Pending KOT kept in Held bills.");}return;}
       if(!activeReceiptProfile().holdBills||!cart.length||sessionStorage.getItem("tc_session_logged")!=="1")return;
       const id=activeHeldId||crypto.randomUUID(),fields={};for(const key of ["orderType","payMode","custName","splitCash","packCharge","discount"]){fields[key]=document.getElementById(key+"Desk").value;}
       const row={id,at:Date.now(),items:cart.map(i=>({...i})),fields,opsMeta:{orderId:opsOrderId,table:opsTable,customer:opsCustomer},gst:document.getElementById("applyGstDesk").checked,kitchenNote,total:getCartTotals().grand};
@@ -3852,14 +3875,14 @@ function raviCurrentTax(){
       if(sessionStorage.getItem("tc_session_logged")!=="1")return;
       const list=document.getElementById("heldBillRows");list.replaceChildren();
       const rows=heldBills();if(!rows.length)list.textContent="No held bills.";
-      for(const row of rows){const e=document.createElement("div");e.className="staff-bill-row";const t=document.createElement("span");t.textContent=(row.fields.custName||"Walk-in")+" · "+row.items.reduce((n,i)=>n+i.qty,0)+" items · ₹"+row.total+" · "+new Date(row.at).toLocaleString();const resume=document.createElement("button");resume.className="mini-btn";resume.textContent="Resume";resume.onclick=()=>resumeHeldBill(row.id);const remove=document.createElement("button");remove.className="mini-btn del";remove.textContent="Discard";remove.onclick=()=>{if(activeHeldId===row.id)return showToast("This draft is open in the counter.");if(confirm("Discard this unpaid draft?")&&safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==row.id))){document.getElementById("heldBillDialog").close();updateCounterFeatures();openHeldBills();}};e.append(t,resume,remove);list.append(e);}
+      for(const row of rows){const e=document.createElement("div");e.className="staff-bill-row";const t=document.createElement("span");t.textContent=(row.fields.custName||"Walk-in")+" · "+row.items.reduce((n,i)=>n+i.qty,0)+" items · ₹"+row.total+" · "+new Date(row.at).toLocaleString()+(row.opsMeta?.orderAttempt?" · KOT pending":row.opsMeta?.orderId?" · Kitchen order":"");const resume=document.createElement("button");resume.className="mini-btn";resume.textContent="Resume";resume.onclick=()=>resumeHeldBill(row.id);const remove=document.createElement("button");remove.className="mini-btn del";remove.textContent="Discard";remove.onclick=()=>{if(row.opsMeta?.orderAttempt||row.opsMeta?.orderId)return showToast("Resume and reconcile the kitchen order before discarding.");if(activeHeldId===row.id)return showToast("This draft is open in the counter.");if(confirm("Discard this unpaid draft?")&&safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==row.id))){document.getElementById("heldBillDialog").close();updateCounterFeatures();openHeldBills();}};e.append(t,resume,remove);list.append(e);}
       document.getElementById("heldBillDialog").showModal();
     }
     function resumeHeldBill(id){
       if(sessionStorage.getItem("tc_session_logged")!=="1")return;
       if(cart.length)return showToast("Hold or clear the current bill before resuming.");
       const row=heldBills().find(d=>d.id===id);if(!row)return;
-      activeHeldId=id;cart=row.items.map(i=>({...i}));kitchenNote=row.kitchenNote||"";opsOrderId=row.opsMeta?.orderId||"";opsTable=row.opsMeta?.table||"";opsCustomer=row.opsMeta?.customer||"";opsRender();
+      activeHeldId=id;cart=row.items.map(i=>({...i}));kitchenNote=row.kitchenNote||"";opsOrderId=row.opsMeta?.orderId||"";opsTable=row.opsMeta?.table||"";opsCustomer=row.opsMeta?.customer||"";opsOrderAttempt=row.opsMeta?.orderAttempt||null;opsRender();
       for(const [key,value] of Object.entries(row.fields))document.getElementById(key+"Desk").value=value;
       syncOrderFields("desk");syncExtras("desk");syncSplitCash(row.fields.splitCash||"");document.getElementById("applyGstDesk").checked=row.gst;syncGst("desk");renderCart();updateMenuCartBadges();document.getElementById("heldBillDialog").close();showToast("Held bill resumed.");
     }
@@ -3931,13 +3954,14 @@ function raviCurrentTax(){
     let isSaving = false;
 
     function updateCheckoutButtons() {
-      for (const button of document.querySelectorAll("[data-primary-checkout]")) button.disabled = isSaving || Boolean(opsOrderRequest) || !cart.length;
+      for (const button of document.querySelectorAll("[data-primary-checkout]")) button.disabled = isSaving || Boolean(opsOrderRequest) || raviPendingKot() || !cart.length;
       document.getElementById("opsUndo").disabled = isSaving || opsLastAdded === null || !cart.some(line => line.id === opsLastAdded);
       updateKitchenOrderButtons();
     }
 
     function checkoutBill(openPrintAfter) {
       if (isSaving || opsOrderRequest || sessionStorage.getItem("tc_session_logged") !== "1") return;
+      if(raviPendingKot())return showToast("Retry or cancel pending KOT before billing.");
       if(isCloudStaff()&&opsEnabled("discountGuard")&&cart.length){const t=getCartTotals();if(t.discount>(opsConfig().discountLimit||0)){const a=opsDiscountApproval;if(!a||a.expires<Date.now()||a.discount!==t.discount||a.total!==t.grand||a.sub!==t.itemsSub){opsDiscountApproval=null;return opsAskDiscount(openPrintAfter,t);}}}
       isSaving = true;
       updateCheckoutButtons();
@@ -3946,6 +3970,7 @@ function raviCurrentTax(){
     }
 
     function saveCurrentBill(openPrintAfter) {
+      if(raviPendingKot())return showToast("Resolve pending KOT before billing.");
       if (!cart.length) return showToast("Add items to bill first!");
       const rawPhone = whatsAppBillingEnabled() ? document.getElementById("customerPhoneDesk").value.trim() : "";
       const customerPhone = validWhatsAppPhone(rawPhone);
