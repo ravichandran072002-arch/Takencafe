@@ -481,7 +481,7 @@ const server=http.createServer((r,s)=>{
     },{tab,panel});
     assert.equal(result.theme,mode);
     assert.equal(result.bodyWidth,width,'Horizontal overflow: '+tab+' '+mode+' '+width);
-    if(tab==='summary'){const report=await p.evaluate(()=>({cards:document.querySelectorAll('.ravi-report-grid .report-kpi svg').length,filters:document.querySelectorAll('#filterFromDate,#filterToDate,#salesStaffFilter').length,chart:document.querySelectorAll('#salesAnalytics .ravi-analytics-block').length,logo:document.querySelector('header .r-logo-badge').getAttribute('src')}));assert.equal(report.cards,4);assert.equal(report.filters,3);assert.ok(report.chart>=5);assert.equal(report.logo,'./icons/icon-192.png');}
+    if(tab==='summary'){const report=await p.evaluate(()=>({cards:document.querySelectorAll('.ravi-report-grid .report-kpi svg').length,filters:document.querySelectorAll('#filterFromDate,#filterToDate,#salesStaffFilter').length,chart:document.querySelectorAll('#salesAnalytics .ravi-analytics-block').length,logo:document.querySelector('header .r-logo-badge').getAttribute('src')}));assert.equal(report.cards,4);assert.equal(report.filters,3);assert.ok(report.chart>=5);assert.equal(report.logo,'./icons/icon.svg');}
     assert.equal(result.nav.bottom,height,'Bottom navigation must stay in viewport');
     assert.equal(result.navLabels.length,5,'Owner primary navigation count');
     if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(width>=1200 ? result.primary[0].x>=result.nav.x+result.nav.w&&result.primary[0].bottom<=height : result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}

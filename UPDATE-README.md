@@ -113,3 +113,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 
 ## 2.0.15 — Reports design and original logo matching (staging)
 - Reports overview gets a burgundy header, icon-led KPI cards, grouped date/staff filters and Excel exports, separated analytics panels, and themed tables. Existing report calculations, role restrictions and underlying records unchanged. Original coffee-cup icon artwork and launcher assets retained; header/login logo surface matches warm cream/burgundy UI. Adds responsive report screenshot coverage and structure assertions in existing QA. No production data or cloud change.
+
+
+## 2.0.16 — Restore existing RAVI POS R monogram in UI (staging)
+- Login/header use the original repository `icons/icon.svg` navy/gold R monogram (unchanged artwork), paired with the RAVI POS name and a contrasting dark background/gold outline, preserving the burgundy report theme. Corrects the failed logo foreground/background contrast assertion from 2.0.15 without weakening the contrast requirement. Launcher assets unchanged; latest wordmark variants not substituted without a confirmed choice. No business data changes.

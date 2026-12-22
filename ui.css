@@ -1164,3 +1164,6 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 #tab-summary .table-wrap th {background:var(--th-bg)}
 @media(min-width:760px){.ravi-report-filters {grid-template-columns:repeat(3,minmax(0,1fr)) auto}#salesAnalytics {grid-template-columns:repeat(3,minmax(0,1fr))}.ravi-analytics-trend {grid-column:1/-1}}
 @media(max-width:400px){.ravi-post-login #tab-summary .report-kpi {padding:9px}.ravi-kpi-label .dashboard-icon {width:24px;height:24px;padding:4px}.ravi-report-heading {padding:12px}.ravi-report-heading h2 {font-size:19px}}
+
+/* Original RAVI R-monogram artwork, framed to suit the burgundy UI. */
+.ravi-post-login .r-logo-badge,#appLoginScreen .r-monogram-lg {background:#111827;color:#ffb454;border:1px solid #d6a15a;object-fit:contain;box-shadow:none}
