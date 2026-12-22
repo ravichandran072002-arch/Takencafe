@@ -117,3 +117,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 
 ## 2.0.16 — Restore existing RAVI POS R monogram in UI (staging)
 - Login/header use the original repository `icons/icon.svg` navy/gold R monogram (unchanged artwork), paired with the RAVI POS name and a contrasting dark background/gold outline, preserving the burgundy report theme. Corrects the failed logo foreground/background contrast assertion from 2.0.15 without weakening the contrast requirement. Launcher assets unchanged; latest wordmark variants not substituted without a confirmed choice. No business data changes.
+
+
+## 2.0.17 — Logo-led navy and gold theme (staging)
+- Removes mismatching burgundy branding tokens; original navy/gold R artwork remains unchanged. Navy headers/home/report panels, amber-gold primary actions, gold active states, light neutral workspace and deep navy dark mode. Semantic warning/error/success and module icon colors remain distinct. PWA metadata and offline SVG caching aligned. Adds computed palette assertions; existing business functions and records untouched.
