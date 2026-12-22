@@ -420,6 +420,7 @@
         </select>
       </div>
       <p id="shopAccountLoginHelp" class="shop-account-login-help"></p>
+      <div id="raviJoinShopField" class="field-group" hidden><label for="raviJoinShopLink">Existing shop cloud link (optional)</label><input type="url" id="raviJoinShopLink" placeholder="Google Apps Script /exec link" autocomplete="off"><small>Leave blank only to set up a new shop. To join an existing shop, enter its own link and use its issued account.</small></div>
       <div class="field-group">
         <label for="loginUserIdInput">Login ID</label>
         <input type="text" id="loginUserIdInput" placeholder="Enter Login ID" autocomplete="username" />
@@ -450,6 +451,7 @@
           <label for="ownerNewLoginId">Choose your Owner Login ID</label>
           <input id="ownerNewLoginId" type="text" autocomplete="off" maxlength="32" />
         </div>
+        <div class="field-group" id="raviNewShopNameField" hidden><label for="raviNewShopName">New shop name</label><input id="raviNewShopName" maxlength="80" placeholder="Your restaurant name" autocomplete="organization"></div>
         <p>Choose a password with at least 8 characters.</p>
         <div class="field-group">
           <label for="ownerNewPassword">New password</label>
@@ -1928,6 +1930,16 @@
       "}"
     ].join("\n");
 
+    // Keep legacy storage untouched. New installations never inherit the demo shop.
+    const raviInstallProfile = (() => {
+      const saved=safeStorageGet("tc_install_profile",null);
+      if(saved==="legacy"||saved==="fresh")return saved;
+      const existing=["tc_settings","tc_menu","tc_bills","tc_expenses","tc_attendance","tc_shop_entries","tc_auth_users","tc_auth_creds","tc_staff_shop","tc_recent_online_owner","tc_gdrive_url"].some(key=>localStorage.getItem(key)!==null);
+      const profile=existing?"legacy":"fresh";
+      if(!safeStorageSet("tc_install_profile",profile))return "legacy";
+      return profile;
+    })();
+    const raviFreshInstall=raviInstallProfile==="fresh";
     const defaultMenu = [
       { id: 1795685797811, name: "Mutta Mittai", cat: "Desserts", price: 60, updatedAt: 1795685797811 },
       { id: 1795685771801, name: "Brown Sugar", cat: "AddsOns", price: 3, updatedAt: 1795686184707 },
@@ -2001,8 +2013,8 @@
     ];
 
     let initialMenuStored = safeStorageGet("tc_menu", null) !== null;
-    let menu = safeStorageGet("tc_menu", [...defaultMenu]);
-    let deletedMenuIds = safeStorageGet("tc_deleted_menu_ids", [1795646144406, 2, 3, 4, 5, 6, 15, 1795647326381]);
+    let menu = safeStorageGet("tc_menu", raviFreshInstall?[]:[...defaultMenu]);
+    let deletedMenuIds = safeStorageGet("tc_deleted_menu_ids", raviFreshInstall?[]:[1795646144406, 2, 3, 4, 5, 6, 15, 1795647326381]);
     let deletedBillIds = safeStorageGet("tc_deleted_bill_ids", []);
     let deletedExpenseIds = safeStorageGet("tc_deleted_expense_ids", []);
     let deletedUserIds = safeStorageGet("tc_deleted_user_ids", []);
@@ -2012,9 +2024,9 @@
     let attendance = safeStorageGet("tc_attendance", []);
     let activeShiftUid = localStorage.getItem("tc_active_shift_uid") || "";
     let settings = safeStorageGet("tc_settings", {
-      name: "TAKEN CAFE",
+      name: raviFreshInstall?"MY SHOP":"TAKEN CAFE",
       phone: "",
-      address: "37/1, Sivan Kovil S St, Chokanathpuram, Bharatheswarar Colony, Kodambakkam, Chennai, Tamil Nadu 600094",
+      address: raviFreshInstall?"":"37/1, Sivan Kovil S St, Chokanathpuram, Bharatheswarar Colony, Kodambakkam, Chennai, Tamil Nadu 600094",
       upi: "",
       gstin: "",
       gdriveUrl: "",
@@ -2732,7 +2744,7 @@
     safeStorageSet("tc_settings", settings);
 
     // The shop endpoint is public. Each request still needs the appropriate credentials.
-    const DEFAULT_RAVI_ENDPOINT = "https://script.google.com/macros/s/AKfycbwtywyunJvq9ugqCCGQ4V7YD2QvzrvrEqTpV-BlDunZ5ZJjDu6LtiGmXlcaTCG2P8b3aw/exec";
+    const DEFAULT_RAVI_ENDPOINT = raviFreshInstall?"":"https://script.google.com/macros/s/AKfycbwtywyunJvq9ugqCCGQ4V7YD2QvzrvrEqTpV-BlDunZ5ZJjDu6LtiGmXlcaTCG2P8b3aw/exec";
     const OLD_RAVI_ENDPOINT = "https://script.google.com/macros/s/AKfycbwIZtYvzgwCkAus4xJJA-Ugga01x0KWuBv3GbuO1CpZ4etez8z9h65wGvF9MrUqAd0cMA/exec";
     if (!settings.gdriveUrl) {
       const previousUrl = localStorage.getItem("tc_gdrive_url") || "";
@@ -5023,7 +5035,7 @@
       cart = cart.filter(c => c.id !== id); pendingDeleteId = null; saveMenuStorage(); renderCart(); showToast("Item removed!");
     }
 
-    function resetDefaultMenu() { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled.");
+    function resetDefaultMenu() { if(raviFreshInstall)return showToast("This installation has no preset shop menu. Add your own items."); if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled.");
       if (isCloudStaff()) return showToast("Ask the Owner to restore defaults.");
       const btn = document.getElementById("resetMenuBtn");
       if (!pendingReset) { pendingReset = true; btn.textContent = "Confirm Restore?"; btn.style.background = "var(--red-soft)"; setTimeout(() => { pendingReset = false; btn.textContent = "Restore Default"; btn.style.background = ""; }, 3500); return; }

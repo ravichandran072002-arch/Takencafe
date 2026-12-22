@@ -1508,7 +1508,10 @@ const RaviCloud = (() => {
   }
 
   function staffShopLink() {
-    return [safeStorageGet("tc_staff_shop", ""), settings.gdriveUrl, DEFAULT_RAVI_ENDPOINT]
+    const saved=safeStorageGet("tc_staff_shop", "");
+    const input=byId("raviJoinShopLink");
+    const candidate=raviFreshInstall&&!saved&&!settings.gdriveUrl&&authUsers.some(a=>a.firstOwnerSetup&&a.mustChange)&&!input?.closest("[hidden]")?input?.value.trim():"";
+    return [saved, settings.gdriveUrl, candidate, DEFAULT_RAVI_ENDPOINT]
       .find(url => typeof url === "string" && url !== OLD_RAVI_ENDPOINT && validEndpoint.test(url)) || "";
   }
 
@@ -1540,9 +1543,10 @@ const RaviCloud = (() => {
         : "Use your Staff ID & PIN (Managers included)";
       byId("pinEnrollment").hidden = !password;
       byId("newPinFields").hidden = !password || !setupPin.checked;
-      byId("loginSyncHint").textContent = owner && authUsers.some(account => account.firstOwnerSetup && account.mustChange)
-        && !safeStorageGet("tc_recent_online_owner", null)
-        ? "Setting up a new shop? Use ravi for the Login ID and password." : "";
+      const unclaimed=authUsers.some(account=>account.firstOwnerSetup&&account.mustChange)&&!safeStorageGet("tc_recent_online_owner",null);
+      const canJoin=raviFreshInstall&&unclaimed&&!safeStorageGet("tc_staff_shop","")&&!settings.gdriveUrl;
+      byId("raviJoinShopField").hidden=!canJoin;
+      byId("loginSyncHint").textContent=owner&&unclaimed&&(!raviFreshInstall||canJoin)&&!byId("raviJoinShopLink").value.trim()?"New shop only: use ravi / ravi, then choose your own ID and password.":"";
     }
 
     function clearLoginSecret() {
@@ -1580,6 +1584,7 @@ const RaviCloud = (() => {
     });
     recallLoginId();
     updateLoginMode();
+    byId("raviJoinShopLink").addEventListener("input",()=>{clearLoginSecret();updateLoginMode();});
 
     const logout = window.logoutApp;
     window.logoutApp = function () {

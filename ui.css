@@ -1115,3 +1115,7 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 .ravi-post-login .settings-nav button[hidden] {display:none!important}
 .ravi-post-login .settings-nav .dashboard-icon {width:17px;height:17px}
 .ravi-post-login :is(.btn,.mini-btn)>.dashboard-icon {display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-inline-end:5px}
+
+/* First-run setup shares the login screen design; no separate visual theme. */
+#appLoginScreen .field-group small {display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
+#appLoginScreen .field-group[hidden] {display:none!important}

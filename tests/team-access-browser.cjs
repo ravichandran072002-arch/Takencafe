@@ -51,6 +51,25 @@ const server=http.createServer((r,s)=>{
   try{await p.waitForFunction(role=>sessionStorage.getItem('tc_session_logged')==='1'&&sessionStorage.getItem('tc_logged_role')===role,role,{timeout:20000});}
   catch(e){console.error('Login failed:',await p.locator('#loginSyncHint').textContent());throw e;}
  };
+ const freshContext=await browser.newContext({viewport:{width:393,height:852},serviceWorkers:'block'});
+ await freshContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const fresh=await freshContext.newPage();await fresh.goto(origin);
+ await fresh.locator('#appLoginButton').waitFor();
+ const clean=await fresh.evaluate(()=>({fresh:raviFreshInstall,menu:menu.length,bills:bills.length,name:settings.name,endpoint:RaviCloud.staffShopLink()}));
+ assert.deepEqual(clean,{fresh:true,menu:0,bills:0,name:'MY SHOP',endpoint:''});
+ await fresh.locator('#loginUserIdInput').fill('ravi');await fresh.locator('#loginPassInput').fill('ravi');await fresh.locator('#appLoginButton').click();
+ await fresh.locator('#ownerPasswordChange').waitFor({state:'visible'});
+ assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('tc_session_logged')),null);
+ await fresh.locator('#ownerNewLoginId').fill('newowner');await fresh.locator('#raviNewShopName').fill('New QA Cafe');
+ await fresh.locator('#ownerNewPassword').fill('Unique-qa-pass-35');await fresh.locator('#ownerConfirmPassword').fill('Unique-qa-pass-35');
+ await fresh.locator('#appLoginButton').click();await fresh.waitForFunction(()=>sessionStorage.getItem('tc_session_logged')==='1');
+ assert.equal(await fresh.evaluate(()=>settings.name),'New QA Cafe');
+ await fresh.evaluate(()=>logoutApp());await fresh.locator('#loginUserIdInput').fill('ravi');await fresh.locator('#loginPassInput').fill('ravi');await fresh.locator('#appLoginButton').click();
+ await fresh.waitForFunction(()=>document.getElementById('loginSyncHint').textContent.includes('Invalid login'));
+ assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('tc_session_logged')),null);
+ await login(fresh,'owner','newowner','Unique-qa-pass-35','Owner');
+ await freshContext.close();
+ console.log('PASS fresh shop starts empty, forced credential change, old defaults retired, new login works');
  const p=await newPage({width:1280,height:850},true);
  const loginTheme=await p.evaluate(()=>document.documentElement.dataset.theme);
  assert.equal(await p.locator('#shopAccountLoginHelp').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');

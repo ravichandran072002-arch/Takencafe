@@ -100,3 +100,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 
 ## 2.0.12 — Consistent in-app icon system (staging)
 - Original solid local SVG glyphs, consistent grid sizing, colored modules with light/dark contrast, icons on department cards and settings navigation, same functional handlers and accessibility labels. Native select options use text rather than platform-dependent emoji. Some legacy dynamic status/notification glyphs remain unchanged. Launcher icon, package IDs, signing and shop data unchanged. No external icon dependency. Browser regression and platform build verification required before installation.
+
+
+## 2.0.13 — Isolated fresh-install onboarding (staging)
+- Existing installation storage is not reset; fresh installations start with an empty menu and blank cloud link/address, and no Takencafe default menu restore. First local setup requires shop name and replacement ID/password before billing. Fresh devices can explicitly join an existing cloud shop with its link and issued login. Shared local bootstrap credentials are not cloud credentials. One shop per storage profile, no in-place switching of populated shops. New cloud deployments must use separate folders, script and keys. Added fresh setup and credential rotation browser coverage; real-device migration/performance still pending.

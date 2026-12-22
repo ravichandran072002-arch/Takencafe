@@ -110,6 +110,8 @@
   function clearPasswordChange() {
     passwordChange.hidden = true;
     $r("ownerNewLoginId").value = "";
+    $r("raviNewShopName").value="";
+    $r("raviNewShopNameField").hidden=true;
     $r("ownerNewPassword").value = "";
     $r("ownerConfirmPassword").value = "";
     loginButton.textContent = "Login to RAVI";
@@ -126,15 +128,19 @@
     loginHint.textContent = "";
     const mode = $r("loginMode").value;
     const ownerLogin = mode === "owner";
+    const joinInput=$r("raviJoinShopLink");
+    const explicitJoin=raviFreshInstall&&!$r("raviJoinShopField").hidden?joinInput.value.trim():"";
+    const initialEndpoint=RaviCloud.staffShopLink();
+    if(explicitJoin&&!initialEndpoint){loginHint.textContent="Enter a valid Google Apps Script /exec link.";return;}
     const sameLogin = () => $r("loginMode").value === mode
       && $r("loginUserIdInput").value.trim().toLowerCase() === id
-      && $r("loginPassInput").value.trim() === pw;
+      && $r("loginPassInput").value.trim() === pw && RaviCloud.staffShopLink()===initialEndpoint;
     await migrateUsers();
     let u;
     let verifiedHash;
     const savedOwner = safeStorageGet("tc_recent_online_owner", null);
     for (const account of authUsers) {
-      if (account.deactivated || (account.firstOwnerSetup && savedOwner) || (ownerLogin && savedOwner?.id === id && /^\d{4}$|^[A-Za-z0-9_-]{24}$/.test(pw))) continue;
+      if (account.deactivated || (account.firstOwnerSetup && (savedOwner || (raviFreshInstall&&initialEndpoint))) || (ownerLogin && savedOwner?.id === id && /^\d{4}$|^[A-Za-z0-9_-]{24}$/.test(pw))) continue;
       if ((account.role === "Owner") !== ownerLogin || String(account.username).trim().toLowerCase() !== id) continue;
       const hash = account.passHash;
       if (await verifyPw(pw, hash, account.uid)) {
@@ -169,6 +175,7 @@
         $r("newLoginPin").value = "";
         $r("confirmLoginPin").value = "";
         $r("setupPinOnLogin").checked = false;
+        if(raviFreshInstall&&!safeStorageGet("tc_staff_shop","")&&!safeStorageSet("tc_staff_shop",endpoint))throw Error("Could not save your shop connection.");
         if (isOnlineOwner) {
           clearCart();
           RaviCloud.startOnlineOwner(endpoint, id, result.credentials, result.role);
@@ -185,21 +192,24 @@
     const mustChange = u.mustChange || (u.role === "Owner" && pw === "2002");
     let nextHash;
     let nextId = u.username;
+    let newShopName="";
     if (mustChange) {
       if (passwordChange.hidden) {
         passwordChange.hidden = false;
         $r("firstOwnerIdField").hidden = !u.firstOwnerSetup;
+        $r("raviNewShopNameField").hidden=!(raviFreshInstall&&u.firstOwnerSetup);
         loginButton.textContent = "Save and sign in";
         loginHint.textContent = "Change the default password before signing in.";
         $r(u.firstOwnerSetup ? "ownerNewLoginId" : "ownerNewPassword").focus();
         return;
       }
       const nextPassword = $r("ownerNewPassword").value.trim();
-      if (nextPassword.length < 8 || nextPassword !== $r("ownerConfirmPassword").value.trim()) {
+      if (nextPassword.length < 8 || nextPassword.toLowerCase()==="raviravi" || nextPassword !== $r("ownerConfirmPassword").value.trim()) {
         loginHint.textContent = "Use at least 8 characters and enter the same password twice.";
         return;
       }
       if (u.firstOwnerSetup) {
+        if(raviFreshInstall){newShopName=$r("raviNewShopName").value.trim();if(!newShopName||newShopName.length>80){loginHint.textContent="Enter your new shop name.";return;}}
         nextId = $r("ownerNewLoginId").value.trim().toLowerCase();
         if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(nextId)
           || authUsers.some(account => account !== u && account.username.toLowerCase() === nextId)) {
@@ -222,6 +232,7 @@
       delete updated.firstOwnerSetup;
       if (mustChange) updated.updatedAt = Math.max(Date.now(), (u.updatedAt || 0) + 1);
       const accounts = authUsers.map(account => account === u ? updated : account);
+      if(newShopName){const nextSettings={...settings,name:newShopName,shopNameConfigured:true,updatedAt:Date.now()};if(!safeStorageSet("tc_settings",nextSettings)){loginHint.textContent="Could not save shop details.";return;}settings=nextSettings;}
       if (!safeStorageSet("tc_auth_users", accounts)) {
         loginHint.textContent = "Could not save the password. Free device storage and try again.";
         return;
@@ -230,6 +241,7 @@
       u = updated;
     }
     clearPasswordChange();
+    if(newShopName)applySettingsToInputs();
     openSession(u, staff);
   }
 
