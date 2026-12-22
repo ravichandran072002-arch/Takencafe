@@ -1,0 +1,29 @@
+name: Attach verified RAVI POS RC4 Android update
+
+on:
+  push:
+    branches: [release/ravi-pos-3.0.0-rc.4]
+    paths: [.github/workflows/attach-rc4-android.yml]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Attach the already verified signed APK to the RC4 draft
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/493059832" |
+            jq -e '.draft and .prerelease and .tag_name == "v3.0.0-rc.4" and .target_commitish == "47682a2df8bc29bec1819d949091175b4f10bf28"' >/dev/null
+          gh run download 51093586754 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-Signed-APK
+          mv RAVI-POS.apk RAVI-POS-3.0.0-rc.4-Android.apk
+          sha256sum --check <<'CHECKSUM'
+          0e42a7bac430dbe5331d8f6f052f29785521e777fc2ebe5b2b300c1496a40547  RAVI-POS-3.0.0-rc.4-Android.apk
+          CHECKSUM
+          gh release upload v3.0.0-rc.4 --repo "$GITHUB_REPOSITORY" RAVI-POS-3.0.0-rc.4-Android.apk
