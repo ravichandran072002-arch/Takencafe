@@ -96,3 +96,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 - Owner can configure unique menu shortcodes on existing item options, synced through existing ops config. Requires matching Apps Script deployment (same URL, data, credentials). Old server hides shortcode input. Exact code + Enter uses existing add-to-cart/options flow. No change to pricing or tax calculation.
 - Owner can export a date-filtered Excel register of saved tax, amounts and cancellation states; not a statutory GST return. Existing historical tax not recalculated. Customer/table or platform reference shown on print preview. Finance includes expense shortcut. Dynamic web manifest branding RAVI POS.
 - Existing package IDs, signing configuration and shop storage unchanged. Still pending: configurable taxes, true split bills, terminal management, staff tasks/leave, purchase orders, direct aggregator and marketing APIs, offline payment/KOT verification and device QA. Staging only.
+
+
+## 2.0.12 — Consistent in-app icon system (staging)
+- Original solid local SVG glyphs, consistent grid sizing, colored modules with light/dark contrast, icons on department cards and settings navigation, same functional handlers and accessibility labels. Native select options use text rather than platform-dependent emoji. Some legacy dynamic status/notification glyphs remain unchanged. Launcher icon, package IDs, signing and shop data unchanged. No external icon dependency. Browser regression and platform build verification required before installation.

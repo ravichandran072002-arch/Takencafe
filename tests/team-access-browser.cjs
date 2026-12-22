@@ -93,6 +93,9 @@ const server=http.createServer((r,s)=>{
  });
  assert.equal(codeAndTax.code,1);assert.equal(codeAndTax.invalid,null);assert.equal(codeAndTax.count,2);assert.equal(codeAndTax.row[6],5);assert.equal(codeAndTax.row[8],'Cancelled');
  console.log('PASS shortcode lookup and date-filtered tax register');
+ const iconAudit=await p.evaluate(()=>({missing:[...document.querySelectorAll('svg.dashboard-icon use')].filter(e=>!document.getElementById(e.getAttribute('href').slice(1))).length,unlabelled:[...document.querySelectorAll('#tab-more .team-home-stack button')].filter(b=>!b.querySelector('.dashboard-icon')||!b.querySelector('strong')?.textContent.trim()).length,solid:getComputedStyle(document.querySelector('#nav-home svg')).stroke}));
+ assert.equal(iconAudit.missing,0);assert.equal(iconAudit.unlabelled,0);assert.equal(iconAudit.solid,'none');
+ console.log('PASS unified SVG icon references and accessible tool labels');
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);
  assert.equal(legacy.bills.find(b=>b.uid==='legacy').billedBy,'Alice');assert.equal(legacy.settings.printerEnabled,false);
