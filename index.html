@@ -3632,20 +3632,22 @@
       };
       const terms = query ? query.split(/\s+/) : [];
       const cartMap = opsCartMap();
+      const config = opsConfig();
       const topSellers = activeCat === "Top sellers";
       const filtered = (topSellers ? topSellingMenuItems() : menu).filter(item => {
         if (!topSellers && (activeCat === "★ Favorites" ? !favoriteItems.has(item.id) : activeCat !== "All" && item.cat !== activeCat)) return false;
         if (!terms.length) return true;
-        const text = `${item.name} ${item.cat} ${raviMenuShortcode(item)}`.toLowerCase();
+        const text = `${item.name} ${item.cat} ${raviMenuShortcode(item, config)}`.toLowerCase();
         return terms.every(term => text.includes(term));
       });
       const grid = document.getElementById("menuGrid");
       const cards = filtered.length ? filtered.slice(appendFrom, menuView.count).map(item => {
         const quantity = cartMap.get(item.id) || 0;
         const name = xmlEsc(item.name), favorite = favoriteItems.has(item.id);
+        const shortcode = raviMenuShortcode(item, config);
         return `<article class="menu-item-wrap" data-menu-card="${item.id}" data-in-cart="${quantity > 0}">
           <button type="button" class="menu-item" data-id="${item.id}" aria-label="Add ${name}">
-            <span class="cat">${xmlEsc(item.cat)}${raviMenuShortcode(item)?" · "+xmlEsc(raviMenuShortcode(item)):""}</span><span class="name">${name}</span><span class="price">${moneyLabel(item.price)}</span>
+            <span class="cat">${xmlEsc(item.cat)}${shortcode ? " · " + xmlEsc(shortcode) : ""}</span><span class="name">${name}</span><span class="price">${moneyLabel(item.price)}</span>
           </button>
           <button type="button" class="favorite-item" aria-label="Favorite ${name}" aria-pressed="${favorite}" data-favorite="${item.id}">${favorite ? "★" : "☆"}</button>
           <div class="menu-stepper">
@@ -4498,13 +4500,16 @@ function raviCurrentTax(){
       return (Number.isInteger(rounded) ? wholeRupeeFormat : paiseFormat).format(rounded);
     }
     // Existing canonical cash records are shopEntries(kind=cash); no separate database.
-    function computeDrawer(dayISO) {
-      const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0), day=row=>parseAnyDateToISO(row.date);
-      const rows=drawerEntries(dayISO), prior=drawerEntries().filter(r=>r.movement==="closing"&&day(r)<dayISO).sort((a,b)=>day(b).localeCompare(day(a))||(b.updatedAt||0)-(a.updatedAt||0))[0];
-      const between=r=>prior&&day(r)>day(prior)&&day(r)<dayISO;
+    function computeDrawer(dayISO, parseDate = parseAnyDateToISO) {
+      const sum=(rows,fn)=>rows.reduce((a,b)=>a+fn(b),0), day=row=>parseDate(row.date);
+      const cashRows = drawerEntries();
+      const rows = cashRows.filter(row => !dayISO || day(row) === dayISO);
+      const prior = cashRows.filter(r=>r.movement==="closing"&&day(r)<dayISO).sort((a,b)=>day(b).localeCompare(day(a))||(b.updatedAt||0)-(a.updatedAt||0))[0];
+      const priorDay = prior ? day(prior) : "";
+      const between = row => { const iso = day(row); return iso > priorDay && iso < dayISO; };
       const movement=r=>Number(r.amount||0)*(r.movement==="withdrawal"?-1:r.movement==="closing"?0:1);
       const advanceMovement=r=>Number(r.amount||0)*(r.movement==="repayment"?1:-1);
-      const opening=prior?Math.max(0,Number(prior.amount||0)+sum(bills.filter(between),billCashAmount)+sum(shopEntries.filter(r=>r.kind==="cash"&&between(r)),movement)-sum(expenses.filter(e=>between(e)&&(!e.payment||e.payment==="Cash")),e=>Number(e.amount||0))+sum(shopEntries.filter(r=>r.kind==="advance"&&r.payment==="Cash"&&between(r)),advanceMovement)):0;
+      const opening=prior?Math.max(0,Number(prior.amount||0)+sum(bills.filter(between),billCashAmount)+sum(cashRows.filter(between),movement)-sum(expenses.filter(e=>between(e)&&(!e.payment||e.payment==="Cash")),e=>Number(e.amount||0))+sum(shopEntries.filter(r=>r.kind==="advance"&&r.payment==="Cash"&&between(r)),advanceMovement)):0;
       const cashSales=sum(bills.filter(b=>day(b)===dayISO),billCashAmount);
       const addedCash=sum(rows.filter(r=>!r.movement||r.movement==="deposit"),r=>Number(r.amount||0));
       const withdrawals=sum(rows.filter(r=>r.movement==="withdrawal"),r=>Number(r.amount||0));
@@ -4556,14 +4561,19 @@ function raviCurrentTax(){
 
     function renderSummary() {
       document.getElementById("raviTaxExport").hidden=!canConfigureBilling();
-      const todayISO = parseAnyDateToISO(getTodayDDMMYYYY());
+      const dates = new Map();
+      const reportDate = value => {
+        if (!dates.has(value)) dates.set(value, parseAnyDateToISO(value));
+        return dates.get(value);
+      };
+      const todayISO = reportDate(getTodayDDMMYYYY());
       document.getElementById("raviReportToday").textContent=getTodayDDMMYYYY();
-      const todayBills = activeSales().filter(b => parseAnyDateToISO(b.date) === todayISO);
-      const todayExp = expenses.filter(e => parseAnyDateToISO(e.date) === todayISO);
+      const todayBills = activeSales().filter(b => reportDate(b.date) === todayISO);
+      const todayExp = expenses.filter(e => reportDate(e.date) === todayISO);
       const salesSum = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
       const upiCardSum = todayBills.reduce((sum,bill)=>sum+billOnlineAmount(bill),0);
       const expSum = todayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const drawer = computeDrawer(todayISO);
+      const drawer = computeDrawer(todayISO, reportDate);
       renderDrawerEntries("cashEntryList",drawerEntries(todayISO));
       document.getElementById("kpiSales").textContent = moneyLabel(salesSum);
       document.getElementById("kpiBillsSub").textContent = `${todayBills.length} bills today`;
@@ -4593,7 +4603,7 @@ function raviCurrentTax(){
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
         ? dayRows.slice(0, 60).map(d => {
-            const dayDrawer = computeDrawer(d.iso);
+            const dayDrawer = d.iso === todayISO ? drawer : computeDrawer(d.iso, reportDate);
             return `<tr><td><button class="mini-btn" onclick="openReportDay('${d.iso}')">${d.date}</button></td><td>${d.count}</td><td style="color:var(--green);font-weight:700;">${moneyLabel(d.cash)}</td><td style="color:var(--blue);font-weight:700;">${moneyLabel(d.digital)}</td><td style="color:var(--red);">${moneyLabel(d.exp)}</td><td>${moneyLabel(dayDrawer.available)}${dayDrawer.shortfall ? "<br><small class='cash-shortfall'>Shortfall "+moneyLabel(dayDrawer.shortfall)+"</small>" : ""}</td><td><b>${moneyLabel(d.sales - d.exp)}</b></td></tr>`;
           }).join("")
         : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No records for selected dates</td></tr>`;
