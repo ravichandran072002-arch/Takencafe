@@ -91,7 +91,7 @@ jobs:
                   for item in native.infolist():
                       assert package.getinfo(item.filename).external_attr == item.external_attr
                       if item.filename != index:
-                          assert package.read(item) == native.read(item)
+                          assert package.read(item.filename) == native.read(item.filename)
                   for asset in ('index.html', 'ui.css', 'ravi-cloud.js', 'ravi-fixes.js', 'sw.js', 'manifest.json', 'icon.png'):
                       assert package.read(path + 'public/' + asset) == Path(asset).read_bytes(), asset
           PY
