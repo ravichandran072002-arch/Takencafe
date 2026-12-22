@@ -122,6 +122,9 @@ const server=http.createServer((r,s)=>{
  assert.equal(await p.locator('[data-workflow-form="leave"]').isVisible(),false);
  await p.locator('#raviWorkflowDialog button').first().click();
  console.log('PASS shared task workflow dialog and owner form visibility');
+ const taxCounter=await p.evaluate(()=>({exclusive:raviTaxMath(100,10,10,12,"exclusive",true),inclusive:raviTaxMath(112,0,0,12,"inclusive",true),counters:raviCounterTotals([{counter:"Tea",total:10},{counter:"Tea",total:20},{total:5}])}));
+ assert.equal(taxCounter.exclusive.grand,112);assert.equal(taxCounter.inclusive.gst,12);assert.equal(taxCounter.inclusive.grand,112);assert.equal(taxCounter.counters[0].total,30);
+ console.log('PASS tax modes and counter sales grouping');
 
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);

@@ -602,7 +602,7 @@
 <button class="card" data-tile-tone="green" data-shop-tool="payroll" hidden onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('advances');openShopTool('staff','opsPayrollPanel')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-payroll"/></svg><strong>Payroll &amp; schedule</strong><small>Salary, overtime and staff roster</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="blue" data-shop-tool="workflows" hidden onclick="raviWorkflowOpen('task')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg><strong>Staff tasks</strong><small>Assignments, completion and review</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="purple" data-shop-tool="workflows" hidden onclick="raviWorkflowOpen('leave')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-shift"/></svg><strong>Leave management</strong><small>Requests and approval</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="blue" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-inbox"/></svg><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Marketing &amp; customers</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="purple" data-shop-tool="customers" onclick="openShopTool('summary','opsCustomerPanel')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-people"/></svg><strong>Customers &amp; credit</strong><small>Purchase history and credit payments</small></span><span aria-hidden="true">›</span></button>
-<button class="card" data-tile-tone="orange" data-shop-tool="customers" hidden onclick="openShopTool('summary','raviCampaignDetails');document.getElementById('raviCampaignDetails').open=true"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign draft</strong><small>Copy a message for opted-in customers</small></span><span aria-hidden="true">›</span></button></div></section>
+<button class="card" data-tile-tone="orange" data-shop-tool="campaigns" hidden onclick="raviWorkflowOpen('campaign')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign schedule</strong><small id="raviCampaignDueLabel">Due reminders and manual sending checklist</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="orange" data-shop-tool="customers" hidden onclick="openShopTool('summary','raviCampaignDetails');document.getElementById('raviCampaignDetails').open=true"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign draft</strong><small>Copy a message for opted-in customers</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Purchases</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="teal" data-shop-tool="purchaseOrders" hidden onclick="raviWorkflowOpen('purchaseOrder')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Purchase orders</strong><small>Supplier ordering and receipt status</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="teal" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="purple" data-shop-tool="suppliers" hidden onclick="openShopTool('stock','raviSupplierCompare')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-compare"/></svg><strong>Supplier price comparison</strong><small>Compare latest recorded ingredient unit costs</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Finance &amp; settlements</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="orange" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-expenses"/></svg><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
@@ -675,12 +675,12 @@
               <label style="font-size:10px;color:var(--muted);font-weight:700;">Discount (-₹)</label>
               <input type="number" id="discountDesk" min="0" placeholder="0" oninput="syncExtras('desk')" />
             </div>
-            <label class="desktop-gst-toggle"><input type="checkbox" id="applyGstDesk" onchange="syncGst('desk')" /> <span>5% GST</span></label>
+            <label class="desktop-gst-toggle"><input type="checkbox" id="applyGstDesk" onchange="syncGst('desk')" /> <span id="raviGstLabelDesk">5% GST</span></label>
           </div>
           <div class="desktop-bill-totals">
             <div style="display:flex;justify-content:space-between;"><span>Items Subtotal</span><strong id="subTotalDesk">₹0.00</strong></div>
             <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;" id="extraSummaryDesk"></div>
-            <div style="display:flex;justify-content:space-between;color:var(--muted);"><span>GST (5%)</span><span id="gstTotalDesk">₹0.00</span></div>
+            <div style="display:flex;justify-content:space-between;color:var(--muted);"><span id="raviGstTotalLabelDesk">GST</span><span id="gstTotalDesk">₹0.00</span></div>
             <div class="desktop-grand-total">
               <strong>Grand Total</strong><strong id="grandTotalDesk">₹0.00</strong>
             </div>
@@ -827,7 +827,7 @@
         <div class="ravi-report-filters"><label for="filterFromDate">From date<input type="date" id="filterFromDate" onchange="billsLimit=60;renderSummary()"></label><label for="filterToDate">To date<input type="date" id="filterToDate" onchange="billsLimit=60;renderSummary()"></label><label class="sales-filter" for="salesStaffFilter">Sales by staff<select id="salesStaffFilter" onchange="billsLimit=60;renderSummary()"><option value="">All staff</option></select></label><button type="button" class="btn btn-outline" onclick="clearDateFilter()">All Dates</button></div>
         <div class="ravi-report-exports"><button class="btn btn-outline" onclick="exportFullExcel()"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-download"/></svg>Date-Wise Excel (.xlsx)</button><button class="btn btn-outline" onclick="exportItemsExcel()"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-menu"/></svg>Export Items (.xlsx)</button><button class="btn btn-outline" id="raviTaxExport" onclick="raviExportTaxReport()" hidden><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg>Export tax register (.xlsx)</button></div><small class="ravi-report-note">Tax register uses recorded bill tax and dates; it is not a statutory GST return. Item export follows its existing all-sales scope.</small>
       </section>
-      <section class="card ravi-report-panel" id="raviSalesAnalyticsPanel"><div class="ravi-report-panel-heading"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg><div><h2>Sales analytics</h2><p>Selected date range · sales and item rankings</p></div></div><div class="segmented-tabs report-ranges" role="group" aria-label="Sales date range"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
+      <section class="card ravi-report-panel" id="raviCounterReport"><h2>Counter-wise sales</h2><p>Saved sales by billing counter, selected dates and staff.</p><div id="raviCounterRows" class="shop-entry-list"></div></section><section class="card ravi-report-panel" id="raviSalesAnalyticsPanel"><div class="ravi-report-panel-heading"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg><div><h2>Sales analytics</h2><p>Selected date range · sales and item rankings</p></div></div><div class="segmented-tabs report-ranges" role="group" aria-label="Sales date range"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
       <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><details id="raviPlatformRateSettings" hidden><summary>Default commission rates</summary><form id="raviPlatformRateForm" class="shop-entry-form" onsubmit="raviPlatformSaveRates(event)"><label>Swiggy %<input name="Swiggy" type="number" min="0" max="100" step="0.01" required></label><label>Zomato %<input name="Zomato" type="number" min="0" max="100" step="0.01" required></label><button class="btn btn-primary">Save rates</button></form><small>Defaults only; actual bill deductions can differ.</small></details><button type="button" class="mini-btn" onclick="raviPlatformExport()">Export online order report (.xlsx)</button><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details id="raviCampaignDetails"><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
@@ -978,7 +978,7 @@
           <label>Daily sales target (₹)<input name="target" type="number" min="0" max="100000000" step="1"></label>
           <label>Loyalty · spend ₹ per point<input name="pointsRate" type="number" min="1" max="100000" step="1"></label>
           <label>Table names (comma separated)<input name="tables" placeholder="Table 1, Table 2, Patio"></label>
-          <button class="btn btn-primary">Save optional settings</button>
+          <fieldset id="raviTaxSettings" hidden><legend>GST configuration</legend><label>Price mode<select name="taxMode"><option value="exclusive">Tax added to prices</option><option value="inclusive">Tax included in prices</option></select></label><label>Dine-In GST %<input name="taxRate0" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Takeaway GST %<input name="taxRate1" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Delivery GST %<input name="taxRate2" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Swiggy GST %<input name="taxRate3" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Zomato GST %<input name="taxRate4" type="number" min="0" max="100" step="0.01" value="5" required></label><small>Use rates applicable to your business. This is a shop-wide rate by service type, not item-level tax advice.</small></fieldset><fieldset id="raviTerminalSettings" hidden><legend>Billing counters</legend><label>Counter names (comma separated)<input name="terminals" placeholder="Tea, Snacks, Online"></label><label>Counter on this device<select id="raviCounterSelect" onchange="raviSetCounter(this.value)"><option value="">Unassigned</option></select></label><small>Save the list first, then choose this device counter. Every configured device gets its own invoice reference suffix. Shared menu, stock and kitchen require sync.</small></fieldset><button class="btn btn-primary">Save optional settings</button>
         </form>
       </section>
       <div class="card cloud-settings-card shop-setup" data-settings-panel="shop">
@@ -1316,12 +1316,12 @@
           <label style="font-size:10px;color:var(--muted);font-weight:700;">Discount (-₹)</label>
           <input type="number" id="discountMob" min="0" placeholder="0" oninput="syncExtras('mob')" />
         </div>
-        <label class="desktop-gst-toggle"><input type="checkbox" id="applyGstMob" onchange="syncGst('mob')" /> <span>5% GST</span></label>
+        <label class="desktop-gst-toggle"><input type="checkbox" id="applyGstMob" onchange="syncGst('mob')" /> <span id="raviGstLabelMob">5% GST</span></label>
       </div>
       <div class="desktop-bill-totals">
         <div style="display:flex;justify-content:space-between;"><span>Items Subtotal</span><strong id="subTotalMob">₹0.00</strong></div>
         <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;" id="extraSummaryMob"></div>
-        <div style="display:flex;justify-content:space-between;color:var(--muted);"><span>GST (5%)</span><span id="gstTotalMob">₹0.00</span></div>
+        <div style="display:flex;justify-content:space-between;color:var(--muted);"><span id="raviGstTotalLabelMob">GST</span><span id="gstTotalMob">₹0.00</span></div>
         <div class="desktop-grand-total">
           <strong>Grand Total</strong><strong id="grandTotalMob">₹0.00</strong>
         </div>
@@ -1417,7 +1417,7 @@
   <form class="shop-entry-form" data-workflow-form="task" hidden onsubmit="raviWorkflowCreate(event,'task')"><label>Staff login ID<input name="staff" maxlength="32" required autocomplete="off"></label><label>Task<input name="title" maxlength="120" required></label><label>Due date<input name="due" type="date" required></label><label>Instructions<input name="note" maxlength="200"></label><button class="btn btn-primary">Assign task</button></form>
   <form class="shop-entry-form" data-workflow-form="leave" hidden onsubmit="raviWorkflowCreate(event,'leave')"><label>From<input name="from" type="date" required></label><label>To<input name="to" type="date" required></label><label>Reason<input name="note" maxlength="200" required></label><button class="btn btn-primary">Request leave</button></form>
   <form class="shop-entry-form" data-workflow-form="purchaseOrder" hidden onsubmit="raviWorkflowCreate(event,'purchaseOrder')"><label>Supplier<input name="supplier" maxlength="80" required></label><label>Item<input name="title" maxlength="120" required></label><label>Quantity<input name="qty" type="number" min="0.01" max="1000000" step="0.01" required></label><label>Unit<input name="unit" maxlength="24" placeholder="kg, pcs, litre" required></label><label>Estimated total ₹<input name="amount" type="number" min="0" max="100000000" step="0.01" required></label><label>Note<input name="note" maxlength="200"></label><button class="btn btn-primary">Create purchase order</button></form>
-  <div id="raviWorkflowRows" class="shop-entry-list"></div>
+  <form class="shop-entry-form" data-workflow-form="campaign" hidden onsubmit="raviWorkflowCreate(event,'campaign')"><label>Campaign name<input name="title" maxlength="120" required></label><label>Send on<input name="due" type="date" required></label><label>Message<textarea name="note" maxlength="200" required></textarea></label><button class="btn btn-primary">Schedule reminder</button></form><div id="raviWorkflowRows" class="shop-entry-list"></div>
 </dialog>
   <dialog id="raviKitchenDialog" class="team-dialog" aria-labelledby="raviKitchenTitle">
     <div class="kitchen-heading"><h2 id="raviKitchenTitle">Kitchen display</h2><form method="dialog"><button class="mini-btn">Close</button></form></div>
@@ -2122,6 +2122,7 @@
         settlements: owner,
         workflows: config.workflowsV3===true&&(owner||isCloudStaff()),
         purchaseOrders: config.workflowsV3===true&&owner,
+        campaigns: config.workflowsV3===true&&owner,
         customers: owner && config.flags?.customers === true,
         attendance: attendanceAccess,
         messages: messageAccess,
@@ -2325,7 +2326,7 @@
     let opsOrderId="",opsTable="",opsCustomer="",opsCartSeq=-1,opsLastAdded=null,opsRequestBusy=false,opsDiscountApproval=null;
     let opsOrderRequest = null, opsOrderAttempt = null;
     let raviWorkflowType="task",raviWorkflowBusy=false,raviWorkflowPending=null;
-    function raviWorkflowAccess(type){return sessionStorage.getItem("tc_session_logged")==="1"&&opsConfig().workflowsV3===true&&(canConfigureBilling()||(isCloudStaff()&&type!=="purchaseOrder"));}
+    function raviWorkflowAccess(type){return sessionStorage.getItem("tc_session_logged")==="1"&&opsConfig().workflowsV3===true&&(canConfigureBilling()||(isCloudStaff()&&!["purchaseOrder","campaign"].includes(type)));}
     function raviWorkflowOpen(type){
       if(!raviWorkflowAccess(type))return showToast("Connect to the updated shop cloud first.");
       raviWorkflowType=type;const d=document.getElementById("raviWorkflowDialog");if(!d.open)d.showModal();
@@ -2335,17 +2336,17 @@
       const d=document.getElementById("raviWorkflowDialog");if(!d.open)return;
       const type=raviWorkflowType,owner=canConfigureBilling(),host=document.getElementById("raviWorkflowRows");host.replaceChildren();
       if(!raviWorkflowAccess(type)){d.close();return;}
-      document.getElementById("raviWorkflowTitle").textContent={task:"Staff tasks",leave:"Leave management",purchaseOrder:"Purchase orders"}[type];
+      document.getElementById("raviWorkflowTitle").textContent={task:"Staff tasks",leave:"Leave management",purchaseOrder:"Purchase orders",campaign:"Campaign schedule"}[type];
       for(const f of d.querySelectorAll("[data-workflow-form]"))f.hidden=f.dataset.workflowForm!==type||(type==="leave"?owner:!owner);
-      document.getElementById("raviWorkflowHint").textContent=type==="purchaseOrder"?"Track supplier orders here. Mark received only after delivery; record actual inventory purchase separately.":type==="leave"?"Leave approval is a record only; payroll and attendance are not changed automatically.":"Assignments and status updates sync across signed-in devices.";
+      document.getElementById("raviWorkflowHint").textContent=type==="campaign"?"Due dates are reminders inside RAVI POS. Copy and manually send only to opted-in customers; no external messages are sent automatically.":type==="purchaseOrder"?"Track supplier orders here. Mark received only after delivery; record actual inventory purchase separately.":type==="leave"?"Leave approval is a record only; payroll and attendance are not changed automatically.":"Assignments and status updates sync across signed-in devices.";
       const rows=(opsData().workflows||[]).filter(x=>x.type===type);
       for(const r of rows.slice(0,150)){
         const row=opsNode("div",undefined,"ravi-workflow-row"),title=opsNode("strong",type==="leave"?r.staff+" · "+r.from+" – "+r.to:r.title),status=opsNode("span",r.status,"ravi-workflow-status");
-        row.append(title,status,opsNode("p",type==="purchaseOrder"?r.supplier+" · "+r.qty+" "+r.unit+" · "+moneyLabel(r.amount):type==="task"?r.staff+" · Due "+r.due:r.note));
+        row.append(title,status,opsNode("p",type==="purchaseOrder"?r.supplier+" · "+r.qty+" "+r.unit+" · "+moneyLabel(r.amount):type==="task"?r.staff+" · Due "+r.due:type==="campaign"?"Due "+r.due+(r.status==="scheduled"&&r.due<=parseAnyDateToISO(getTodayDDMMYYYY())?" · Due now":""):r.note));
         if(type!=="leave"&&r.note)row.append(opsNode("small",r.note));if(r.statusNote)row.append(opsNode("small",r.statusNote));
-        const choices=type==="task"?(owner?{assigned:["cancelled"],completed:["reviewed","assigned","cancelled"]}:{assigned:["completed"]}):type==="leave"?(owner?{requested:["approved","denied"],approved:["cancelled"]}:{requested:["cancelled"]}):owner?{draft:["ordered","cancelled"],ordered:["received","cancelled"]}:{};
+        const choices=type==="task"?(owner?{assigned:["cancelled"],completed:["reviewed","assigned","cancelled"]}:{assigned:["completed"]}):type==="leave"?(owner?{requested:["approved","denied"],approved:["cancelled"]}:{requested:["cancelled"]}):type==="campaign"?(owner?{scheduled:["completed","cancelled"]}:{}):owner?{draft:["ordered","cancelled"],ordered:["received","cancelled"]}:{};
         const actions=opsNode("div",undefined,"team-actions");for(const next of choices[r.status]||[])actions.append(opsButton({completed:"Complete",reviewed:"Approve completion",assigned:"Reopen",approved:"Approve",denied:"Decline",cancelled:"Cancel",ordered:"Mark ordered",received:"Mark received"}[next],()=>raviWorkflowChange(r,next)));
-        row.append(actions);host.append(row);
+        if(type==="campaign")actions.append(opsButton("Copy draft",async()=>{try{await navigator.clipboard.writeText(r.note);showToast("Draft copied.");}catch(e){showToast("Copy the visible message manually.");}}));row.append(actions);host.append(row);
       }
       if(!rows.length)host.append(opsNode("p","No records yet."));
       if(rows.length>150)host.append(opsNode("p","Showing newest 150 records."));
@@ -2380,6 +2381,7 @@
       const owner=canConfigureBilling(),cfg=opsConfig(),flags=cfg.flags||{};
       for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(cfg.menuShortcodes||flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
       renderShopTools(cfg);
+      if(owner){const due=(opsData().workflows||[]).filter(x=>x.type==="campaign"&&x.status==="scheduled"&&x.due<=parseAnyDateToISO(getTodayDDMMYYYY())).length;document.getElementById("raviCampaignDueLabel").textContent=due?due+" campaign(s) due":"Due reminders and manual sending checklist";}
       if(document.getElementById('raviWorkflowDialog').open)raviWorkflowRender();
       document.getElementById("opsSendKitchen").hidden = !flags.kitchen;
       updateKitchenOrderButtons();
@@ -2399,8 +2401,9 @@
       const c=opsConfig(),host=document.getElementById("opsFeatureToggles");host.replaceChildren();
       for(const [key,label] of Object.entries(opsFlags)){const row=opsNode("label",undefined,"team-toggle");row.append(opsNode("strong",label));const input=document.createElement("input");input.type="checkbox";input.checked=!!c.flags[key];input.onchange=()=>opsSaveConfig(cfg=>cfg.flags[key]=input.checked);row.append(input);host.append(row);}
       const form=document.getElementById("opsConfigForm");form.elements.target.value=c.target||0;form.elements.discountLimit.value=c.discountLimit||0;form.elements.pointsRate.value=c.pointsRate||100;form.elements.tables.value=(c.tables||[]).join(", ");
+      document.getElementById("raviTaxSettings").hidden=c.taxV3!==true;document.getElementById("raviTerminalSettings").hidden=c.terminalsV3!==true;form.elements.taxMode.value=c.taxProfile?.mode||"exclusive";["Dine-In","Takeaway","Delivery","Swiggy","Zomato"].forEach((k,i)=>form.elements["taxRate"+i].value=c.taxProfile?.rates?.[k]??5);form.elements.terminals.value=(c.terminals||[]).join(", ");opsOptions(document.getElementById("raviCounterSelect"),(c.terminals||[]).map(k=>[k,k]),"Unassigned");document.getElementById("raviCounterSelect").value=raviCounterName();
     }
-    function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);});}
+    function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);if(c.taxV3===true)c.taxProfile={mode:f.taxMode.value,rates:Object.fromEntries(["Dine-In","Takeaway","Delivery","Swiggy","Zomato"].map((k,i)=>[k,Number(f["taxRate"+i].value)]))};if(c.terminalsV3===true)c.terminals=f.terminals.value.split(",").map(x=>x.trim()).filter(Boolean);});}
     function opsRenderMenu(){
       const f=document.getElementById("opsProductForm");document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
       document.getElementById("opsIngredientHelp").textContent=Object.entries(opsConfig().ingredients).map(([id,r])=>id+" = "+r.name+" ("+r.unit+")").join(" · ")||"Add ingredients in Stock first.";
@@ -3373,6 +3376,12 @@
       if (loadBtn) loadBtn.style.display = visibleAttendance.length > attLimit ? "block" : "none";
     }
 
+    function raviCounterKey(){return "tc_counter:"+((isCloudStaff()&&typeof RaviCloud!=="undefined")?RaviCloud.staffShopLink():settings.gdriveUrl);}
+    function raviCounterName(){const cfg=opsConfig(),v=safeStorageGet(raviCounterKey(),"");return cfg.terminalsV3===true&&(cfg.terminals||[]).includes(v)?v:"";}
+    function raviSetCounter(value){if(!canConfigureBilling()||!(value===""||(opsConfig().terminals||[]).includes(value)))return;if(safeStorageSet(raviCounterKey(),value))showToast("Counter saved on this device.");}
+    function raviCounterInvoiceSuffix(){let id=safeStorageGet("tc_counter_device",null);if(!/^[a-f0-9]{16}$/.test(id||"")){id=crypto.randomUUID().replace(/-/g,"").slice(0,16);if(!safeStorageSet("tc_counter_device",id))throw Error("Unable to save counter identity");}return id.toUpperCase();}
+    function raviCounterTotals(rows){const groups=new Map();for(const b of rows){const key=b.counter||"Unassigned / legacy",g=groups.get(key)||{name:key,count:0,total:0};g.count++;g.total+=Number(b.total||0);groups.set(key,g);}return [...groups.values()].sort((a,b)=>b.total-a.total);}
+    function raviRenderCounters(rows){const host=document.getElementById("raviCounterRows");host.replaceChildren();for(const r of raviCounterTotals(rows)){const p=opsNode("p",undefined,"analytics-line");p.append(opsNode("span",r.name+" · "+r.count+" bills"),opsNode("strong",moneyLabel(r.total)));host.append(p);}if(!host.childElementCount)host.textContent="No bills in this range.";}
     function getNextBillNo() {
       let maxNum = Number(localStorage.getItem("tc_last_bill_seq")) || 100;
       for (let i = 0; i < Math.min(bills.length, 50); i++) {
@@ -3381,7 +3390,7 @@
       }
       const nextNum = maxNum + 1;
       localStorage.setItem("tc_last_bill_seq", String(nextNum));
-      return "TC-" + nextNum;
+      return "TC-" + nextNum + (opsConfig().terminalsV3===true&&(opsConfig().terminals||[]).length?"-"+raviCounterInvoiceSuffix():"");
     }
 
     function copyAppsScript() {
@@ -3707,7 +3716,7 @@
       label.hidden = ["Cash", "UPI", "Split"].includes(mode);
       label.textContent = online ? "Platform settlement" : mode === "Khata" ? "Khata (credit)" : mode;
       for (const button of quickPayment.querySelectorAll("button")) button.setAttribute("aria-pressed", button.dataset.payMode === mode);
-      document.getElementById("custName" + other).value = document.getElementById("custName" + cur).value;updateCounterFeatures();
+      document.getElementById("custName" + other).value = document.getElementById("custName" + cur).value;updateCounterFeatures();renderCart();
     }
 
     function syncExtras(src) {
@@ -3723,15 +3732,25 @@
       renderCart();
     }
 
+    function raviTaxMath(sub,packing,discount,rate,mode,enabled){
+  const base=Math.max(0,Number(sub)+Number(packing)-Number(discount)),r=enabled?Number(rate):0;
+  const tax=Math.round((mode==="inclusive"?base*r/(100+r):base*r/100)*100)/100;
+  return {gst:tax,grand:Math.max(0,Math.round(base+(mode==="inclusive"?0:tax))),rate:r,mode};
+}
+
+    function raviCurrentTax(){
+      const cfg=opsConfig(),type=document.getElementById("orderTypeDesk").value,profile=cfg.taxProfile||{};
+      return {rate:cfg.taxV3===true?Number(profile.rates?.[type]??5):5,mode:cfg.taxV3===true&&profile.mode==="inclusive"?"inclusive":"exclusive"};
+    }
+    function raviTaxLabel(b){return "GST"+(Number.isFinite(b.taxRate)?" ("+b.taxRate+"%"+(b.taxMode==="inclusive"?", incl.":"")+")":"");}
     function getCartTotals() {
       const totalQty = cart.reduce((s, c) => s + c.qty, 0);
       const itemsSub = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const packing = Math.max(0, Number(document.getElementById("packChargeDesk")?.value || 0));
       const discount = Math.max(0, Number(document.getElementById("discountDesk")?.value || 0));
       const taxableSub = Math.max(0, itemsSub + packing - discount);
-      const gst = document.getElementById("applyGstDesk").checked ? +(taxableSub * 0.05).toFixed(2) : 0;
-      const grand = Math.max(0, Math.round(taxableSub + gst));
-      return { totalQty, itemsSub, packing, discount, taxableSub, gst, grand };
+      const profile=raviCurrentTax(),tax=raviTaxMath(itemsSub,packing,discount,profile.rate,profile.mode,document.getElementById("applyGstDesk").checked);
+      return { totalQty, itemsSub, packing, discount, taxableSub, gst:tax.gst, grand:tax.grand,taxRate:tax.rate,taxMode:tax.mode };
     }
 
     function renderCart(line) {
@@ -3768,6 +3787,7 @@
       }
       updateCheckoutButtons();
       const { totalQty, itemsSub, packing, discount, gst, grand } = getCartTotals();
+      const tax=raviCurrentTax();for(const suffix of ["Desk","Mob"]){document.getElementById("raviGstLabel"+suffix).textContent=tax.rate+"% GST"+(tax.mode==="inclusive"?" (incl.)":"");document.getElementById("raviGstTotalLabel"+suffix).textContent="GST"+(tax.mode==="inclusive"?" included":"");}
       let extraHtml = "";
       if (packing > 0) extraHtml += `<span>Packing: +₹${packing}</span>`;
       if (discount > 0) extraHtml += `<span style="color:var(--green);">Discount: -₹${discount}</span>`;
@@ -3910,7 +3930,7 @@
         showToast("Enter a valid WhatsApp number, or leave it blank.");
         return;
       }
-      const { itemsSub, packing, discount, gst, grand } = getCartTotals();
+      const { itemsSub, packing, discount, gst, grand,taxRate,taxMode } = getCartTotals();
       const now = Date.now(), currentShift = getCurrentActiveShift(), loggedAccount = sessionStorage.getItem("tc_logged_username") || "Staff";
       const mode = document.getElementById("payModeDesk").value;
       const channel=document.getElementById("orderTypeDesk").value,ref=document.getElementById("custNameDesk").value.trim();
@@ -3933,7 +3953,7 @@
         ...(customerPhone ? { customerPhone } : {}), ...(kitchenNote?{kitchenNote}:{}),
         staff: currentShift ? currentShift.name : loggedAccount, billedBy: actorName(), actorName: actorName(), device: DEVICE_LABEL,
         ...opsBillMeta(grand), items: Object.freeze(cart.map(c => Object.freeze(opsBillItem(c)))),
-        sub: itemsSub, packing, discount, gst, total: grand
+        sub: itemsSub, packing, discount, gst, total: grand, ...(opsConfig().taxV3===true?{taxRate,taxMode}:{}), ...(raviCounterName()?{counter:raviCounterName()}:{} )
       };
       RaviCloud.tagRecord(bill,activeHeldId||opsDiscountApproval?.stableId||undefined);
       if (bills.some(existing => existing.uid === bill.uid)) return;
@@ -4027,7 +4047,7 @@
       document.getElementById("rMeta").textContent = "Bill: "+(b.billNo||"")+" | "+(b.date||"")+" "+(b.time||"")+" · Type: "+b.type+" | Mode: "+(b.mode||"")+" | Staff: "+(b.staff||"Staff");
       const receiptCustomer=document.getElementById("raviReceiptCustomer");const customer=String(b.customer||"").trim();receiptCustomer.textContent=customer?((["Swiggy","Zomato"].includes(b.type)?"Platform order: ":"Customer / table: ")+customer):"";receiptCustomer.hidden=!customer;
       document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:6px";const name=document.createElement("span"),value=document.createElement("span");name.textContent=i.name+" × "+i.qty;value.textContent="₹"+i.price*i.qty;row.append(name,value);return row;}));
-      document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>GST (5%)</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
+      document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>${raviTaxLabel(b)}</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
       const qrBox = document.getElementById("rQrBox");
       if (kind==="sale"&&cancellationFor(b)?.status!=="cancelled"&&b.mode!=="Platform"&&p.receiptQr&&p.upi&&p.upi.trim()) {
         qrBox.style.display = "block";
@@ -4250,7 +4270,7 @@
       txt += line + pad("Subtotal", `Rs.${Number(lastBill.sub).toFixed(2)}`);
       if (lastBill.packing) txt += pad("Packing Charge", `+Rs.${Number(lastBill.packing).toFixed(2)}`);
       if (lastBill.discount) txt += pad("Discount", `-Rs.${Number(lastBill.discount).toFixed(2)}`);
-      if (lastBill.gst) txt += pad("GST (5%)", `Rs.${Number(lastBill.gst).toFixed(2)}`);
+      if (lastBill.gst) txt += pad(raviTaxLabel(lastBill), `Rs.${Number(lastBill.gst).toFixed(2)}`);
       txt += ESC + "E\x01" + pad("GRAND TOTAL", `Rs.${lastBill.total}`) + ESC + "E\x00" + line + ESC + "a\x01"+p.receiptFooter+"\n\n\n" + GS + "V\x00";
       const bytes = new TextEncoder().encode(txt);
       for (let i = 0; i < bytes.length; i += 100) {
@@ -4322,7 +4342,7 @@
       line("Subtotal  " + money(bill.sub));
       if (bill.packing) line("Packing  " + money(bill.packing));
       if (bill.discount) line("Discount  −" + money(bill.discount));
-      if (bill.gst) line("GST  " + money(bill.gst));
+      if (bill.gst) line(raviTaxLabel(bill)+"  " + money(bill.gst));
       line("Total  " + money(bill.total), true);
       if (shop.upi) line("UPI: " + shop.upi);
       line("Thank you! Visit again.");
@@ -4533,7 +4553,7 @@
         return row.kind === "cash" && (!fromVal || date >= fromVal) && (!toVal || date <= toVal);
       });
       const dayRows = buildDayWiseMap(fBills, fExpenses, cashEntries);
-      renderSalesAnalytics(fBills,dayRows); refreshHomeMetrics();opsRender();
+      renderSalesAnalytics(fBills,dayRows); raviRenderCounters(fBills);refreshHomeMetrics();opsRender();
       document.getElementById("daySummaryCount").textContent = dayRows.length + " day(s)";
       document.getElementById("daySummaryTable").innerHTML = dayRows.length
         ? dayRows.slice(0, 60).map(d => {
@@ -5272,12 +5292,12 @@
     }
 
     function raviTaxRegisterRows(records,cancelled,from,to) {
-      const rows=[["Bill","Date","Order type","Items subtotal","Packing","Discount","Tax recorded","Bill total","Status"]];
+      const rows=[["Bill","Date","Order type","Items subtotal","Packing","Discount","Tax recorded","Bill total","Status","Tax rate (%)","Price mode","Counter"]];
       for(const b of records){
         const day=parseAnyDateToISO(b.date);
         if(!day||(from&&day<from)||(to&&day>to))continue;
         const num=v=>v===null||v===undefined||v===""?"":Number.isFinite(Number(v))?Number(v):"";
-        rows.push([String(b.billNo||b.uid||""),day,String(b.type||""),num(b.sub),num(b.packing),num(b.discount),num(b.gst),num(b.total),cancelled.has(String(b.uid||b.billNo))?"Cancelled":"Active"]);
+        rows.push([String(b.billNo||b.uid||""),day,String(b.type||""),num(b.sub),num(b.packing),num(b.discount),num(b.gst),num(b.total),cancelled.has(String(b.uid||b.billNo))?"Cancelled":"Active",num(b.taxRate),String(b.taxMode||""),String(b.counter||"")]);
       }
       return rows;
     }
