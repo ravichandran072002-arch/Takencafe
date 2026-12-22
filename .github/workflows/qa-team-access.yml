@@ -13,6 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node tests/approved-branding.cjs
       - run: node tests/team-access-mock.cjs
       - run: node tests/storage-migration-mock.cjs
       - run: node tests/platform-ledger-mock.cjs

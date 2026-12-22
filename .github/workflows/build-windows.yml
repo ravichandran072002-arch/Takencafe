@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - run: node ../tests/approved-branding.cjs
       - name: Stage shared RAVI app
         run: |
           node -e "const fs=require('fs');for(const f of ['index.html','manifest.json','ui.css','ravi-fixes.js','ravi-cloud.js','sw.js','icon.png'])fs.copyFileSync('../'+f,f);fs.cpSync('../icons','icons',{recursive:true})"

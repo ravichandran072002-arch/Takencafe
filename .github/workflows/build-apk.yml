@@ -28,6 +28,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Verify original RAVI logo assets
+        run: node tests/approved-branding.cjs
       - name: Prepare web files and Capacitor
         run: |
           mkdir -p www
@@ -38,9 +40,9 @@ jobs:
           npx cap init "RAVI POS" "com.takencafe.ravi.fresh" --web-dir www
           npx cap add android
           # Capacitor 6 previously generated versionCode 1. Increment without changing applicationId.
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 36/; s/versionName[[:space:]]+"[^"]+"/versionName "3.0.0-rc.2"/' android/app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 37/; s/versionName[[:space:]]+"[^"]+"/versionName "3.0.0-rc.3"/' android/app/build.gradle
           grep -E 'applicationId[[:space:]]+"com.takencafe.ravi.fresh"' android/app/build.gradle
-          grep -E 'versionCode[[:space:]]+36' android/app/build.gradle
+          grep -E 'versionCode[[:space:]]+37' android/app/build.gradle
           grep -F '<string name="app_name">RAVI POS</string>' android/app/src/main/res/values/strings.xml
           grep -F '@string/app_name' android/app/src/main/AndroidManifest.xml
           echo 'configurations.all { resolutionStrategy { force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22" } }' >> android/app/build.gradle
@@ -165,6 +167,30 @@ jobs:
           "$sdk_tools" sign --ks "$signing_dir/ravi-pos-release.p12" --ks-type PKCS12 --ks-key-alias ravi-pos             --ks-pass env:RAVI_KEYSTORE_PASSWORD --out RAVI-POS.apk "$signing_dir/aligned.apk"
           unset RAVI_KEYSTORE_PASSWORD
           "$sdk_tools" verify --print-certs RAVI-POS.apk
+
+      - name: Verify packaged original artwork
+        run: |
+          .icon-tools/bin/python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          with ZipFile('RAVI-POS.apk') as apk:
+              names = apk.namelist()
+              for path in ('icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','icons/icon.svg'):
+                  assert apk.read('assets/public/'+path) == Path(path).read_bytes(), path
+              # AAPT may rename resource paths; compare pixels rather than filename.
+              expected = Image.open('icon.png').convert('RGB').resize((192,192),Image.Resampling.LANCZOS).tobytes()
+              matched = False
+              for name in names:
+                  if name.startswith('res/') and name.endswith('.png'):
+                      im = Image.open(io.BytesIO(apk.read(name)))
+                      if im.size == (192,192) and im.convert('RGB').tobytes() == expected:
+                          matched = True
+                          break
+              assert matched, 'Approved xxxhdpi launcher artwork missing from APK'
+          print('PASS original RAVI artwork packaged in Android web assets and native launcher')
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v6

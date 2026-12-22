@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - run: node tests/approved-branding.cjs
       - name: Copy web app and branding into desktop bundle
         run: |
           node -e "const fs=require('fs');for(const f of ['index.html','manifest.json','ui.css','ravi-fixes.js','ravi-cloud.js','sw.js','icon.png'])fs.copyFileSync(f,'desktop/'+f);fs.cpSync('icons','desktop/icons',{recursive:true})"

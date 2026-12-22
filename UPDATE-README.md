@@ -142,3 +142,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 
 ## 3.0.0 RC2 — pending KOT recovery
 - On updated cloud, persist kitchen attempt as held draft before network request. Pending draft is recoverable on same device; retry uses stable order ID without regressing status. Checkout is blocked while that draft is unresolved. Explicit cancellation on server creates durable tombstone, preventing delayed open replay. No automatic offline kitchen delivery, no automatic stock/payment change; reconnect and resolve manually. Offline print is local only. Confirm real-device behavior, recovery on storage errors, and mixed-version rollout before production. Matching same-URL Apps Script deployment needed. Release candidate remains unsigned on iOS and unverified on real shop devices.
+
+
+## 3.0.0 RC3 — Restore original Android RAVI branding only
+Restore the exact November 29 2026 navy/orange R PNG files from commit 896e810cacd1302ffea33c5d647dc14b44e82017, replacing the later coffee-cup PNGs. Existing matching SVG, current dashboard, colored module icons, reports layout, themes, billing, application IDs, authentication, cloud configuration, and all business logic untouched. Cross-platform prebuild checks pin original artwork hashes; Android APK check verifies embedded PNG/SVG and native launcher pixels. Cache/version increment only. No new feature or redesign.
