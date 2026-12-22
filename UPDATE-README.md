@@ -109,3 +109,7 @@ Bill management now shows separate bill, refund and optional stock-return states
 ## 2.0.14 — Printer reliability (staging)
 - Prevent overlapping Bluetooth prints/pairing, handle interrupted writes and disconnected printers, distinguish supported write modes, and recheck receipt/account after pairing. No automatic reprint or bill mutation. Successful write is described as sent, not physical print confirmation.
 - Browser mock regression covers duplicate print tap, write rejection, retry state and saved bill preservation. Physical printer and OS Web Bluetooth support still require real-device verification; use System / USB Print where unsupported. iOS IPA remains unsigned. No production cloud changes.
+
+
+## 2.0.15 — Reports design and original logo matching (staging)
+- Reports overview gets a burgundy header, icon-led KPI cards, grouped date/staff filters and Excel exports, separated analytics panels, and themed tables. Existing report calculations, role restrictions and underlying records unchanged. Original coffee-cup icon artwork and launcher assets retained; header/login logo surface matches warm cream/burgundy UI. Adds responsive report screenshot coverage and structure assertions in existing QA. No production data or cloud change.

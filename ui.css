@@ -1119,3 +1119,48 @@ html[data-theme="dark"] #appLoginScreen {background:#0f172a;--amber:#ffb454;--am
 /* First-run setup shares the login screen design; no separate visual theme. */
 #appLoginScreen .field-group small {display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
 #appLoginScreen .field-group[hidden] {display:none!important}
+
+/* Reports: existing RAVI coffee-cup artwork, warm cream and burgundy, shared component system. */
+.ravi-post-login .r-logo-badge,#appLoginScreen .r-monogram-lg {background:#f6e9dc;border:1px solid #dcbcae;border-radius:12px;object-fit:contain;box-shadow:none}
+#appLoginScreen .r-monogram-lg {border-radius:16px}
+.ravi-post-login #tab-summary {max-width:1200px;margin-inline:auto;min-width:0}
+.ravi-report-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ravi-hero);color:#fff1ed;border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.ravi-report-heading h2 {margin:0;font-size:21px;color:inherit}
+.ravi-report-heading p {margin:4px 0 0;color:#fff1ed;font-size:12px;line-height:1.4}
+.ravi-report-heading .dashboard-icon {width:34px;height:34px;opacity:.92}
+.ravi-report-section-label {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.ravi-report-section-label h3 {font-size:14px;margin:0}
+.ravi-report-section-label small,.ravi-report-note {color:var(--muted);font-size:11px;line-height:1.45}
+.ravi-post-login #tab-summary .ravi-report-grid {gap:9px}
+.ravi-post-login #tab-summary .report-kpi {background:var(--card);border:1px solid var(--border);border-radius:14px;gap:6px;min-height:125px;padding:12px}
+.ravi-post-login #tab-summary .ravi-kpi-label {display:flex;align-items:center;gap:7px;width:100%;font-size:11px;color:var(--text);line-height:1.2;font-weight:750}
+.ravi-kpi-label .dashboard-icon {width:28px;height:28px;padding:5px;border-radius:8px;background:var(--tile-fill);color:var(--tile-ink)}
+.ravi-post-login #tab-summary .ravi-kpi-label span {font-size:inherit;color:inherit}
+.ravi-post-login #tab-summary .report-kpi strong {font-size:clamp(18px,3vw,25px);color:var(--text);letter-spacing:-.025em}
+.ravi-post-login #tab-summary .kpi-link {font-size:11px}
+.ravi-post-login #tab-summary .card {border-radius:14px;min-width:0}
+.ravi-report-panel-heading {display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ravi-report-panel-heading .dashboard-icon {width:34px;height:34px;padding:7px;background:var(--brand-surface);color:var(--brand-accent);border-radius:9px}
+.ravi-report-panel-heading h2 {margin:0;font-size:16px}
+.ravi-report-panel-heading p {margin:3px 0 0;font-size:11px;color:var(--muted)}
+.ravi-report-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:9px}
+.ravi-report-filters label {display:grid;gap:5px;font-size:11px;font-weight:650;min-width:0;color:var(--muted)}
+.ravi-report-filters :is(input,select) {width:100%;min-width:0}
+.ravi-report-filters .btn {margin:0;min-height:40px}
+.ravi-report-exports {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;margin:12px 0 8px}
+.ravi-report-exports button {min-height:40px;font-size:11px;line-height:1.2}
+.ravi-report-exports button[hidden] {display:none!important}
+#salesAnalytics {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:12px}
+.ravi-analytics-block {border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}
+.ravi-analytics-block h3 {margin:0 0 9px;font-size:13px}
+.ravi-analytics-block .analytics-row {margin-bottom:6px}
+.ravi-analytics-block .analytics-row:last-child {margin-bottom:0}
+.ravi-analytics-block .analytics-row i {background:var(--brand-accent)}
+.ravi-analytics-block .analytics-line {display:flex;justify-content:space-between;gap:8px;font-size:12px;overflow-wrap:anywhere}
+.ravi-analytics-block .analytics-line strong {white-space:nowrap;font-variant-numeric:tabular-nums}
+.ravi-report-table-title {display:inline-flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+.ravi-report-table-title .dashboard-icon {width:18px;height:18px;color:var(--brand-accent)}
+#tab-summary .table-wrap {border:1px solid var(--border);border-radius:10px}
+#tab-summary .table-wrap th {background:var(--th-bg)}
+@media(min-width:760px){.ravi-report-filters {grid-template-columns:repeat(3,minmax(0,1fr)) auto}#salesAnalytics {grid-template-columns:repeat(3,minmax(0,1fr))}.ravi-analytics-trend {grid-column:1/-1}}
+@media(max-width:400px){.ravi-post-login #tab-summary .report-kpi {padding:9px}.ravi-kpi-label .dashboard-icon {width:24px;height:24px;padding:4px}.ravi-report-heading {padding:12px}.ravi-report-heading h2 {font-size:19px}}

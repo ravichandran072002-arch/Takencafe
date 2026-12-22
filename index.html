@@ -803,11 +803,13 @@
     <section id="tab-manager-report" class="section"><div class="card"><h2>Manager Sales Report</h2><p>Read-only totals · synced from shop</p><div id="managerReportRows" class="shop-entry-list"></div></div></section>
     <div id="tab-summary" class="section">
       <div id="reportOverview">
-      <div class="kpi-grid">
-        <button type="button" class="kpi report-kpi" onclick="openReportDetail('sales')"><small>Today's Total Sales</small><strong id="kpiSales">₹0</strong><span id="kpiBillsSub">0 bills</span><span class="kpi-link">View bills →</span></button>
-        <button type="button" class="kpi green report-kpi" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><small>💵 Cash in Drawer</small><strong id="kpiCashDrawer">₹0</strong><span id="kpiCashSub">Cash - Exp</span><span id="kpiCashShortfall" class="cash-shortfall" hidden></span><span class="kpi-link">View drawer →</span></button>
-        <button type="button" class="kpi blue report-kpi" onclick="openReportDetail('online')"><small>📱 UPI / Online Sales</small><strong id="kpiUpiSales">₹0</strong><span id="kpiUpiSub">Digital payments</span><span class="kpi-link">View bills →</span></button>
-        <button type="button" class="kpi red report-kpi" onclick="openReportDetail('expenses')"><small>Today's Expenses</small><strong id="kpiExp">₹0</strong><span id="kpiProfitSub">Net Balance: ₹0</span><span class="kpi-link">View / add →</span></button>
+      <div class="ravi-report-heading"><div><h2>Reports &amp; analytics</h2><p>Sales, payments and business performance</p></div><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg></div>
+      <div class="ravi-report-section-label"><h3>Today's overview</h3><small id="raviReportToday"></small></div>
+      <div class="kpi-grid ravi-report-grid">
+        <button type="button" class="kpi report-kpi" data-tile-tone="blue" onclick="openReportDetail('sales')"><small class="ravi-kpi-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg><span>Today's Total Sales</span></small><strong id="kpiSales">₹0</strong><span id="kpiBillsSub">0 bills</span><span class="kpi-link">View bills →</span></button>
+        <button type="button" class="kpi green report-kpi" data-tile-tone="green" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><small class="ravi-kpi-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-expenses"/></svg><span>Cash in Drawer</span></small><strong id="kpiCashDrawer">₹0</strong><span id="kpiCashSub">Cash - Exp</span><span id="kpiCashShortfall" class="cash-shortfall" hidden></span><span class="kpi-link">View drawer →</span></button>
+        <button type="button" class="kpi blue report-kpi" data-tile-tone="purple" onclick="openReportDetail('online')"><small class="ravi-kpi-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg><span>UPI / Online Sales</span></small><strong id="kpiUpiSales">₹0</strong><span id="kpiUpiSub">Digital payments</span><span class="kpi-link">View bills →</span></button>
+        <button type="button" class="kpi red report-kpi" data-tile-tone="orange" onclick="openReportDetail('expenses')"><small class="ravi-kpi-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-expenses"/></svg><span>Today's Expenses</span></small><strong id="kpiExp">₹0</strong><span id="kpiProfitSub">Net Balance: ₹0</span><span class="kpi-link">View / add →</span></button>
       </div>
 
       <div class="report-quick-actions"><button class="btn btn-primary" onclick="document.getElementById('cashEntryCard').open=true;document.getElementById('cashEntryCard').scrollIntoView({block:'nearest'})">+ Cash transaction</button><button class="btn btn-outline" onclick="openReportDetail('expenses')">+ Expense</button></div>
@@ -820,37 +822,20 @@
         </form>
         <div class="shop-entry-list" id="cashEntryList"></div>
       </details>
-      <section class="card"><h2>Sales analytics</h2><div class="segmented-tabs report-ranges" role="group" aria-label="Sales date range"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
+      <section class="card ravi-report-panel" id="raviReportFilters">
+        <div class="ravi-report-panel-heading"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-shift"/></svg><div><h2>Report filters &amp; export</h2><p>Choose a period and staff member for your reports.</p></div></div>
+        <div class="ravi-report-filters"><label for="filterFromDate">From date<input type="date" id="filterFromDate" onchange="billsLimit=60;renderSummary()"></label><label for="filterToDate">To date<input type="date" id="filterToDate" onchange="billsLimit=60;renderSummary()"></label><label class="sales-filter" for="salesStaffFilter">Sales by staff<select id="salesStaffFilter" onchange="billsLimit=60;renderSummary()"><option value="">All staff</option></select></label><button type="button" class="btn btn-outline" onclick="clearDateFilter()">All Dates</button></div>
+        <div class="ravi-report-exports"><button class="btn btn-outline" onclick="exportFullExcel()"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-download"/></svg>Date-Wise Excel (.xlsx)</button><button class="btn btn-outline" onclick="exportItemsExcel()"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-menu"/></svg>Export Items (.xlsx)</button><button class="btn btn-outline" id="raviTaxExport" onclick="raviExportTaxReport()" hidden><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg>Export tax register (.xlsx)</button></div><small class="ravi-report-note">Tax register uses recorded bill tax and dates; it is not a statutory GST return. Item export follows its existing all-sales scope.</small>
+      </section>
+      <section class="card ravi-report-panel" id="raviSalesAnalyticsPanel"><div class="ravi-report-panel-heading"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg><div><h2>Sales analytics</h2><p>Selected date range · sales and item rankings</p></div></div><div class="segmented-tabs report-ranges" role="group" aria-label="Sales date range"><button onclick="setReportRange('today')">Today</button><button onclick="setReportRange('yesterday')">Yesterday</button><button onclick="setReportRange('week')">This week</button><button onclick="setReportRange('month')">This month</button><button onclick="clearDateFilter()">All dates</button></div><div id="salesAnalytics"></div></section>
       <section class="card" id="raviPlatformPanel" hidden><h2>Online orders · Swiggy / Zomato</h2><p>Manual orders only. Commission, other deductions and actual bank settlement are recorded separately from sales. No API or automatic verification.</p><button type="button" class="mini-btn" onclick="raviPlatformRefresh()">Refresh from cloud</button><label>Platform <select id="raviPlatformFilter" onchange="raviPlatformRender()"><option value="">Both platforms</option><option>Swiggy</option><option>Zomato</option></select></label><details id="raviPlatformRateSettings" hidden><summary>Default commission rates</summary><form id="raviPlatformRateForm" class="shop-entry-form" onsubmit="raviPlatformSaveRates(event)"><label>Swiggy %<input name="Swiggy" type="number" min="0" max="100" step="0.01" required></label><label>Zomato %<input name="Zomato" type="number" min="0" max="100" step="0.01" required></label><button class="btn btn-primary">Save rates</button></form><small>Defaults only; actual bill deductions can differ.</small></details><button type="button" class="mini-btn" onclick="raviPlatformExport()">Export online order report (.xlsx)</button><div id="raviPlatformSummary" class="shop-entry-list"></div><div id="raviPlatformRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsTargetPanel" hidden><h2>Business overview</h2><div id="opsTargetRows" class="shop-entry-list"></div></section>
       <section class="card" id="opsCustomerPanel" hidden><h2>Customer history & credit</h2><input id="opsCustomerSearch" type="search" placeholder="Search customer reference" oninput="opsRenderCustomers()"><div id="opsCustomerRows" class="shop-entry-list"></div><details id="raviCampaignDetails"><summary>Manual customer campaign</summary><p>Copy a campaign draft for customers who have opted in. No automatic messages are sent.</p><textarea id="raviCampaignText" maxlength="500" placeholder="Write your offer or update"></textarea><button type="button" class="mini-btn" onclick="raviCopyCampaign()">Copy message</button></details>
         <details><summary>Receive credit payment</summary><form class="shop-entry-form" onsubmit="opsEntrySubmit(event,'payment')"><label>Customer<select name="customerRef" id="opsPaymentCustomer" required></select></label><label>Amount ₹<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Payment<select name="payment"><option>UPI</option><option>Cash</option></select></label><button class="btn btn-primary">Record repayment</button></form></details>
       </section>
-      <div class="card"><h2>Sales Report</h2><button class="btn btn-outline" onclick="exportItemsExcel()">Export Items (.xlsx)</button><button class="btn btn-outline" id="raviTaxExport" onclick="raviExportTaxReport()" hidden>Export tax register (.xlsx)</button></div>
-      <label class="card sales-filter">Sales by staff<select id="salesStaffFilter" onchange="billsLimit=60;renderSummary()"><option value="">All staff</option></select></label>
-      <div class="card">
-        <span class="card-title">📅 Date-Wise Filter & Excel Export (.xlsx)</span>
-        <p style="font-size:12px;color:var(--muted);margin:4px 0 10px;">Downloads accurate Date-Wise Cash/UPI Sales, Expenses, Item Summary & Totals in Excel (.xlsx) and syncs to Google Sheet.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px;align-items:end;">
-          <div>
-            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px;">From Date</label>
-            <input type="date" id="filterFromDate" onchange="billsLimit=60;renderSummary()" />
-          </div>
-          <div>
-            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px;">To Date</label>
-            <input type="date" id="filterToDate" onchange="billsLimit=60;renderSummary()" />
-          </div>
-          <button class="btn btn-outline" style="width:auto;padding:9px 11px;" onclick="clearDateFilter()">All Dates</button>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button class="btn btn-green" onclick="exportFullExcel()"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg>Date-Wise Excel (.xlsx)</button>
-
-        </div>
-      </div>
-
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="card-title">Day-Wise Sales (Cash vs UPI) & Expenses</span>
+          <span class="card-title ravi-report-table-title"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-reports"/></svg>Day-Wise Sales (Cash vs UPI) &amp; Expenses</span>
           <span style="font-size:11px;color:var(--muted);" id="daySummaryCount">0 days</span>
         </div>
         <div class="table-wrap" style="max-height:230px;">
@@ -863,7 +848,7 @@
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="card-title">Saved Bills Register</span>
+          <span class="card-title ravi-report-table-title"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg>Saved Bills Register</span>
           <span style="font-size:11px;color:var(--muted);" id="totalBillsBadge">0 bills</span>
         </div>
         <div id="cancellationRequestList" class="shop-entry-list" hidden></div><label for="billRegisterQuery">Find bill / customer / table</label><input type="search" id="billRegisterQuery" placeholder="Bill number, customer or table…" oninput="billsLimit=60;renderSummary()" />
@@ -2310,12 +2295,13 @@
       return [...groups.values()].sort((a,b)=>b.sales-a.sales||b.count-a.count||a.hour-b.hour).map(row=>({...row,label:billingHourLabel(row.hour)+" – "+billingHourLabel((row.hour+1)%24)}));
     }
     function renderSalesAnalytics(rows, dayRows){const host=document.getElementById("salesAnalytics");host.replaceChildren();
-      const max=Math.max(1,...dayRows.map(d=>d.sales));for(const d of dayRows.slice(0,14)){const line=document.createElement("div");line.className="analytics-row";const label=document.createElement("span"); label.textContent=d.date;const track=document.createElement("div");const bar=document.createElement("i");bar.style.width=Math.max(0,d.sales/max*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(d.sales);line.append(label,track,amount);host.append(line);}
+      const trend=document.createElement("section");trend.className="ravi-analytics-block ravi-analytics-trend";const trendTitle=document.createElement("h3");trendTitle.textContent="Daily sales trend";trend.append(trendTitle);host.append(trend);if(!dayRows.length){const empty=document.createElement("p");empty.className="ravi-report-note";empty.textContent="No sales in the selected period.";trend.append(empty);}
+      const max=Math.max(1,...dayRows.map(d=>d.sales));for(const d of dayRows.slice(0,14)){const line=document.createElement("div");line.className="analytics-row";const label=document.createElement("span"); label.textContent=d.date;const track=document.createElement("div");const bar=document.createElement("i");bar.style.width=Math.max(0,d.sales/max*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(d.sales);line.append(label,track,amount);trend.append(line);}
       const groups=[["Best-selling items",rows.flatMap(b=>(b.items||[]).map(i=>[i.name,Number(i.qty||0)]))],["Category revenue",rows.flatMap(b=>(b.items||[]).map(i=>[i.cat||"Other",Number(i.qty||0)*Number(i.price||0)]))],["Staff sales",rows.map(b=>[b.billedBy||b.staff||"Unknown",Number(b.total||0)])]];
-      for(const [title,data] of groups){const sums=new Map();for(const [k,v] of data)sums.set(k,(sums.get(k)||0)+v);const h=document.createElement("h3");h.textContent=title;host.append(h);for(const [name,value] of [...sums].sort((a,b)=>b[1]-a[1]).slice(0,5)){const line=document.createElement("p");line.className="analytics-line";line.textContent=name+" · "+(title.includes("revenue")||title.includes("sales")?moneyLabel(value):value);host.append(line);}}
-      const heading=document.createElement("h3");heading.textContent="Peak billing hours · by sales";host.append(heading);
-      const windows=peakBillingWindows(rows);if(!windows.length){const empty=document.createElement("p");empty.textContent="No timed bills in this date range.";host.append(empty);}
-      for(const [i,w] of windows.slice(0,5).entries()){const line=document.createElement("div");line.className="analytics-row peak-sales-row";const text=document.createElement("span");text.textContent=w.label+(i===0?" · Peak":"");const track=document.createElement("div"),bar=document.createElement("i");bar.style.width=(Math.max(0,w.sales)/Math.max(1,windows[0].sales)*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(w.sales)+" · "+w.count+" bill"+(w.count===1?"":"s");line.append(text,track,amount);host.append(line);}
+      for(const [title,data] of groups){const sums=new Map();for(const [k,v] of data)sums.set(k,(sums.get(k)||0)+v);const group=document.createElement("section");group.className="ravi-analytics-block";const h=document.createElement("h3");h.textContent=title;group.append(h);host.append(group);if(!sums.size){const empty=document.createElement("p");empty.className="ravi-report-note";empty.textContent="No records";group.append(empty);}for(const [name,value] of [...sums].sort((a,b)=>b[1]-a[1]).slice(0,5)){const line=document.createElement("p");line.className="analytics-line";const label=document.createElement("span"),amount=document.createElement("strong");label.textContent=name;amount.textContent=title.includes("revenue")||title.includes("sales")?moneyLabel(value):value;line.append(label,amount);group.append(line);}}
+      const peak=document.createElement("section");peak.className="ravi-analytics-block ravi-analytics-trend";const heading=document.createElement("h3");heading.textContent="Peak billing hours · by sales";peak.append(heading);host.append(peak);
+      const windows=peakBillingWindows(rows);if(!windows.length){const empty=document.createElement("p");empty.textContent="No timed bills in this date range.";peak.append(empty);}
+      for(const [i,w] of windows.slice(0,5).entries()){const line=document.createElement("div");line.className="analytics-row peak-sales-row";const text=document.createElement("span");text.textContent=w.label+(i===0?" · Peak":"");const track=document.createElement("div"),bar=document.createElement("i");bar.style.width=(Math.max(0,w.sales)/Math.max(1,windows[0].sales)*100)+"%";track.append(bar);const amount=document.createElement("strong");amount.textContent=moneyLabel(w.sales)+" · "+w.count+" bill"+(w.count===1?"":"s");line.append(text,track,amount);peak.append(line);}
 
     }
     function exportActivityLog(){if(!canConfigureBilling())return;const rows=safeStorageGet("tc_major_actions",[]).filter(row=>!row.endpoint||row.endpoint===settings.gdriveUrl);saveOrShareFile(generateXlsxBytes([{name:"Activity",rows:[["User","Action","Device","Date"],...rows.map(r=>[r.actorName,r.action,r.device||"",new Date(r.at).toLocaleString()])]}]),"RAVI_Activity.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
@@ -4468,6 +4454,7 @@
     function renderSummary() {
       document.getElementById("raviTaxExport").hidden=!canConfigureBilling();
       const todayISO = parseAnyDateToISO(getTodayDDMMYYYY());
+      document.getElementById("raviReportToday").textContent=getTodayDDMMYYYY();
       const todayBills = activeSales().filter(b => parseAnyDateToISO(b.date) === todayISO);
       const todayExp = expenses.filter(e => parseAnyDateToISO(e.date) === todayISO);
       const salesSum = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
