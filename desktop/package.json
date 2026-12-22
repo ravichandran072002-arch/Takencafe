@@ -1,6 +1,6 @@
 {
   "name": "takencafe",
-  "version": "3.0.0-beta.2",
+  "version": "3.0.0-rc.1",
   "description": "RAVI POS",
   "main": "main.cjs",
   "author": "TakenCafe",

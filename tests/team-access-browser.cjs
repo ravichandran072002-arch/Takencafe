@@ -125,6 +125,9 @@ const server=http.createServer((r,s)=>{
  const taxCounter=await p.evaluate(()=>({exclusive:raviTaxMath(100,10,10,12,"exclusive",true),inclusive:raviTaxMath(112,0,0,12,"inclusive",true),counters:raviCounterTotals([{counter:"Tea",total:10},{counter:"Tea",total:20},{total:5}])}));
  assert.equal(taxCounter.exclusive.grand,112);assert.equal(taxCounter.inclusive.gst,12);assert.equal(taxCounter.inclusive.grand,112);assert.equal(taxCounter.counters[0].total,30);
  console.log('PASS tax modes and counter sales grouping');
+ const releaseMath=await p.evaluate(()=>({tax:raviMixedTax([{price:100,qty:1,taxRate:5},{price:100,qty:1,taxRate:12}],0,20,5,"exclusive"),split:raviPartitionCart([{id:1,qty:3,price:20},{id:2,qty:1,price:50}],[1,0])}));
+ assert.equal(releaseMath.tax.gst,15.3);assert.equal(releaseMath.split.first[0].qty,1);assert.equal(releaseMath.split.rest[0].qty,2);assert.equal(releaseMath.split.rest[1].qty,1);
+ console.log('PASS mixed GST and separate unpaid invoice partition');
 
  const legacy=await p.evaluate(()=>({settings,bills,menu}));
  assert.equal(legacy.settings.name,'QA shop');assert.equal(legacy.bills.find(b=>b.uid==='legacy').total,10);

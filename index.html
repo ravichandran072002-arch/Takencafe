@@ -602,7 +602,7 @@
 <button class="card" data-tile-tone="green" data-shop-tool="payroll" hidden onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('advances');openShopTool('staff','opsPayrollPanel')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-payroll"/></svg><strong>Payroll &amp; schedule</strong><small>Salary, overtime and staff roster</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="blue" data-shop-tool="workflows" hidden onclick="raviWorkflowOpen('task')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-billing"/></svg><strong>Staff tasks</strong><small>Assignments, completion and review</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="purple" data-shop-tool="workflows" hidden onclick="raviWorkflowOpen('leave')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-shift"/></svg><strong>Leave management</strong><small>Requests and approval</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="blue" data-shop-tool="messages" onclick="switchTab('staff',document.getElementById('nav-staff'));showStaffPanel('messages')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-inbox"/></svg><strong>Messages</strong><small>Send and read team updates</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Marketing &amp; customers</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="purple" data-shop-tool="customers" onclick="openShopTool('summary','opsCustomerPanel')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-people"/></svg><strong>Customers &amp; credit</strong><small>Purchase history and credit payments</small></span><span aria-hidden="true">›</span></button>
-<button class="card" data-tile-tone="orange" data-shop-tool="campaigns" hidden onclick="raviWorkflowOpen('campaign')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign schedule</strong><small id="raviCampaignDueLabel">Due reminders and manual sending checklist</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="orange" data-shop-tool="customers" hidden onclick="openShopTool('summary','raviCampaignDetails');document.getElementById('raviCampaignDetails').open=true"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign draft</strong><small>Copy a message for opted-in customers</small></span><span aria-hidden="true">›</span></button></div></section>
+<button class="card" data-tile-tone="green" data-shop-tool="consent" hidden onclick="raviWorkflowOpen('consent')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-people"/></svg><strong>Marketing consent</strong><small>Record opt-in and withdrawal</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="orange" data-shop-tool="campaigns" hidden onclick="raviWorkflowOpen('campaign')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign schedule</strong><small id="raviCampaignDueLabel">Due reminders and manual sending checklist</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="orange" data-shop-tool="customers" hidden onclick="openShopTool('summary','raviCampaignDetails');document.getElementById('raviCampaignDetails').open=true"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-marketing"/></svg><strong>Campaign draft</strong><small>Copy a message for opted-in customers</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Purchases</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="teal" data-shop-tool="purchaseOrders" hidden onclick="raviWorkflowOpen('purchaseOrder')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Purchase orders</strong><small>Supplier ordering and receipt status</small></span><span aria-hidden="true">›</span></button><button class="card" data-tile-tone="teal" data-shop-tool="suppliers" onclick="openShopTool('stock','raviSupplierHeading')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-supplier"/></svg><strong>Supplier invoices</strong><small>Balances and payments</small></span><span aria-hidden="true">›</span></button>
 <button class="card" data-tile-tone="purple" data-shop-tool="suppliers" hidden onclick="openShopTool('stock','raviSupplierCompare')"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-compare"/></svg><strong>Supplier price comparison</strong><small>Compare latest recorded ingredient unit costs</small></span><span aria-hidden="true">›</span></button></div></section>
 <section class="home-group" data-shop-tool-group><div class="home-group-title"><h3>Finance &amp; settlements</h3></div><div class="team-home-stack"><button class="card" data-tile-tone="orange" data-shop-tool="drawer" onclick="switchTab('shift-box',document.getElementById('nav-shift-box'))"><span class="ravi-tool-label"><svg class="dashboard-icon" aria-hidden="true" focusable="false"><use href="#dash-icon-expenses"/></svg><strong>Cash drawer</strong><small>Transactions and counted closing cash</small></span><span aria-hidden="true">›</span></button>
@@ -622,7 +622,7 @@
           <button class="mini-btn" id="opsOrdersButton" onclick="opsOrderList()" hidden>Open orders</button>
           <button class="mini-btn" id="opsDetails" onclick="opsOpenDetails()" hidden>Order details</button>
           <button class="mini-btn" id="kitchenOrderButton" onclick="openKitchenOrder()" hidden>KOT / notes</button>
-          <button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button>
+          <button class="mini-btn" id="raviSplitInvoiceButton" onclick="raviSplitInvoiceOpen()" hidden>Split invoice</button><button class="mini-btn" id="holdBillButton" onclick="holdCurrentBill()" hidden>Hold bill</button>
           <button class="mini-btn" id="heldBillButton" onclick="openHeldBills()" hidden>Held bills</button>
           <button class="mini-btn" id="opsUndo" onclick="opsUndoLast()" hidden>Undo item</button>
           <span id="opsCurrentOrder" role="status" hidden></span>
@@ -951,7 +951,7 @@
           <label>Add-ons (Name | extra price)<textarea name="addOns" rows="3" placeholder="Extra cheese | 25"></textarea></label>
           <label>Combo components (Menu item ID | qty)<textarea name="components" rows="3"></textarea><small id="opsComponentHelp"></small></label>
           <label>Recipe (Ingredient ID | qty)<textarea name="recipe" rows="3"></textarea><small id="opsIngredientHelp"></small></label>
-          <label>Optional direct unit cost (₹) — blank to derive recipe cost<input name="cost" type="number" min="0" step="0.01"></label>
+          <label id="raviItemTaxField" hidden>Item GST % (blank uses order type rate)<input name="itemTaxRate" type="number" min="0" max="100" step="0.01"></label><label>Optional direct unit cost (₹) — blank to derive recipe cost<input name="cost" type="number" min="0" step="0.01"></label>
           <button class="btn btn-primary">Save item options</button>
         </form>
       </section>
@@ -978,7 +978,7 @@
           <label>Daily sales target (₹)<input name="target" type="number" min="0" max="100000000" step="1"></label>
           <label>Loyalty · spend ₹ per point<input name="pointsRate" type="number" min="1" max="100000" step="1"></label>
           <label>Table names (comma separated)<input name="tables" placeholder="Table 1, Table 2, Patio"></label>
-          <fieldset id="raviTaxSettings" hidden><legend>GST configuration</legend><label>Price mode<select name="taxMode"><option value="exclusive">Tax added to prices</option><option value="inclusive">Tax included in prices</option></select></label><label>Dine-In GST %<input name="taxRate0" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Takeaway GST %<input name="taxRate1" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Delivery GST %<input name="taxRate2" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Swiggy GST %<input name="taxRate3" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Zomato GST %<input name="taxRate4" type="number" min="0" max="100" step="0.01" value="5" required></label><small>Use rates applicable to your business. This is a shop-wide rate by service type, not item-level tax advice.</small></fieldset><fieldset id="raviTerminalSettings" hidden><legend>Billing counters</legend><label>Counter names (comma separated)<input name="terminals" placeholder="Tea, Snacks, Online"></label><label>Counter on this device<select id="raviCounterSelect" onchange="raviSetCounter(this.value)"><option value="">Unassigned</option></select></label><small>Save the list first, then choose this device counter. Every configured device gets its own invoice reference suffix. Shared menu, stock and kitchen require sync.</small></fieldset><button class="btn btn-primary">Save optional settings</button>
+          <fieldset id="raviTaxSettings" hidden><legend>GST configuration</legend><label>Price mode<select name="taxMode"><option value="exclusive">Tax added to prices</option><option value="inclusive">Tax included in prices</option></select></label><label>Dine-In GST %<input name="taxRate0" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Takeaway GST %<input name="taxRate1" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Delivery GST %<input name="taxRate2" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Swiggy GST %<input name="taxRate3" type="number" min="0" max="100" step="0.01" value="5" required></label><label>Zomato GST %<input name="taxRate4" type="number" min="0" max="100" step="0.01" value="5" required></label><small>Use rates applicable to your business. Set individual item overrides in Menu options. Packing uses the order-type rate; discounts are allocated proportionally across rate groups. Verify your tax treatment with your accountant.</small></fieldset><fieldset id="raviTerminalSettings" hidden><legend>Billing counters</legend><label>Counter names (comma separated)<input name="terminals" placeholder="Tea, Snacks, Online"></label><label>Counter on this device<select id="raviCounterSelect" onchange="raviSetCounter(this.value)"><option value="">Unassigned</option></select></label><small>Save the list first, then choose this device counter. Every configured device gets its own invoice reference suffix. Shared menu, stock and kitchen require sync.</small></fieldset><button class="btn btn-primary">Save optional settings</button>
         </form>
       </section>
       <div class="card cloud-settings-card shop-setup" data-settings-panel="shop">
@@ -1397,6 +1397,7 @@
   <dialog id="opsDiscountDialog" class="team-dialog"><h2>Owner discount approval</h2><p id="opsDiscountSummary"></p><form class="shop-entry-form"><label>Owner login ID<input name="approver" required autocomplete="off"></label><label>Current Owner PIN/password<input name="credential" type="password" maxlength="24" required autocomplete="off"></label><button class="btn btn-primary">Approve &amp; save</button></form><form method="dialog"><button class="mini-btn">Cancel</button></form></dialog>
   <dialog id="opsProductDialog" class="team-dialog"><h2 id="opsChooseTitle">Item options</h2><form class="shop-entry-form"><label>Variant<select name="variant"></select></label><div id="opsAddOnChoices"></div><button class="btn btn-primary">Add to bill</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsDetailsDialog" class="team-dialog"><h2>Order details</h2><form class="shop-entry-form" onsubmit="opsSaveDetails(event)"><label>Customer reference (optional)<input name="customerRef" maxlength="48" placeholder="Membership ID / name"></label><label>Table<select name="table"></select></label><button class="btn btn-primary">Apply</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
+  <dialog id="raviSplitInvoiceDialog" class="team-dialog"><h2>Split into separate invoices</h2><p>Choose quantities for the first invoice. Remaining items are saved as an unpaid held draft on this device. Packing and discounts must be entered separately after splitting. Only unsent local carts are supported.</p><form id="raviSplitInvoiceForm" class="shop-entry-form" onsubmit="raviSplitInvoiceApply(event)"><div id="raviSplitInvoiceRows"></div><button class="btn btn-primary">Split unpaid cart</button></form><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="opsOrdersDialog" class="team-dialog"><h2>Open orders</h2><p>Open orders are shared across devices. Held bill drafts stay on this device.</p><div id="opsTablesGrid" class="team-actions"></div><button type="button" class="btn btn-primary" id="opsOpenFromBill" onclick="opsOpenOrder()">Open order from current bill</button><button type="button" class="mini-btn" data-shop-tool="kitchen" onclick="raviKitchenOpen()" hidden>Kitchen display</button><div id="opsOrderRows" class="shop-entry-list"></div><form method="dialog"><button class="mini-btn">Close</button></form></dialog>
   <dialog id="raviLedgerDialog" class="team-dialog" aria-labelledby="raviLedgerTitle">
     <h2 id="raviLedgerTitle"></h2>
@@ -1417,12 +1418,12 @@
   <form class="shop-entry-form" data-workflow-form="task" hidden onsubmit="raviWorkflowCreate(event,'task')"><label>Staff login ID<input name="staff" maxlength="32" required autocomplete="off"></label><label>Task<input name="title" maxlength="120" required></label><label>Due date<input name="due" type="date" required></label><label>Instructions<input name="note" maxlength="200"></label><button class="btn btn-primary">Assign task</button></form>
   <form class="shop-entry-form" data-workflow-form="leave" hidden onsubmit="raviWorkflowCreate(event,'leave')"><label>From<input name="from" type="date" required></label><label>To<input name="to" type="date" required></label><label>Reason<input name="note" maxlength="200" required></label><button class="btn btn-primary">Request leave</button></form>
   <form class="shop-entry-form" data-workflow-form="purchaseOrder" hidden onsubmit="raviWorkflowCreate(event,'purchaseOrder')"><label>Supplier<input name="supplier" maxlength="80" required></label><label>Item<input name="title" maxlength="120" required></label><label>Quantity<input name="qty" type="number" min="0.01" max="1000000" step="0.01" required></label><label>Unit<input name="unit" maxlength="24" placeholder="kg, pcs, litre" required></label><label>Estimated total ₹<input name="amount" type="number" min="0" max="100000000" step="0.01" required></label><label>Note<input name="note" maxlength="200"></label><button class="btn btn-primary">Create purchase order</button></form>
-  <form class="shop-entry-form" data-workflow-form="campaign" hidden onsubmit="raviWorkflowCreate(event,'campaign')"><label>Campaign name<input name="title" maxlength="120" required></label><label>Send on<input name="due" type="date" required></label><label>Message<textarea name="note" maxlength="200" required></textarea></label><button class="btn btn-primary">Schedule reminder</button></form><div id="raviWorkflowRows" class="shop-entry-list"></div>
+  <form class="shop-entry-form" data-workflow-form="campaign" hidden onsubmit="raviWorkflowCreate(event,'campaign')"><label>Campaign name<input name="title" maxlength="120" required></label><label>Send on<input name="due" type="date" required></label><label>Message<textarea name="note" maxlength="200" required></textarea></label><button class="btn btn-primary">Schedule reminder</button></form><form class="shop-entry-form" data-workflow-form="consent" hidden onsubmit="raviWorkflowCreate(event,'consent')"><label>Customer reference<input name="title" maxlength="48" required></label><label>Opt-in evidence / date<input name="note" maxlength="200" required></label><button class="btn btn-primary">Record opt-in</button></form><div id="raviWorkflowRows" class="shop-entry-list"></div>
 </dialog>
   <dialog id="raviKitchenDialog" class="team-dialog" aria-labelledby="raviKitchenTitle">
     <div class="kitchen-heading"><h2 id="raviKitchenTitle">Kitchen display</h2><form method="dialog"><button class="mini-btn">Close</button></form></div>
     <p id="raviKitchenStatus" role="status"></p>
-    <div class="segmented-tabs" id="kitchenFilters" role="group" aria-label="Kitchen orders" onclick="setKitchenFilter(event)">
+    <label id="raviKitchenCounterField" hidden>Counter<select id="raviKitchenCounter" onchange="raviKitchenRender()"><option value="">All counters</option></select></label><div class="segmented-tabs" id="kitchenFilters" role="group" aria-label="Kitchen orders" onclick="setKitchenFilter(event)">
       <button type="button" data-kitchen-filter="active" aria-pressed="true">All</button>
       <button type="button" data-kitchen-filter="preparing" aria-pressed="false">To prepare</button>
       <button type="button" data-kitchen-filter="ready" aria-pressed="false">Ready</button>
@@ -2123,6 +2124,7 @@
         workflows: config.workflowsV3===true&&(owner||isCloudStaff()),
         purchaseOrders: config.workflowsV3===true&&owner,
         campaigns: config.workflowsV3===true&&owner,
+        consent:config.consentV3===true&&owner,
         customers: owner && config.flags?.customers === true,
         attendance: attendanceAccess,
         messages: messageAccess,
@@ -2326,7 +2328,7 @@
     let opsOrderId="",opsTable="",opsCustomer="",opsCartSeq=-1,opsLastAdded=null,opsRequestBusy=false,opsDiscountApproval=null;
     let opsOrderRequest = null, opsOrderAttempt = null;
     let raviWorkflowType="task",raviWorkflowBusy=false,raviWorkflowPending=null;
-    function raviWorkflowAccess(type){return sessionStorage.getItem("tc_session_logged")==="1"&&opsConfig().workflowsV3===true&&(canConfigureBilling()||(isCloudStaff()&&!["purchaseOrder","campaign"].includes(type)));}
+    function raviWorkflowAccess(type){return sessionStorage.getItem("tc_session_logged")==="1"&&opsConfig().workflowsV3===true&&(canConfigureBilling()||(isCloudStaff()&&!["purchaseOrder","campaign","consent"].includes(type)));}
     function raviWorkflowOpen(type){
       if(!raviWorkflowAccess(type))return showToast("Connect to the updated shop cloud first.");
       raviWorkflowType=type;const d=document.getElementById("raviWorkflowDialog");if(!d.open)d.showModal();
@@ -2336,16 +2338,16 @@
       const d=document.getElementById("raviWorkflowDialog");if(!d.open)return;
       const type=raviWorkflowType,owner=canConfigureBilling(),host=document.getElementById("raviWorkflowRows");host.replaceChildren();
       if(!raviWorkflowAccess(type)){d.close();return;}
-      document.getElementById("raviWorkflowTitle").textContent={task:"Staff tasks",leave:"Leave management",purchaseOrder:"Purchase orders",campaign:"Campaign schedule"}[type];
+      document.getElementById("raviWorkflowTitle").textContent={task:"Staff tasks",leave:"Leave management",purchaseOrder:"Purchase orders",campaign:"Campaign schedule",consent:"Marketing consent"}[type];
       for(const f of d.querySelectorAll("[data-workflow-form]"))f.hidden=f.dataset.workflowForm!==type||(type==="leave"?owner:!owner);
-      document.getElementById("raviWorkflowHint").textContent=type==="campaign"?"Due dates are reminders inside RAVI POS. Copy and manually send only to opted-in customers; no external messages are sent automatically.":type==="purchaseOrder"?"Track supplier orders here. Mark received only after delivery; record actual inventory purchase separately.":type==="leave"?"Leave approval is a record only; payroll and attendance are not changed automatically.":"Assignments and status updates sync across signed-in devices.";
+      document.getElementById("raviWorkflowHint").textContent=type==="consent"?"Record consent only when the customer has opted in. Respect withdrawals. No messages are sent by this app.":type==="campaign"?"Due dates are reminders inside RAVI POS. Copy and manually send only to opted-in customers; no external messages are sent automatically.":type==="purchaseOrder"?"Track supplier orders here. Mark received only after delivery; record actual inventory purchase separately.":type==="leave"?"Leave approval is a record only; payroll and attendance are not changed automatically.":"Assignments and status updates sync across signed-in devices.";
       const rows=(opsData().workflows||[]).filter(x=>x.type===type);
       for(const r of rows.slice(0,150)){
         const row=opsNode("div",undefined,"ravi-workflow-row"),title=opsNode("strong",type==="leave"?r.staff+" · "+r.from+" – "+r.to:r.title),status=opsNode("span",r.status,"ravi-workflow-status");
         row.append(title,status,opsNode("p",type==="purchaseOrder"?r.supplier+" · "+r.qty+" "+r.unit+" · "+moneyLabel(r.amount):type==="task"?r.staff+" · Due "+r.due:type==="campaign"?"Due "+r.due+(r.status==="scheduled"&&r.due<=parseAnyDateToISO(getTodayDDMMYYYY())?" · Due now":""):r.note));
         if(type!=="leave"&&r.note)row.append(opsNode("small",r.note));if(r.statusNote)row.append(opsNode("small",r.statusNote));
-        const choices=type==="task"?(owner?{assigned:["cancelled"],completed:["reviewed","assigned","cancelled"]}:{assigned:["completed"]}):type==="leave"?(owner?{requested:["approved","denied"],approved:["cancelled"]}:{requested:["cancelled"]}):type==="campaign"?(owner?{scheduled:["completed","cancelled"]}:{}):owner?{draft:["ordered","cancelled"],ordered:["received","cancelled"]}:{};
-        const actions=opsNode("div",undefined,"team-actions");for(const next of choices[r.status]||[])actions.append(opsButton({completed:"Complete",reviewed:"Approve completion",assigned:"Reopen",approved:"Approve",denied:"Decline",cancelled:"Cancel",ordered:"Mark ordered",received:"Mark received"}[next],()=>raviWorkflowChange(r,next)));
+        const choices=type==="task"?(owner?{assigned:["cancelled"],completed:["reviewed","assigned","cancelled"]}:{assigned:["completed"]}):type==="leave"?(owner?{requested:["approved","denied"],approved:["cancelled"]}:{requested:["cancelled"]}):type==="consent"?(owner?{"opted-in":["withdrawn"],withdrawn:["opted-in"]}:{}):type==="campaign"?(owner?{scheduled:["completed","cancelled"]}:{}):owner?{draft:["ordered","cancelled"],ordered:["received","cancelled"]}:{};
+        const actions=opsNode("div",undefined,"team-actions");for(const next of choices[r.status]||[])actions.append(opsButton({"opted-in":"Record new opt-in",withdrawn:"Withdraw consent",completed:"Complete",reviewed:"Approve completion",assigned:"Reopen",approved:"Approve",denied:"Decline",cancelled:"Cancel",ordered:"Mark ordered",received:"Mark received"}[next],()=>raviWorkflowChange(r,next)));
         if(type==="campaign")actions.append(opsButton("Copy draft",async()=>{try{await navigator.clipboard.writeText(r.note);showToast("Draft copied.");}catch(e){showToast("Copy the visible message manually.");}}));row.append(actions);host.append(row);
       }
       if(!rows.length)host.append(opsNode("p","No records yet."));
@@ -2359,7 +2361,7 @@
       raviWorkflowBusy=true;try{await opsCall("ops.workflow",{entry:{...payload,id:raviWorkflowPending.id}});raviWorkflowPending=null;if(form)form.reset();showToast("Workflow updated.");}catch(e){showToast(e.message+" — refresh before retrying.");}finally{raviWorkflowBusy=false;}
     }
     function raviWorkflowCreate(e,type){e.preventDefault();const f=e.currentTarget,raw=Object.fromEntries(new FormData(f));if(type==="purchaseOrder"){raw.qty=Number(raw.qty);raw.amount=Number(raw.amount);}void raviWorkflowSubmit({operation:"create",type,...raw},f);}
-    function raviWorkflowChange(row,status){if(!confirm("Change status to "+status+"?"))return;void raviWorkflowSubmit({operation:"status",targetId:row.id,previousId:row.latestId,status});}
+    function raviWorkflowChange(row,status){let note="";if(row.type==="consent"){note=prompt("Record consent or withdrawal evidence / date:")?.trim();if(!note)return;}else if(!confirm("Change status to "+status+"?"))return;void raviWorkflowSubmit({operation:"status",targetId:row.id,previousId:row.latestId,status,note});}
     function opsScope(){return "tc_ops:"+((isCloudStaff()&&typeof RaviCloud!=="undefined")?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+(isCloudStaff()?getLoggedAccount().username:"owner:"+getLoggedAccount().username);}
     function opsData(){return safeStorageGet(opsScope(),{config:{flags:{},ingredients:{},products:{},tables:[],target:0,pointsRate:100,revision:0},entries:[],orders:[]});}
     function opsConfig(){return opsData().config;}
@@ -2379,7 +2381,7 @@
     function opsRender(){
       if(sessionStorage.getItem("tc_session_logged")!=="1")return;
       const owner=canConfigureBilling(),cfg=opsConfig(),flags=cfg.flags||{};
-      for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(cfg.menuShortcodes||flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
+      for(const [id,on] of [["opsUndo",true],["opsDetails",flags.customers||flags.tables],["opsOrdersButton",flags.tables||flags.kitchen],["opsMenuPanel",owner&&(cfg.itemTaxV3||cfg.menuShortcodes||flags.variants||flags.combos||flags.recipe)],["opsRecipePanel",owner&&flags.recipe],["opsPayrollPanel",primaryOwnerControls()&&flags.payroll],["opsSchedulePanel",isCloudStaff()&&flags.payroll],["opsCustomerPanel",owner&&flags.customers],["opsTargetPanel",owner&&flags.targets]]){const n=document.getElementById(id);if(n)n.hidden=!on;}
       renderShopTools(cfg);
       if(owner){const due=(opsData().workflows||[]).filter(x=>x.type==="campaign"&&x.status==="scheduled"&&x.due<=parseAnyDateToISO(getTodayDDMMYYYY())).length;document.getElementById("raviCampaignDueLabel").textContent=due?due+" campaign(s) due":"Due reminders and manual sending checklist";}
       if(document.getElementById('raviWorkflowDialog').open)raviWorkflowRender();
@@ -2405,19 +2407,19 @@
     }
     function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);if(c.taxV3===true)c.taxProfile={mode:f.taxMode.value,rates:Object.fromEntries(["Dine-In","Takeaway","Delivery","Swiggy","Zomato"].map((k,i)=>[k,Number(f["taxRate"+i].value)]))};if(c.terminalsV3===true)c.terminals=f.terminals.value.split(",").map(x=>x.trim()).filter(Boolean);});}
     function opsRenderMenu(){
-      const f=document.getElementById("opsProductForm");document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
+      const f=document.getElementById("opsProductForm");document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;document.getElementById("raviItemTaxField").hidden=opsConfig().itemTaxV3!==true;f.elements.itemTaxRate.disabled=opsConfig().itemTaxV3!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
       document.getElementById("opsIngredientHelp").textContent=Object.entries(opsConfig().ingredients).map(([id,r])=>id+" = "+r.name+" ("+r.unit+")").join(" · ")||"Add ingredients in Stock first.";
     }
     function opsLoadProduct(){
       const f=document.getElementById("opsProductForm"),v=opsConfig().products[f.elements.product.value]||{};
       const opt=a=>(a||[]).map(x=>x.name+" | "+x.price).join("\n"),parts=a=>(a||[]).map(x=>x.id+" | "+x.qty).join("\n");
-      f.elements.shortcode.value=v.shortcode||"";f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";
+      f.elements.shortcode.value=v.shortcode||"";f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";f.elements.itemTaxRate.value=v.taxRate??"";
       document.getElementById("opsComponentHelp").textContent=menu.map(m=>m.id+" = "+m.name).join(" · ");
     }
     function opsParseLines(v,kind){const lines=v.split("\n").map(x=>x.trim()).filter(Boolean);return lines.map(s=>{const [name,n,...extra]=s.split("|").map(x=>x.trim());if(!name||!n||extra.length||!Number.isFinite(Number(n))||Number(n)<0||(kind==="part"&&Number(n)<=0))throw Error("Use one name or ID | number per line.");return kind==="part"?{id:name,qty:Number(n)}:{name,price:Number(n)};});}
     function opsProductSubmit(e){e.preventDefault();const f=e.currentTarget.elements,id=f.product.value;if(!id)return;try{
       const shortcode=f.shortcode.disabled?"":f.shortcode.value.trim().toUpperCase();if(shortcode&&(!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(shortcode)||Object.entries(opsConfig().products).some(([key,p])=>key!==id&&p.shortcode===shortcode)))throw Error("Enter a unique shortcode (1–16 letters, digits, dash or underscore).");
-      const v={...(shortcode?{shortcode}:{}),variants:opsParseLines(f.variants.value,"opt"),addOns:opsParseLines(f.addOns.value,"opt"),components:opsParseLines(f.components.value,"part"),recipe:opsParseLines(f.recipe.value,"part"),...(f.cost.value!==""?{cost:Number(f.cost.value)}:{})};
+      const v={...(shortcode?{shortcode}:{}),...(!f.itemTaxRate.disabled&&f.itemTaxRate.value!==""?{taxRate:Number(f.itemTaxRate.value)}:{}),variants:opsParseLines(f.variants.value,"opt"),addOns:opsParseLines(f.addOns.value,"opt"),components:opsParseLines(f.components.value,"part"),recipe:opsParseLines(f.recipe.value,"part"),...(f.cost.value!==""?{cost:Number(f.cost.value)}:{})};
       if(v.components.some(p=>p.id===id||!menu.some(m=>String(m.id)===p.id)||opsConfig().products[p.id]?.components?.length))throw Error("Choose existing non-combo component IDs.");
       if(v.recipe.some(p=>!opsConfig().ingredients[p.id]))throw Error("Unknown ingredient ID.");
       void opsSaveConfig(c=>c.products[id]=v);
@@ -2477,7 +2479,7 @@
       if (["Swiggy", "Zomato"].includes(document.getElementById("orderTypeDesk").value) && !document.getElementById("custNameDesk").value.trim()) {
         return showToast("Enter the platform order ID.");
       }
-      const fields = { status: "open", tableName: opsTable, items: cart.map(opsBillItem), note: raviPlatformKitchenNote() };
+      const fields = { status: "open", tableName: opsTable, items: cart.map(opsBillItem), note: raviPlatformKitchenNote(),...(opsConfig().counterKitchenV3===true?{counter:raviCounterName()}:{}) };
       const signature = JSON.stringify(fields);
       if (opsOrderAttempt?.signature !== signature) opsOrderAttempt = { signature, id: crypto.randomUUID() };
       const attempt = opsOrderRequest = opsOrderAttempt;
@@ -2515,7 +2517,8 @@
     }
     function raviKitchenRender(){
       const host=document.getElementById("raviKitchenRows");host.replaceChildren();
-      const orders=(opsData().orders||[]).filter(order=>["open","preparing","ready","served"].includes(order.status));
+      const sel=document.getElementById("raviKitchenCounter"),cfg=opsConfig();document.getElementById("raviKitchenCounterField").hidden=cfg.counterKitchenV3!==true;opsOptions(sel,(cfg.terminals||[]).map(x=>[x,x]),"All counters");const counter=sel.value;
+      const orders=(opsData().orders||[]).filter(order=>["open","preparing","ready","served"].includes(order.status)&&(!counter||order.counter===counter));
       const preparing=orders.filter(order=>order.status==="open"||order.status==="preparing");
       const ready=orders.filter(order=>order.status==="ready");
       const groups={active:orders,preparing,ready};
@@ -2533,7 +2536,7 @@
         card.dataset.waiting=waiting;
         card.append(opsNode("h3",o.tableName||"Takeaway"),opsNode("p",o.status.toUpperCase()+" · "+age+" min"+(waiting?" · Waiting":""),"kitchen-ticket-status"));
         for(const i of o.items||[])card.append(opsNode("p",i.qty+" × "+i.name));
-        if(o.note)card.append(opsNode("p","Note: "+o.note));
+        if(o.counter)card.append(opsNode("small","Counter: "+o.counter));if(o.note)card.append(opsNode("p","Note: "+o.note));
         const next={open:"preparing",preparing:"ready",ready:"served"}[o.status];
         if(next)card.append(opsButton("Mark "+next,async()=>{if(raviKitchenBusy)return;raviKitchenBusy=true;try{await opsCall("ops.order",{orderId:o.id,status:next});raviKitchenRender();}catch(e){showToast(e.message);}finally{raviKitchenBusy=false;}}));
         host.append(card);
@@ -3060,7 +3063,7 @@
     }
 
     function logoutApp() {
-      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog","raviKitchenDialog","raviWorkflowDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
+      for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog","raviKitchenDialog","raviWorkflowDialog","raviSplitInvoiceDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
       shopDraftDirty=false;shopLogoSelection++;document.getElementById("shopDraftStatus").textContent="";
       activeHeldId="";kitchenNote="";clearCart();
       sessionStorage.removeItem("tc_session_logged");
@@ -3738,19 +3741,32 @@
   return {gst:tax,grand:Math.max(0,Math.round(base+(mode==="inclusive"?0:tax))),rate:r,mode};
 }
 
-    function raviCurrentTax(){
+    function raviMixedTax(items,packing,discount,defaultRate,mode){
+  const groups=new Map();let sub=0;
+  for(const item of items){const base=Math.round(Number(item.price)*Number(item.qty)*100),rate=Number(item.taxRate??defaultRate);sub+=base;groups.set(rate,(groups.get(rate)||0)+base);}
+  const pack=Math.round(Number(packing)*100);if(pack)groups.set(defaultRate,(groups.get(defaultRate)||0)+pack);
+  const total=sub+pack,net=Math.max(0,total-Math.round(Number(discount)*100));let allocated=0;
+  const sorted=[...groups].sort((a,b)=>a[0]-b[0]);
+  const breakdown=sorted.map(([rate,base],i)=>{const part=i===sorted.length-1?net-allocated:Math.min(net-allocated,Math.round(total?net*base/total:0));allocated+=part;const tax=Math.round(mode==="inclusive"?part*rate/(100+rate):part*rate/100);return {rate,base:part/100,tax:tax/100};});
+  const gst=Math.round(breakdown.reduce((n,x)=>n+x.tax,0)*100)/100;
+  return {gst,grand:Math.max(0,Math.round(net/100+(mode==="inclusive"?0:gst))),breakdown};
+}
+function raviCurrentTax(){
       const cfg=opsConfig(),type=document.getElementById("orderTypeDesk").value,profile=cfg.taxProfile||{};
       return {rate:cfg.taxV3===true?Number(profile.rates?.[type]??5):5,mode:cfg.taxV3===true&&profile.mode==="inclusive"?"inclusive":"exclusive"};
     }
-    function raviTaxLabel(b){return "GST"+(Number.isFinite(b.taxRate)?" ("+b.taxRate+"%"+(b.taxMode==="inclusive"?", incl.":"")+")":"");}
+    function raviTaxLabel(b){if(b.taxScheme==="item")return "GST (item rates"+(b.taxMode==="inclusive"?", incl.":"")+")";return "GST"+(Number.isFinite(b.taxRate)?" ("+b.taxRate+"%"+(b.taxMode==="inclusive"?", incl.":"")+")":"");}
     function getCartTotals() {
       const totalQty = cart.reduce((s, c) => s + c.qty, 0);
       const itemsSub = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const packing = Math.max(0, Number(document.getElementById("packChargeDesk")?.value || 0));
       const discount = Math.max(0, Number(document.getElementById("discountDesk")?.value || 0));
       const taxableSub = Math.max(0, itemsSub + packing - discount);
-      const profile=raviCurrentTax(),tax=raviTaxMath(itemsSub,packing,discount,profile.rate,profile.mode,document.getElementById("applyGstDesk").checked);
-      return { totalQty, itemsSub, packing, discount, taxableSub, gst:tax.gst, grand:tax.grand,taxRate:tax.rate,taxMode:tax.mode };
+      const profile=raviCurrentTax(),enabled=document.getElementById("applyGstDesk").checked,cfg=opsConfig();
+      const itemRates=cart.map(i=>({...i,taxRate:cfg.products?.[String(i.menuId||i.id)]?.taxRate??profile.rate}));
+      const itemTax=enabled&&cfg.itemTaxV3===true&&itemRates.some(i=>i.taxRate!==profile.rate);
+      const tax=itemTax?raviMixedTax(itemRates,packing,discount,profile.rate,profile.mode):raviTaxMath(itemsSub,packing,discount,profile.rate,profile.mode,enabled);
+      return { totalQty, itemsSub:itemTax?itemRates.reduce((n,i)=>n+Math.round(i.price*i.qty*100),0)/100:itemsSub, packing, discount, taxableSub, gst:tax.gst, grand:tax.grand,taxRate:enabled?profile.rate:0,taxMode:profile.mode,...(itemTax?{taxScheme:"item",taxBreakdown:tax.breakdown,itemRates}:{}) };
     }
 
     function renderCart(line) {
@@ -3786,8 +3802,8 @@
         updateCounterFeatures();
       }
       updateCheckoutButtons();
-      const { totalQty, itemsSub, packing, discount, gst, grand } = getCartTotals();
-      const tax=raviCurrentTax();for(const suffix of ["Desk","Mob"]){document.getElementById("raviGstLabel"+suffix).textContent=tax.rate+"% GST"+(tax.mode==="inclusive"?" (incl.)":"");document.getElementById("raviGstTotalLabel"+suffix).textContent="GST"+(tax.mode==="inclusive"?" included":"");}
+      const { totalQty, itemsSub, packing, discount, gst, grand,taxScheme } = getCartTotals();
+      const tax=raviCurrentTax();for(const suffix of ["Desk","Mob"]){document.getElementById("raviGstLabel"+suffix).textContent=(taxScheme==="item"?"Item GST":tax.rate+"% GST")+(tax.mode==="inclusive"?" (incl.)":"");document.getElementById("raviGstTotalLabel"+suffix).textContent="GST"+(tax.mode==="inclusive"?" included":"");}
       let extraHtml = "";
       if (packing > 0) extraHtml += `<span>Packing: +₹${packing}</span>`;
       if (discount > 0) extraHtml += `<span style="color:var(--green);">Discount: -₹${discount}</span>`;
@@ -3804,6 +3820,14 @@
       document.getElementById("barGrandTotal").textContent = "₹" + grand.toFixed(2);
     }
 
+    function raviPartitionCart(items,quantities){
+      const first=[],rest=[];for(let i=0;i<items.length;i++){const item=items[i],qty=Number(quantities[i]);if(!Number.isSafeInteger(qty)||qty<0||qty>item.qty)throw Error("Invalid split quantity");if(qty)first.push({...item,qty});if(item.qty-qty)rest.push({...item,qty:item.qty-qty});}
+      if(!first.length||!rest.length)throw Error("Choose items for both invoices.");return {first,rest};
+    }
+    function raviCanSplitInvoice(){return sessionStorage.getItem("tc_session_logged")==="1"&&activeReceiptProfile().holdBills&&!opsOrderId&&!opsTable&&!opsOrderRequest&&!opsOrderAttempt&&!activeHeldId&&!opsDiscountApproval&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value)&&cart.reduce((n,i)=>n+i.qty,0)>1&&!Number(document.getElementById("packChargeDesk").value)&&!Number(document.getElementById("discountDesk").value);}
+    let raviSplitSignature="";
+    function raviSplitInvoiceOpen(){if(!raviCanSplitInvoice())return showToast("Use an unsent bill without packing/discount or table reservation.");const host=document.getElementById("raviSplitInvoiceRows");host.replaceChildren();raviSplitSignature=JSON.stringify(cart);for(const item of cart){const l=opsNode("label",item.name+" (max "+item.qty+")"),q=document.createElement("input");q.type="number";q.min="0";q.max=String(item.qty);q.step="1";q.value="0";q.required=true;l.append(q);host.append(l);}document.getElementById("raviSplitInvoiceDialog").showModal();}
+    function raviSplitInvoiceApply(e){e.preventDefault();if(!raviCanSplitInvoice()||raviSplitSignature!==JSON.stringify(cart))return showToast("Cart changed. Reopen split invoice.");try{const {first,rest}=raviPartitionCart(cart,[...document.querySelectorAll("#raviSplitInvoiceRows input")].map(x=>x.value));const fields={};for(const k of ["orderType","payMode","custName","splitCash","packCharge","discount"])fields[k]=document.getElementById(k+"Desk").value;fields.splitCash="";fields.packCharge="";fields.discount="";const id=crypto.randomUUID(),draft={id,at:Date.now(),items:rest,fields,opsMeta:{customer:opsCustomer},gst:document.getElementById("applyGstDesk").checked,kitchenNote,total:rest.reduce((n,i)=>n+i.qty*i.price,0)};const held=heldBills();if(held.length>=100)return showToast("Resume an existing draft first.");if(!safeStorageSet(heldBillKey(),[draft,...held]))return;cart=first;opsLastAdded=null;syncSplitCash("");renderCart();updateMenuCartBadges();document.getElementById("raviSplitInvoiceDialog").close();showToast("Separate unpaid draft saved. No sales recorded.");}catch(err){showToast(err.message);}}
     function heldBillKey(){return "tc_held_bills:"+(isCloudStaff()&&typeof RaviCloud!=="undefined"?RaviCloud.staffShopLink():settings.gdriveUrl)+":"+sessionStorage.getItem("tc_logged_uid");}
     function heldBillUid(id){return isCloudStaff()?"s:"+getLoggedAccount().username+":"+id:id;}
     function heldBills(){const rows=safeStorageGet(heldBillKey(),[]);if(!rows.length)return [];const saved=new Set(bills.map(b=>b.uid));return rows.filter(d=>!saved.has(heldBillUid(d.id)));}
@@ -3813,7 +3837,7 @@
       const drafts=logged?heldBills():[];
       document.getElementById("heldBillButton").hidden=!logged||(!p.holdBills&&!drafts.length);
       document.getElementById("heldBillButton").textContent="Held bills ("+drafts.length+")";
-      document.getElementById("holdBillButton").disabled=!cart.length;
+      document.getElementById("holdBillButton").disabled=!cart.length;document.getElementById("raviSplitInvoiceButton").hidden=!raviCanSplitInvoice();
       document.getElementById("kitchenOrderButton").hidden=!logged||(!p.kitchenOrder&&!["Swiggy","Zomato"].includes(document.getElementById("orderTypeDesk").value));
       document.getElementById("kitchenOrderButton").disabled=!cart.length;
     }
@@ -3930,7 +3954,7 @@
         showToast("Enter a valid WhatsApp number, or leave it blank.");
         return;
       }
-      const { itemsSub, packing, discount, gst, grand,taxRate,taxMode } = getCartTotals();
+      const { itemsSub, packing, discount, gst, grand,taxRate,taxMode,taxScheme,taxBreakdown,itemRates } = getCartTotals();
       const now = Date.now(), currentShift = getCurrentActiveShift(), loggedAccount = sessionStorage.getItem("tc_logged_username") || "Staff";
       const mode = document.getElementById("payModeDesk").value;
       const channel=document.getElementById("orderTypeDesk").value,ref=document.getElementById("custNameDesk").value.trim();
@@ -3952,8 +3976,8 @@
         customer: document.getElementById("custNameDesk").value.trim().slice(0, 120) || "Walk-in",
         ...(customerPhone ? { customerPhone } : {}), ...(kitchenNote?{kitchenNote}:{}),
         staff: currentShift ? currentShift.name : loggedAccount, billedBy: actorName(), actorName: actorName(), device: DEVICE_LABEL,
-        ...opsBillMeta(grand), items: Object.freeze(cart.map(c => Object.freeze(opsBillItem(c)))),
-        sub: itemsSub, packing, discount, gst, total: grand, ...(opsConfig().taxV3===true?{taxRate,taxMode}:{}), ...(raviCounterName()?{counter:raviCounterName()}:{} )
+        ...opsBillMeta(grand), items: Object.freeze(cart.map((c,i) => Object.freeze({...opsBillItem(c),...(taxScheme==="item"?{taxRate:itemRates[i].taxRate}:{})}))),
+        sub: itemsSub, packing, discount, gst, total: grand, ...(opsConfig().taxV3===true?{taxRate,taxMode,...(taxScheme?{taxScheme,taxBreakdown}:{})}:{}), ...(raviCounterName()?{counter:raviCounterName()}:{} )
       };
       RaviCloud.tagRecord(bill,activeHeldId||opsDiscountApproval?.stableId||undefined);
       if (bills.some(existing => existing.uid === bill.uid)) return;
@@ -4047,7 +4071,7 @@
       document.getElementById("rMeta").textContent = "Bill: "+(b.billNo||"")+" | "+(b.date||"")+" "+(b.time||"")+" · Type: "+b.type+" | Mode: "+(b.mode||"")+" | Staff: "+(b.staff||"Staff");
       const receiptCustomer=document.getElementById("raviReceiptCustomer");const customer=String(b.customer||"").trim();receiptCustomer.textContent=customer?((["Swiggy","Zomato"].includes(b.type)?"Platform order: ":"Customer / table: ")+customer):"";receiptCustomer.hidden=!customer;
       document.getElementById("rItems").replaceChildren(...b.items.map(i=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:6px";const name=document.createElement("span"),value=document.createElement("span");name.textContent=i.name+" × "+i.qty;value.textContent="₹"+i.price*i.qty;row.append(name,value);return row;}));
-      document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>${raviTaxLabel(b)}</span><span>₹${Number(b.gst).toFixed(2)}</span></div>` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
+      document.getElementById("rTotals").innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(b.sub).toFixed(2)}</span></div>${b.packing ? `<div style="display:flex;justify-content:space-between;"><span>Packing Charge</span><span>+₹${Number(b.packing).toFixed(2)}</span></div>` : ""}${b.discount ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(b.discount).toFixed(2)}</span></div>` : ""}${b.gst ? `<div style="display:flex;justify-content:space-between;"><span>${raviTaxLabel(b)}</span><span>₹${Number(b.gst).toFixed(2)}</span></div>${b.taxScheme==="item"?(b.taxBreakdown||[]).map(g=>`<div style="display:flex;justify-content:space-between;font-size:10px"><span>${Number(g.rate)}% tax</span><span>₹${Number(g.tax).toFixed(2)}</span></div>`).join(""):""}` : ""}<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>₹${b.total}</span></div>`;
       const qrBox = document.getElementById("rQrBox");
       if (kind==="sale"&&cancellationFor(b)?.status!=="cancelled"&&b.mode!=="Platform"&&p.receiptQr&&p.upi&&p.upi.trim()) {
         qrBox.style.display = "block";
@@ -4342,7 +4366,7 @@
       line("Subtotal  " + money(bill.sub));
       if (bill.packing) line("Packing  " + money(bill.packing));
       if (bill.discount) line("Discount  −" + money(bill.discount));
-      if (bill.gst) line(raviTaxLabel(bill)+"  " + money(bill.gst));
+      if (bill.gst) line(raviTaxLabel(bill)+"  " + money(bill.gst));if(bill.taxScheme==="item")for(const g of bill.taxBreakdown||[])line(g.rate+"%: "+money(g.tax));
       line("Total  " + money(bill.total), true);
       if (shop.upi) line("UPI: " + shop.upi);
       line("Thank you! Visit again.");
@@ -5292,12 +5316,12 @@
     }
 
     function raviTaxRegisterRows(records,cancelled,from,to) {
-      const rows=[["Bill","Date","Order type","Items subtotal","Packing","Discount","Tax recorded","Bill total","Status","Tax rate (%)","Price mode","Counter"]];
+      const rows=[["Bill","Date","Order type","Items subtotal","Packing","Discount","Tax recorded","Bill total","Status","Tax rate (%)","Price mode","Counter","Item tax breakdown"]];
       for(const b of records){
         const day=parseAnyDateToISO(b.date);
         if(!day||(from&&day<from)||(to&&day>to))continue;
         const num=v=>v===null||v===undefined||v===""?"":Number.isFinite(Number(v))?Number(v):"";
-        rows.push([String(b.billNo||b.uid||""),day,String(b.type||""),num(b.sub),num(b.packing),num(b.discount),num(b.gst),num(b.total),cancelled.has(String(b.uid||b.billNo))?"Cancelled":"Active",num(b.taxRate),String(b.taxMode||""),String(b.counter||"")]);
+        rows.push([String(b.billNo||b.uid||""),day,String(b.type||""),num(b.sub),num(b.packing),num(b.discount),num(b.gst),num(b.total),cancelled.has(String(b.uid||b.billNo))?"Cancelled":"Active",b.taxScheme==="item"?"Mixed":num(b.taxRate),String(b.taxMode||""),String(b.counter||""),b.taxScheme==="item"?JSON.stringify(b.taxBreakdown||[]):""]);
       }
       return rows;
     }

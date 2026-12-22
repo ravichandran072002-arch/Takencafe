@@ -1190,3 +1190,5 @@ html[data-theme="dark"] #appLoginScreen {background:#0b1220;--card:#182438;--inp
 .ravi-workflow-status{color:var(--brand-accent);background:var(--brand-surface);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:700;align-self:start}
 
 #raviTaxSettings,#raviTerminalSettings{min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px;display:grid;gap:8px}#raviTaxSettings[hidden],#raviTerminalSettings[hidden]{display:none!important}#raviTaxSettings label,#raviTerminalSettings label{min-width:0;display:grid;gap:5px}#raviCounterRows .analytics-line{display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+
+#raviSplitInvoiceDialog{width:min(96vw,620px);max-height:90dvh;overflow:auto}#raviSplitInvoiceRows{display:grid;gap:8px}#raviSplitInvoiceRows label{display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:center;gap:8px}#raviKitchenCounterField[hidden],#raviItemTaxField[hidden],#raviSplitInvoiceButton[hidden]{display:none!important}

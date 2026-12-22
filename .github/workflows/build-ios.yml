@@ -43,7 +43,7 @@ jobs:
             -archivePath build/App.xcarchive \
             archive \
             MARKETING_VERSION=3.0.0 \
-            CURRENT_PROJECT_VERSION=34 \
+            CURRENT_PROJECT_VERSION=35 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
