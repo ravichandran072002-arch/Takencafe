@@ -2,11 +2,15 @@
 
 ## Update the Google Apps Script deployment
 
+For an existing shop, save the updated `Code.gs` in the current project and deploy it as a new version of the existing deployment. Keep the same `/exec` URL and Script properties. This enables cross-device Punch Out sign-out and exposes quick billing shortcodes on supported app versions.
+
+Punch Out saves the attendance entry and signs out the account that ended its shift. Other devices signed in with that account sign out at their next sync. Devices that are offline sign out after reconnecting.
+
 Use the Google account that owns the Apps Script project behind your shop's current `/exec` URL.
 
 1. Sign in as Owner in the updated RAVI POS app. Open **Settings → One-time Owner setup → Google Apps Script installation → Copy Script**.
 2. Open the original Apps Script project and save a copy of its source. Replace the old web app code with the copied script. The RAVI script uses the existing `TakenCafe_POS_Drive_Sync` folder and `RAVI_POS_Live_Sheet` names. If your current script uses different names or custom spreadsheet logic, preserve those before deploying.
-3. Under **Google Apps Script installation**, choose **Generate setup keys**. Under Apps Script **Project Settings → Script properties**, set `RAVI_OWNER_KEY` and `RAVI_STAFF_PEPPER` to their respective values. Keep both private. Only the owner key is entered back into RAVI POS.
+3. For a new shop, choose **Generate setup keys** under **Google Apps Script installation**. Under Apps Script **Project Settings → Script properties**, set `RAVI_OWNER_KEY` and `RAVI_STAFF_PEPPER` to their respective values. Keep both private. Only the owner key is entered back into RAVI POS.
 4. In Apps Script use **Deploy → Manage deployments → Edit → New version** on the existing web app. Set **Execute as** to the script owner. Set access to **Anyone** for phones that don't sign in to Google. Deploy and grant the requested Drive/Sheets permissions. Updating the existing deployment preserves its `/exec` URL.
 5. In **One-time Owner setup**, check the preset shop URL and enter the owner key. Choose **Save owner key** and confirm the app can sync. The owner key stays in memory until logout or app restart. Keep your own private copy.
 6. If older web app deployments still expose the backup, archive them after confirming the new version works. Earlier backups may still contain legacy credential hashes. Keep those files private and review Drive sharing and retention.

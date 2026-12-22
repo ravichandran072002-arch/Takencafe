@@ -3285,9 +3285,15 @@
       document.getElementById("shiftNameLabel").hidden = cloudStaff;
       input.hidden = cloudStaff;
       punchIn.hidden = Boolean(activeShift);
-      document.getElementById("shiftModalHelp").textContent = cloudStaff
-        ? (activeShift ? "End your current shift." : "Start a shift as " + getLoggedAccount().username + ".")
-        : "Enter the employee name to start a shift, or end the current shift.";
+      const shiftHelp = document.getElementById("shiftModalHelp");
+      if (activeShift) {
+        shiftHelp.textContent = cloudStaff || RaviCloud.isOnlineOwner()
+          ? "Punch Out ends the shift and signs this account out across devices."
+          : "Punch Out ends the shift and signs out this device.";
+      } else {
+        shiftHelp.textContent = cloudStaff ? "Start a shift as " + getLoggedAccount().username + "."
+          : "Enter the employee name to start a shift.";
+      }
       const chipsEl = document.getElementById("recentStaffChips");
       if (getLoggedAccount().hasAttendanceAccess) {
         const uniqueNames = [...new Set(attendance.map(a => a.name).filter(Boolean))].slice(0, 8);
@@ -3312,7 +3318,7 @@
       const name = isCloudStaff() ? getLoggedAccount().username : document.getElementById("staffNameInput").value.trim();
       if (!name) return showToast("Enter employee name.");
       if (RaviCloud.isOnlineOwner()||isCloudStaff()) {
-        try {await RaviCloud.changeShift("in",name);closeStaffLoginModal();updateStaffUIState();if(activeTabName==="staff")renderAttendance();showToast("Punch IN recorded.");}catch(e){showToast(e.message);}return;
+        try {if(!await RaviCloud.changeShift("in",name))return;closeStaffLoginModal();updateStaffUIState();if(activeTabName==="staff")renderAttendance();showToast("Punch IN recorded.");}catch(e){showToast(e.message);}return;
       }
       if (getCurrentActiveShift()) return showToast("Punch OUT the active shift before starting another.");
       const now = Date.now();
@@ -3340,21 +3346,38 @@
     async function punchOutByUid(uid) {
       if (sessionStorage.getItem("tc_session_logged") !== "1") return;
       if(RaviCloud.isOnlineOwner()||isCloudStaff()){
-        try{await RaviCloud.changeShift("out",null,uid);updateStaffUIState();if(activeTabName==="staff")renderAttendance();showToast("Punch OUT recorded.");}catch(e){showToast(e.message);}return;
+        try {
+          if (!await RaviCloud.changeShift("out",null,uid)) return;
+          const loggedIn = sessionStorage.getItem("tc_session_logged") === "1";
+          if (loggedIn) {
+            updateStaffUIState();
+            if (activeTabName === "staff") renderAttendance();
+          }
+          showToast(loggedIn ? "Punch OUT recorded." : "Punch OUT recorded. Signed out.");
+        } catch (error) {
+          showToast(error.message);
+        }
+        return;
       }
       const record = attendance.find(a => a.uid === uid);
       if (!record || record.outTimestamp || !RaviCloud.ownsRecord(record)) return;
       const now = Date.now();
-      record.outTimestamp = now;
-      record.outTime = getNowTimeIST(new Date(now));
-      record.duration = formatDuration(now - record.inTimestamp);
-      record.updatedAt = now;
-      if (activeShiftUid === uid) { activeShiftUid = ""; localStorage.removeItem("tc_active_shift_uid"); }
-      safeStorageSet("tc_attendance", attendance);
+      const closed = {...record,outTimestamp:now,outTime:getNowTimeIST(new Date(now)),
+        duration:formatDuration(now - record.inTimestamp),updatedAt:now};
+      const next = attendance.map(row => row === record ? closed : row);
+      if (!safeStorageSet("tc_attendance", next)) return;
+      attendance = next;
+      if (activeShiftUid === uid) {
+        activeShiftUid = "";
+        localStorage.removeItem("tc_active_shift_uid");
+        logoutApp();
+        showToast("Punch OUT recorded. Signed out.");
+        return;
+      }
       updateStaffUIState();
       if (activeTabName === "staff") renderAttendance();
       triggerBackgroundSync();
-      showToast(`🔴 ${record.name} Punched OUT (${record.outTime})`);
+      showToast(`🔴 ${closed.name} Punched OUT (${closed.outTime})`);
     }
 
     async function markManagerAttendance(event) {

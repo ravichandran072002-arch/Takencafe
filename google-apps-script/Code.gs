@@ -841,7 +841,7 @@ function raviMessageDay() {
   return Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy");
 }
 
-function raviStaffSync(req) {
+function raviStaffSync(req, punchOutEpoch) {
   const props = PropertiesService.getScriptProperties();
   const role = raviRole(props, req.id);
   const permissions = role === "manager" ? raviPermissionsFor(props,req.id) : {};
@@ -852,6 +852,10 @@ function raviStaffSync(req) {
   const expenses = expensePermissionDenied?[]:raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, "expenses");
   const stock = raviStaffRows(req.stock === undefined ? [] : req.stock, req.id, "stock");
   let current = readBackup();
+  const pendingSignout = (current.attendance || []).find(row => row.outTimestamp
+    && row.punchOutSignout?.id === req.id && row.punchOutSignout.previous === punchOutEpoch
+    && raviShiftIdentity(row) === req.id)?.punchOutSignout;
+  if (raviFinishPunchOut(props, pendingSignout)) return raviReply({ok:false,reason:"revoked",shiftEnded:true});
   const platformConflict=raviPlatformConflict(current,bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});
   for(const bill of bills){const cfg=Number.isSafeInteger(bill.opsRevision)?(raviOpsConfig(current.opsConfig).revision===bill.opsRevision?raviOpsConfig(current.opsConfig):(current.opsConfigHistory||[]).find(c=>c.revision===bill.opsRevision)):null;
     if(!(current.bills||[]).some(b=>b.uid===bill.uid)&&cfg?.flags.discountGuard&&bill.discount>cfg.discountLimit){const a=(current.opsDiscountApprovals||[]).find(x=>x.token===bill.discountApproval&&x.billUid===bill.uid&&x.actor===req.id&&x.discount===bill.discount&&x.total===bill.total&&x.sub===bill.sub&&x.at<=bill.timestamp&&x.expires>=bill.timestamp);if(!a)return raviReply({ok:false,reason:"discount-unapproved"});}
@@ -896,6 +900,16 @@ function raviPermissionsFor(props,id){
 }
 function raviShiftIdentity(row){return String(row.userId||row.name||"").toLowerCase();}
 function raviOwnAttendance(current,id){return (current.attendance||[]).filter(a=>raviShiftIdentity(a)===id).sort((a,b)=>(b.inTimestamp||0)-(a.inTimestamp||0)).slice(0,300);}
+function raviPunchOutEpochKey(id) { return "punch-out-epoch:" + id; }
+function raviFinishPunchOut(props, signOut) {
+  if (!signOut) return "";
+  const key = raviPunchOutEpochKey(signOut.id);
+  // A retry can finish revocation after the attendance save. A later closure
+  // already supersedes this one, so retrying never revokes newly signed-in devices.
+  if ((props.getProperty(key) || "") !== signOut.previous) return "";
+  props.setProperty(key, signOut.epoch);
+  return signOut.id;
+}
 function raviChangeShift(req,props){
   const role=raviRole(props,req.id), owner=["primary","co-owner"].includes(role), current=readBackup(), rows=current.attendance||[], own=raviOwnAttendance(current,req.id), now=Date.now();
   if(req.direction==="in"){
@@ -904,11 +918,25 @@ function raviChangeShift(req,props){
     current.attendance=[row,...rows];writeBackup(current,true);return raviReply({ok:true,ownAttendance:raviOwnAttendance(current,req.id),changed:[row]});
   }
   if(req.direction!=="out")return raviReply({ok:false});
-  const row=rows.find(a=>a.uid===req.uid&&!a.outTimestamp);
-  if(!row||(!owner&&raviShiftIdentity(row)!==req.id))return raviReply({ok:false,reason:"shift-missing"});
+  const row=rows.find(a=>a.uid===req.uid);
+  const target = row && raviShiftIdentity(row);
+  if(!row||(!owner&&target!==req.id))return raviReply({ok:false,reason:"shift-missing"});
+  const linkedAccount = target === req.id || (row.serverShift === true && row.userId === target);
+  if (row.outTimestamp) {
+    if (!linkedAccount || row.punchOutSignout?.id !== target) return raviReply({ok:false,reason:"shift-missing"});
+    const signedOutId = raviFinishPunchOut(props, row.punchOutSignout);
+    return raviReply({ok:true,ownAttendance:raviOwnAttendance(current,req.id),changed:[row],signedOutId});
+  }
+  const signOut = linkedAccount && props.getKeys().some(key => key.startsWith("session:" + target + ":"))
+    ? { id: target, previous: props.getProperty(raviPunchOutEpochKey(target)) || "", epoch: Utilities.getUuid() }
+    : null;
   const mins=Math.max(0,Math.floor((now-row.inTimestamp)/60000));
   const updated={...row,serverShift:true,outTimestamp:now,outTime:Utilities.formatDate(new Date(now),"Asia/Kolkata","hh:mm a"),duration:Math.floor(mins/60)+"h "+mins%60+"m",updatedAt:now,closedBy:req.id};
-  current.attendance=rows.map(a=>a.uid===row.uid?updated:a);writeBackup(current,true);return raviReply({ok:true,ownAttendance:raviOwnAttendance(current,req.id),changed:[updated]});
+  if (signOut) updated.punchOutSignout = signOut;
+  current.attendance=rows.map(a=>a.uid===row.uid?updated:a);
+  writeBackup(current,true);
+  const signedOutId = raviFinishPunchOut(props, signOut);
+  return raviReply({ok:true,ownAttendance:raviOwnAttendance(current,req.id),changed:[updated],signedOutId});
 }
 function raviDrawerSummary(current, day){
   const today=day||raviMessageDay(), iso=date=>String(date||"").includes("/")?String(date).split("/").reverse().join("-"):String(date||""), sameDay=date=>iso(date)===iso(today);
@@ -1080,11 +1108,16 @@ function doPost(e) {
       const pinError = pinLogin ? raviCheckPin(props, staffPepper, req) : "";
       if (pinError) return raviReply({ ok: false, ...pinError });
       const verified = pinLogin || (accountLogin && raviVerifyAccount(props, staffPepper, req));
-      if(verified && /^[a-f0-9-]{36}$/.test(req.sessionDevice||"")){
-        const key="session:"+req.id+":"+req.sessionDevice, previous=JSON.parse(props.getProperty(key)||"null");
-        if(previous?.revoked && req.action!=="staff.login")return raviReply({ok:false,reason:"revoked"});
-        if(req.action==="staff.login"||!previous||Date.now()-previous.lastSeen>60000) {
-          props.setProperty(key,JSON.stringify({id:req.id,session:req.sessionDevice,label:String(req.deviceLabel||"Device").slice(0,40),lastSeen:Date.now(),revoked:false}));
+      const punchOutEpoch = verified ? props.getProperty(raviPunchOutEpochKey(req.id)) || "" : "";
+      if (verified) {
+        const key = /^[a-f0-9-]{36}$/.test(req.sessionDevice || "") ? "session:" + req.id + ":" + req.sessionDevice : "";
+        const previous = key ? JSON.parse(props.getProperty(key) || "null") : null;
+        const shiftEnded = Boolean(punchOutEpoch && previous?.punchOutEpoch !== punchOutEpoch);
+        if (req.action !== "staff.login" && (previous?.revoked || shiftEnded)) {
+          return raviReply({ok:false,reason:"revoked",...(shiftEnded?{shiftEnded:true}:{})});
+        }
+        if (key && (req.action==="staff.login" || !previous || Date.now()-previous.lastSeen>60000)) {
+          props.setProperty(key,JSON.stringify({id:req.id,session:req.sessionDevice,label:String(req.deviceLabel||"Device").slice(0,40),lastSeen:Date.now(),revoked:false,punchOutEpoch}));
           const old=props.getKeys().filter(k=>k.startsWith("session:"+req.id+":")).map(k=>[k,JSON.parse(props.getProperty(k)||"{}")]).sort((a,b)=>b[1].lastSeen-a[1].lastSeen);
           for(const [k,v] of old.slice(30))if(Date.now()-v.lastSeen>86400000)props.deleteProperty(k);
         }
@@ -1115,7 +1148,7 @@ function doPost(e) {
       if (req.action === "staff.activity") {
         return raviReply(verified && ["staff", "manager", "primary", "co-owner"].includes(raviRole(props, req.id)) && raviSaveStaffActivity(props, req) ? { ok: true } : bad);
       }
-      if (req.action === "staff.sync") return verified ? raviStaffSync(req) : raviReply({ ok: false, reason: "revoked" });
+      if (req.action === "staff.sync") return verified ? raviStaffSync(req,punchOutEpoch) : raviReply({ ok: false, reason: "revoked" });
       if (req.action.startsWith("manager.") && req.action !== "manager.permissions" && req.action !== "manager.promote" && req.action !== "manager.demote") {
         if (!verified || raviRole(props, req.id) !== "manager") return raviReply(bad);
         return raviManagerAction(req, props);
@@ -1157,7 +1190,12 @@ function doPost(e) {
       }
       if(req.action==="device.list"){
         const devices=props.getKeys().filter(k=>k.startsWith("session:")).map(k=>JSON.parse(props.getProperty(k)||"{}")).filter(d=>d.id&&d.lastSeen>Date.now()-30*86400000).sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,100);
-        return raviReply({ok:true,devices});
+        const epochs = new Map();
+        return raviReply({ok:true,devices:devices.map(({punchOutEpoch,...device})=>{
+          if (!epochs.has(device.id)) epochs.set(device.id,props.getProperty(raviPunchOutEpochKey(device.id)));
+          const epoch = epochs.get(device.id);
+          return {...device,revoked: device.revoked || Boolean(epoch && punchOutEpoch !== epoch)};
+        })});
       }
       if(req.action==="device.logout"){
         if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(req.target||"")||! /^[a-f0-9-]{36}$/.test(req.sessionDeviceTarget||"")||req.target===req.id||(role!=="primary"&&["primary","co-owner"].includes(raviRole(props,req.target))))return raviReply(bad);
@@ -1252,7 +1290,11 @@ function doPost(e) {
         delete data.ops;delete data.opsConfig;delete data.opsEntries;delete data.opsOrders;delete data.opsConfigHistory;delete data.opsDiscountApprovals;
         delete data.billCancellations;
         delete data.deletedBillIds; // New cancellation flow preserves bills; legacy tombstones already stored remain.
-        if(Array.isArray(data.attendance)){const existingShiftIds=new Set((current.attendance||[]).map(a=>a.uid));data.attendance=data.attendance.filter(a=>a.loginPunch!==true||existingShiftIds.has(a.uid));}
+        if (Array.isArray(data.attendance)) {
+          const existingShiftIds = new Set((current.attendance || []).map(a => a.uid));
+          data.attendance = data.attendance.filter(a => a.loginPunch !== true || existingShiftIds.has(a.uid))
+            .map(({punchOutSignout,...row}) => row);
+        }
         if(Array.isArray(data.majorActions))data.majorActions=data.majorActions.filter(a=>a&&typeof a.uid==="string"&&a.uid.length<=80&&typeof a.action==="string"&&a.action.length<=300&&typeof a.actorName==="string"&&Number.isSafeInteger(a.at)).slice(-1000);
         if (Array.isArray(data.shopEntries)) {
           const known = new Set((current.shopEntries || []).map(row => row.uid));

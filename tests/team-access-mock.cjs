@@ -214,3 +214,45 @@ const origWrite=ctx.writeBackup;ctx.writeBackup=()=>{throw Error('Drive inaccess
 assert.equal(req('bill.cancel.approve',{...rotated,billId:fourthBill.uid,reason:'test',approvalCredential:'8642'}).reason,'cancel-storage-error');
 ctx.writeBackup=origWrite;
 console.log('PASS legacy device PIN, current managed PIN, old PIN blocked, current online password, storage-error classification and idempotent retries');
+
+const shiftStaff = {id:'shift-staff',password:'S'.repeat(24)};
+const shiftPhone = {...shiftStaff,sessionDevice:crypto.randomUUID()};
+const shiftTablet = {...shiftStaff,sessionDevice:crypto.randomUUID()};
+const ownerDevice = {...rotated,sessionDevice:crypto.randomUUID()};
+m.set('staff:'+shiftStaff.id,digest(shiftStaff.id,shiftStaff.password));
+for (const account of [shiftPhone,shiftTablet,ownerDevice]) assert.equal(req('staff.login',account).ok,true);
+const shiftSync = account => req('staff.sync',{...account,bills:[],attendance:[]});
+const liveShift = req('staff.shift',{...shiftPhone,direction:'in'}).changed[0];
+assert.equal(shiftSync(shiftTablet).ok,true);
+const closedShift = req('staff.shift',{...shiftTablet,direction:'out',uid:liveShift.uid});
+assert.equal(closedShift.signedOutId,shiftStaff.id);
+assert.ok(closedShift.changed[0].outTimestamp);
+for (const session of [shiftPhone,shiftTablet,shiftStaff]) {
+ const rejected = shiftSync(session);
+ assert.equal(rejected.reason,'revoked');
+ assert.equal(rejected.shiftEnded,true);
+}
+assert.equal(shiftSync(ownerDevice).ok,true);
+assert.ok(req('device.list',ownerDevice).devices.filter(d=>d.id===shiftStaff.id).every(d=>d.revoked));
+const newPhone = {...shiftStaff,sessionDevice:crypto.randomUUID()};
+assert.equal(req('staff.login',newPhone).ok,true);
+assert.equal(req('staff.shift',{...ownerDevice,direction:'out',uid:liveShift.uid}).signedOutId,'');
+assert.equal(shiftSync(newPhone).ok,true);
+assert.equal(shiftSync(shiftPhone).reason,'revoked');
+
+const nextShift = req('staff.shift',{...newPhone,direction:'in'}).changed[0];
+const setProperty = props.setProperty;
+props.setProperty = (key,value) => {
+ if (key === 'punch-out-epoch:'+shiftStaff.id) throw Error('Temporary property write failure');
+ return setProperty(key,value);
+};
+try {
+ assert.equal(req('staff.shift',{...ownerDevice,direction:'out',uid:nextShift.uid}).ok,false);
+ assert.ok(ctx.snapshot.attendance.find(a=>a.uid===nextShift.uid).outTimestamp);
+} finally {
+ props.setProperty = setProperty;
+}
+assert.equal(shiftSync(newPhone).shiftEnded,true);
+assert.equal(shiftSync(ownerDevice).ok,true);
+assert.equal(ctx.snapshot.attendance.filter(a=>a.uid===nextShift.uid).length,1);
+console.log('PASS Punch Out revokes every session for the same account, preserves other accounts, permits fresh login, and recovers from a partial write');

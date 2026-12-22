@@ -11,7 +11,7 @@ vm.runInContext('readBackup = () => snapshot; writeBackup = value => { snapshot 
 const digest=(id,p)=>ctx.raviStaffDigest('b'.repeat(64),id,p);
 m.set('RAVI_OWNER_KEY','a'.repeat(64));m.set('RAVI_STAFF_PEPPER','b'.repeat(64));m.set('RAVI_PRIMARY_ID','owner');m.set('staff:owner',digest('owner','X'.repeat(24)));m.set('staff:worker',digest('worker','Y'.repeat(24)));m.set('staff-pin:worker',JSON.stringify({approved:true,digest:digest('staff-pin:worker','1234')}));
 const req=(action,fields)=>ctx.doPost({postData:{contents:JSON.stringify({protocol:'ravi-cloud-v2',action,...fields})}});
-const owner={id:'owner',password:'X'.repeat(24)};
+const owner={id:'owner',password:'X'.repeat(24),sessionDevice:crypto.randomUUID()};
 const server=http.createServer((r,s)=>{
   const name=path.resolve('.'+new URL(r.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
   if(!name.startsWith(process.cwd()+path.sep)||!fs.existsSync(name)||!fs.statSync(name).isFile()){s.writeHead(404);return s.end();}
@@ -168,8 +168,11 @@ const server=http.createServer((r,s)=>{
  await p.locator('#headerStaffBtn').click();
  await p.locator('#activeShiftModalBox button').click();
  await p.waitForFunction(()=>attendance.length===1&&attendance[0].outTimestamp>0);
+ await p.waitForFunction(()=>sessionStorage.getItem('tc_session_logged')===null);
  assert.equal(await p.evaluate(()=>attendance.length===1&&attendance[0].outTimestamp>0),true);
- console.log('PASS owner login no auto-punch; explicit punch in and out');
+ await login(p,'owner','owner','X'.repeat(24),'Owner');
+ assert.equal(req('staff.login',owner).role,'primary');
+ console.log('PASS owner sign-in does not punch in; explicit Punch Out saves attendance and signs out');
  await p.evaluate(()=>switchTab('pos',document.getElementById('nav-pos')));
  await p.locator('.menu-item[data-id="1"]').click();
  assert.equal(await p.locator('#grandTotalDesk').textContent(),'₹10.00');
@@ -372,6 +375,14 @@ const server=http.createServer((r,s)=>{
  await localCashier.locator('#homeMyBills').click();
  assert.equal(await localCashier.locator('#myBillList .staff-bill-row').count(),1);
  assert.match(await localCashier.locator('#myBillList').textContent(),/LOCAL-MINE/);
+ await localCashier.locator('#headerStaffBtn').click();
+ await localCashier.locator('#staffNameInput').fill('localworker');
+ await localCashier.locator('#shiftModalPunchIn').click();
+ await localCashier.locator('#headerStaffBtn').click();
+ await localCashier.locator('#activeShiftModalBox button').click();
+ await localCashier.waitForFunction(()=>sessionStorage.getItem('tc_session_logged')===null);
+ assert.ok(await localCashier.evaluate(()=>JSON.parse(localStorage.getItem('tc_attendance')).some(row=>row.outTimestamp>0)));
+ assert.ok(await localCashier.evaluate(()=>bills.some(bill=>bill.billNo==='LOCAL-MINE')));
  await localCashier.context().close();
  console.log('PASS Device Staff sees only their own sales and bills');
 
@@ -392,13 +403,18 @@ const server=http.createServer((r,s)=>{
  const otherDevice=await newPage({width:1100,height:700},false);
  await login(otherDevice,'staff','worker','1234','Manager');
  await otherDevice.waitForFunction(()=>RaviCloud.remoteShiftReady()&&RaviCloud.activeShift());
+ await mobile.context().setOffline(true);
  await otherDevice.locator('#headerStaffBtn').click();
  await otherDevice.locator('#activeShiftModalBox button').click();
- await otherDevice.waitForFunction(()=>!RaviCloud.activeShift());
- await mobile.evaluate(()=>RaviCloud.syncStaff());
- await mobile.waitForFunction(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).every(a=>a.outTimestamp>0));
+ await otherDevice.waitForFunction(()=>sessionStorage.getItem('tc_session_logged')===null);
+ assert.equal(await mobile.evaluate(()=>sessionStorage.getItem('tc_session_logged')),'1');
+ await mobile.context().setOffline(false);
+ await mobile.waitForFunction(()=>sessionStorage.getItem('tc_session_logged')===null);
+ assert.equal(await p.evaluate(()=>sessionStorage.getItem('tc_session_logged')),'1');
+ await login(mobile,'staff','worker','1234','Manager');
+ await mobile.waitForFunction(()=>attendance.some(a=>RaviCloud.ownsRecord(a)&&a.outTimestamp>0));
  assert.equal(await mobile.evaluate(()=>attendance.filter(a=>RaviCloud.ownsRecord(a)).every(a=>a.outTimestamp>0)),true);
- console.log('PASS Manager Staff PIN login does not punch in; explicit cross-device punch in/out');
+ console.log('PASS Punch Out signs out the initiating and reconnecting Manager devices, leaves Owner signed in, and permits a new login');
  assert.equal(await mobile.locator('#nav-shift-box').getAttribute('hidden'),null);
  await p.evaluate(()=>updateManagerPermissions('all',false));
  await mobile.evaluate(()=>RaviCloud.syncStaff());
