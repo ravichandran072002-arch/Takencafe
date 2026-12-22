@@ -1,0 +1,100 @@
+name: Attach RAVI POS RC4 desktop and iPhone installers
+
+on:
+  push:
+    branches: [release/ravi-pos-3.0.0-rc.4]
+    paths: [.github/workflows/attach-rc4-installers.yml]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_COMMIT: 47682a2df8bc29bec1819d949091175b4f10bf28
+      APPLE_BUILD_COMMIT: a451827d8fa24847a1988c173fcac2e87a9b59b9
+      RELEASE_ID: 493059832
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 47682a2df8bc29bec1819d949091175b4f10bf28
+          persist-credentials: false
+
+      - name: Verify the published RC4 release and completed QA run
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
+            jq -e --arg commit "$SOURCE_COMMIT" '
+              (.draft | not) and .prerelease and .tag_name == "v3.0.0-rc.4"
+              and .target_commitish == $commit
+              and any(.assets[]; .name == "RAVI-POS-3.0.0-rc.4-Android.apk"
+                and .digest == "sha256:0e42a7bac430dbe5331d8f6f052f29785521e777fc2ebe5b2b300c1496a40547")
+            ' >/dev/null
+          gh run view 51093586874 --repo "$GITHUB_REPOSITORY" --json headSha,conclusion |
+            jq -e --arg commit "$SOURCE_COMMIT" '.headSha == $commit and .conclusion == "success"' >/dev/null
+
+      - name: Attach the verified Windows installer
+        shell: bash
+        run: |
+          gh run view 51093586807 --repo "$GITHUB_REPOSITORY" --json headSha |
+            jq -e --arg commit "$SOURCE_COMMIT" '.headSha == $commit' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/157769727386" |
+            jq -e '.run_id == 51093586807 and .conclusion == "success"' >/dev/null
+          gh run download 51093586807 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-Windows
+          file='RAVI-POS-3.0.0-rc.4-Windows.exe'
+          mv 'RAVI POS Setup 3.0.0-rc.4.exe' "$file"
+          digest=$(sha256sum "$file" | cut -d' ' -f1)
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq ".assets[] | select(.name == \"$file\") | .digest")
+          if [[ -z "$existing" ]]; then
+            gh release upload v3.0.0-rc.4 --repo "$GITHUB_REPOSITORY" "$file"
+          else
+            test "$existing" = "sha256:$digest"
+          fi
+
+      - name: Check whether the Apple Silicon jobs have finished
+        id: apple
+        shell: bash
+        run: |
+          for run in 51097284257 51097284260; do
+            info=$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion)
+            jq -e --arg commit "$APPLE_BUILD_COMMIT" '.headSha == $commit' <<<"$info" >/dev/null
+            if [[ $(jq -r '.status' <<<"$info") != completed ]]; then
+              echo "Apple jobs are still running. Rerun this job after they finish."
+              exit 0
+            fi
+            jq -e '.conclusion == "success"' <<<"$info" >/dev/null
+          done
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+
+      - name: Verify and attach the Apple installers
+        if: steps.apple.outputs.ready == 'true'
+        shell: bash
+        run: |
+          gh run download 51097284257 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-macOS
+          gh run download 51097284260 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-iOS-IPA
+          mv 'RAVI POS-3.0.0-rc.4-universal.dmg' RAVI-POS-3.0.0-rc.4-macOS.dmg
+          mv RAVI-POS-iOS.ipa RAVI-POS-3.0.0-rc.4-iPhone.ipa
+          python - <<'PY'
+          from pathlib import Path
+          import plistlib
+          from zipfile import ZipFile
+
+          with Path('RAVI-POS-3.0.0-rc.4-macOS.dmg').open('rb') as dmg:
+              dmg.seek(-512, 2)
+              assert dmg.read(4) == b'koly'
+          with ZipFile('RAVI-POS-3.0.0-rc.4-iPhone.ipa') as package:
+              assert package.testzip() is None
+              for asset in ('index.html', 'ravi-cloud.js', 'ravi-fixes.js', 'sw.js'):
+                  entry, = (item for item in package.namelist() if item.endswith('/public/' + asset))
+                  assert package.read(entry) == Path(asset).read_bytes(), asset
+              entry, = (item for item in package.namelist() if item.count('/') == 2 and item.endswith('.app/Info.plist'))
+              info = plistlib.loads(package.read(entry))
+              assert info['CFBundleIdentifier'] == 'com.takencafe.app'
+              assert info['CFBundleVersion'] == '38'
+          PY
+          sha256sum RAVI-POS-3.0.0-rc.4-{macOS.dmg,iPhone.ipa}
+          gh release upload v3.0.0-rc.4 --repo "$GITHUB_REPOSITORY" RAVI-POS-3.0.0-rc.4-{macOS.dmg,iPhone.ipa}
