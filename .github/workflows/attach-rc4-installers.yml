@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: 47682a2df8bc29bec1819d949091175b4f10bf28
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Verify the published RC4 release and completed QA run
@@ -55,46 +56,73 @@ jobs:
             test "$existing" = "sha256:$digest"
           fi
 
-      - name: Check whether the Apple Silicon jobs have finished
-        id: apple
+      - name: Attach the unsigned iPhone installer with the RC4 web assets
         shell: bash
         run: |
-          for run in 51097284257 51097284260; do
-            info=$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion)
-            jq -e --arg commit "$APPLE_BUILD_COMMIT" '.headSha == $commit' <<<"$info" >/dev/null
-            if [[ $(jq -r '.status' <<<"$info") != completed ]]; then
-              echo "Apple jobs are still running. Rerun this job after they finish."
-              exit 0
-            fi
-            jq -e '.conclusion == "success"' <<<"$info" >/dev/null
-          done
-          echo 'ready=true' >> "$GITHUB_OUTPUT"
-
-      - name: Verify and attach the Apple installers
-        if: steps.apple.outputs.ready == 'true'
-        shell: bash
-        run: |
-          gh run download 51097284257 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-macOS
-          gh run download 51097284260 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-iOS-IPA
-          mv 'RAVI POS-3.0.0-rc.4-universal.dmg' RAVI-POS-3.0.0-rc.4-macOS.dmg
-          mv RAVI-POS-iOS.ipa RAVI-POS-3.0.0-rc.4-iPhone.ipa
+          file=RAVI-POS-3.0.0-rc.4-iPhone.ipa
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq ".assets[] | select(.name == \"$file\" and .state == \"uploaded\") | .digest")
+          if [[ -n "$existing" ]]; then exit 0; fi
+          native_commit=3825207e9f56860488d7cb669843a4ca8fc9eeaa
+          gh run view 51051699590 --repo "$GITHUB_REPOSITORY" --json headSha,conclusion |
+            jq -e --arg commit "$native_commit" '.headSha == $commit and .conclusion == "success"' >/dev/null
+          test "$(git diff --name-only "$native_commit" "$SOURCE_COMMIT")" = index.html
+          gh run download 51051699590 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-iOS-IPA
           python - <<'PY'
+          from copy import copy
           from pathlib import Path
           import plistlib
           from zipfile import ZipFile
 
+          with ZipFile('RAVI-POS-iOS.ipa') as native:
+              assert native.testzip() is None
+              assert not any(item.endswith('/_CodeSignature/CodeResources') for item in native.namelist())
+              path = 'Payload/App.app/'
+              info = plistlib.loads(native.read(path + 'Info.plist'))
+              assert info['CFBundleIdentifier'] == 'com.takencafe.app'
+              assert info['CFBundleVersion'] == '38'
+              index = path + 'public/index.html'
+              destination = 'RAVI-POS-3.0.0-rc.4-iPhone.ipa'
+              with ZipFile(destination, 'w') as package:
+                  for item in native.infolist():
+                      data = Path('index.html').read_bytes() if item.filename == index else native.read(item)
+                      package.writestr(copy(item), data)
+              with ZipFile(destination) as package:
+                  assert package.testzip() is None
+                  for item in native.infolist():
+                      assert package.getinfo(item.filename).external_attr == item.external_attr
+                      if item.filename != index:
+                          assert package.read(item) == native.read(item)
+                  for asset in ('index.html', 'ui.css', 'ravi-cloud.js', 'ravi-fixes.js', 'sw.js', 'manifest.json', 'icon.png'):
+                      assert package.read(path + 'public/' + asset) == Path(asset).read_bytes(), asset
+          PY
+          sha256sum "$file"
+          gh release upload v3.0.0-rc.4 --repo "$GITHUB_REPOSITORY" "$file"
+
+      - name: Check whether the Apple Silicon macOS job has finished
+        id: apple
+        shell: bash
+        run: |
+          info=$(gh run view 51097284257 --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion)
+          jq -e --arg commit "$APPLE_BUILD_COMMIT" '.headSha == $commit' <<<"$info" >/dev/null
+          if [[ $(jq -r '.status' <<<"$info") != completed ]]; then
+            echo "The macOS job is still running. Rerun this job after it finishes."
+            exit 0
+          fi
+          jq -e '.conclusion == "success"' <<<"$info" >/dev/null
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+
+      - name: Verify and attach the macOS installer
+        if: steps.apple.outputs.ready == 'true'
+        shell: bash
+        run: |
+          gh run download 51097284257 --repo "$GITHUB_REPOSITORY" --name RAVI-POS-macOS
+          mv 'RAVI POS-3.0.0-rc.4-universal.dmg' RAVI-POS-3.0.0-rc.4-macOS.dmg
+          python - <<'PY'
+          from pathlib import Path
+
           with Path('RAVI-POS-3.0.0-rc.4-macOS.dmg').open('rb') as dmg:
               dmg.seek(-512, 2)
               assert dmg.read(4) == b'koly'
-          with ZipFile('RAVI-POS-3.0.0-rc.4-iPhone.ipa') as package:
-              assert package.testzip() is None
-              for asset in ('index.html', 'ravi-cloud.js', 'ravi-fixes.js', 'sw.js'):
-                  entry, = (item for item in package.namelist() if item.endswith('/public/' + asset))
-                  assert package.read(entry) == Path(asset).read_bytes(), asset
-              entry, = (item for item in package.namelist() if item.count('/') == 2 and item.endswith('.app/Info.plist'))
-              info = plistlib.loads(package.read(entry))
-              assert info['CFBundleIdentifier'] == 'com.takencafe.app'
-              assert info['CFBundleVersion'] == '38'
           PY
-          sha256sum RAVI-POS-3.0.0-rc.4-{macOS.dmg,iPhone.ipa}
-          gh release upload v3.0.0-rc.4 --repo "$GITHUB_REPOSITORY" RAVI-POS-3.0.0-rc.4-{macOS.dmg,iPhone.ipa}
+          sha256sum RAVI-POS-3.0.0-rc.4-macOS.dmg
+          gh release upload v3.0.0-rc.4 --repo "$GITHUB_REPOSITORY" RAVI-POS-3.0.0-rc.4-macOS.dmg
