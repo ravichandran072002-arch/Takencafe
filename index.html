@@ -633,7 +633,7 @@
         <div class="card pos-menu-card">
           <div class="search-wrap">
             <span class="search-icon" aria-hidden="true">⌕</span>
-            <input type="text" id="searchMenu" aria-label="Search menu" placeholder="Search item, category or code" autocomplete="off" enterkeyhint="search" oninput="handleMenuSearch()" onkeydown="handleMenuSearchKey(event)" />
+            <input type="text" id="searchMenu" aria-label="Search menu" placeholder="Search by code or item name" autocomplete="off" enterkeyhint="search" oninput="handleMenuSearch()" onkeydown="handleMenuSearchKey(event)" />
             <button type="button" id="clearMenuSearch" aria-label="Clear menu search" onclick="clearMenuSearch()" hidden>×</button>
           </div>
           <div class="pills" id="categoryPills" role="group" aria-label="Menu categories" onclick="handleMenuCategoryClick(event)"></div>
@@ -945,16 +945,16 @@
         <input type="text" id="manageSearch" placeholder="Search item to edit price or delete..." oninput="debouncedRenderMenuManager()" style="margin-bottom:8px;" />
         <div id="menuManagerList" style="max-height:50vh;overflow-y:auto;"></div>
       </div>
-      <section class="card" id="opsMenuPanel" hidden><h2>Item options, shortcodes & recipe</h2><p>Configure existing menu items — no duplicate menu. Variant prices are full prices; add-ons are extra. Combo component IDs deduct finished-item stock. Recipe quantities use ingredient units.</p>
+      <section class="card" id="opsMenuPanel" hidden><details><summary>Advanced · Variants, combos & recipes</summary><p>Configure existing menu items — no duplicate menu. Variant prices are full prices; add-ons are extra. Combo component IDs deduct finished-item stock. Recipe quantities use ingredient units.</p>
         <form id="opsProductForm" class="shop-entry-form" onsubmit="opsProductSubmit(event)">
           <label>Menu item<select name="product" onchange="opsLoadProduct()" required></select></label>
-          <label id="raviShortcodeField" hidden>Quick billing shortcode<input name="shortcode" maxlength="16" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,15}" placeholder="MT01" autocomplete="off"><small>Unique code; type it in billing search and press Enter.</small></label><label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
+          <label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
           <label>Add-ons (Name | extra price)<textarea name="addOns" rows="3" placeholder="Extra cheese | 25"></textarea></label>
           <label>Combo components (Menu item ID | qty)<textarea name="components" rows="3"></textarea><small id="opsComponentHelp"></small></label>
           <label>Recipe (Ingredient ID | qty)<textarea name="recipe" rows="3"></textarea><small id="opsIngredientHelp"></small></label>
           <label id="raviItemTaxField" hidden>Item GST % (blank uses order type rate)<input name="itemTaxRate" type="number" min="0" max="100" step="0.01"></label><label>Optional direct unit cost (₹) — blank to derive recipe cost<input name="cost" type="number" min="0" step="0.01"></label>
           <button class="btn btn-primary">Save item options</button>
-        </form>
+        </form></details>
       </section>
     </div>
 
@@ -1387,10 +1387,14 @@
         <label style="font-size:12px;color:var(--muted);">Price (₹)
           <input type="number" id="editItemPrice" />
         </label>
+        <label class="shortcut-label">Shortcut code <small id="shortcutHint">Optional · Example T1</small>
+          <input id="editItemCode" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="T1" aria-describedby="shortcutHint shortcutError">
+          <span role="alert" id="shortcutError"></span>
+        </label>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
         <button class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="saveEditedItem()">Update Item</button>
+        <button class="btn btn-primary" onclick="saveEditedItem()">Save</button>
       </div>
     </div>
   </div>
@@ -2451,18 +2455,18 @@
     }
     function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);if(c.taxV3===true)c.taxProfile={mode:f.taxMode.value,rates:Object.fromEntries(["Dine-In","Takeaway","Delivery","Swiggy","Zomato"].map((k,i)=>[k,Number(f["taxRate"+i].value)]))};if(c.terminalsV3===true)c.terminals=f.terminals.value.split(",").map(x=>x.trim()).filter(Boolean);});}
     function opsRenderMenu(){
-      const f=document.getElementById("opsProductForm");document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;document.getElementById("raviItemTaxField").hidden=opsConfig().itemTaxV3!==true;f.elements.itemTaxRate.disabled=opsConfig().itemTaxV3!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
+      const f=document.getElementById("opsProductForm");document.getElementById("raviItemTaxField").hidden=opsConfig().itemTaxV3!==true;f.elements.itemTaxRate.disabled=opsConfig().itemTaxV3!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
       document.getElementById("opsIngredientHelp").textContent=Object.entries(opsConfig().ingredients).map(([id,r])=>id+" = "+r.name+" ("+r.unit+")").join(" · ")||"Add ingredients in Stock first.";
     }
     function opsLoadProduct(){
       const f=document.getElementById("opsProductForm"),v=opsConfig().products[f.elements.product.value]||{};
       const opt=a=>(a||[]).map(x=>x.name+" | "+x.price).join("\n"),parts=a=>(a||[]).map(x=>x.id+" | "+x.qty).join("\n");
-      f.elements.shortcode.value=v.shortcode||"";f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";f.elements.itemTaxRate.value=v.taxRate??"";
+      f.elements.variants.value=opt(v.variants);f.elements.addOns.value=opt(v.addOns);f.elements.components.value=parts(v.components);f.elements.recipe.value=parts(v.recipe);f.elements.cost.value=v.cost??"";f.elements.itemTaxRate.value=v.taxRate??"";
       document.getElementById("opsComponentHelp").textContent=menu.map(m=>m.id+" = "+m.name).join(" · ");
     }
     function opsParseLines(v,kind){const lines=v.split("\n").map(x=>x.trim()).filter(Boolean);return lines.map(s=>{const [name,n,...extra]=s.split("|").map(x=>x.trim());if(!name||!n||extra.length||!Number.isFinite(Number(n))||Number(n)<0||(kind==="part"&&Number(n)<=0))throw Error("Use one name or ID | number per line.");return kind==="part"?{id:name,qty:Number(n)}:{name,price:Number(n)};});}
     function opsProductSubmit(e){e.preventDefault();const f=e.currentTarget.elements,id=f.product.value;if(!id)return;try{
-      const shortcode=f.shortcode.disabled?"":f.shortcode.value.trim().toUpperCase();if(shortcode&&(!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(shortcode)||Object.entries(opsConfig().products).some(([key,p])=>key!==id&&p.shortcode===shortcode)))throw Error("Enter a unique shortcode (1–16 letters, digits, dash or underscore).");
+      const shortcode=opsConfig().products?.[id]?.shortcode;
       const v={...(shortcode?{shortcode}:{}),...(!f.itemTaxRate.disabled&&f.itemTaxRate.value!==""?{taxRate:Number(f.itemTaxRate.value)}:{}),variants:opsParseLines(f.variants.value,"opt"),addOns:opsParseLines(f.addOns.value,"opt"),components:opsParseLines(f.components.value,"part"),recipe:opsParseLines(f.recipe.value,"part"),...(f.cost.value!==""?{cost:Number(f.cost.value)}:{})};
       if(v.components.some(p=>p.id===id||!menu.some(m=>String(m.id)===p.id)||opsConfig().products[p.id]?.components?.length))throw Error("Choose existing non-combo component IDs.");
       if(v.recipe.some(p=>!opsConfig().ingredients[p.id]))throw Error("Unknown ingredient ID.");
@@ -3737,7 +3741,8 @@
       const cartMap = opsCartMap();
       const config = opsConfig();
       const topSellers = activeCat === "Top sellers";
-      const filtered = (topSellers ? topSellingMenuItems() : menu).filter(item => {
+      const exactCode=query?raviFindShortcode(query,menu,config):null;
+      const filtered = exactCode?[exactCode]:(topSellers ? topSellingMenuItems() : menu).filter(item => {
         if (!topSellers && (activeCat === "★ Favorites" ? !favoriteItems.has(item.id) : activeCat !== "All" && item.cat !== activeCat)) return false;
         if (!terms.length) return true;
         const text = `${item.name} ${item.cat} ${raviMenuShortcode(item, config)}`.toLowerCase();
@@ -5258,14 +5263,46 @@ function raviCurrentTax(){
 
     function adjustItemPrice(id, delta) { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled."); const item = menu.find(m => m.id === id); if (!item) return; item.price = Math.max(1, Number(item.price) + delta); item.updatedAt = Date.now(); saveMenuStorage(); showToast(`${item.name}: ₹${item.price}`); }
     function setDirectItemPrice(id, val) { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled."); const item = menu.find(m => m.id === id), num = Number(val); if (!item || isNaN(num) || num <= 0) return showToast("Enter valid price"); item.price = num; item.updatedAt = Date.now(); saveMenuStorage(); showToast(`Updated ${item.name} to ₹${item.price}`); }
-    function openEditModal(id) { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled."); const item = menu.find(m => m.id === id); if (!item) return; document.getElementById("editItemId").value = item.id; document.getElementById("editItemName").value = item.name; document.getElementById("editItemCat").value = item.cat; document.getElementById("editItemPrice").value = item.price; document.getElementById("editItemModal").classList.add("open"); }
+    function openEditModal(id) { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled."); const item = menu.find(m => m.id === id); if (!item) return; document.getElementById("editItemId").value = item.id; document.getElementById("editItemName").value = item.name; document.getElementById("editItemCat").value = item.cat; document.getElementById("editItemPrice").value = item.price;
+      const input=document.getElementById("editItemCode");
+      input.value=input.dataset.initial=raviMenuShortcode(item);
+      input.readOnly=!canConfigureBilling();
+      document.getElementById("shortcutHint").textContent=input.readOnly?"Owner can edit":"Optional · Example T1";
+      document.getElementById("shortcutError").textContent="";
+       document.getElementById("editItemModal").classList.add("open"); }
     function closeEditModal() { document.getElementById("editItemModal").classList.remove("open"); }
 
-    function saveEditedItem() { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled.");
+    async function saveEditedItem() { if (!managerPerm("menuEdit")) return showToast("Menu Edit access is disabled.");
       const id = Number(document.getElementById("editItemId").value), name = document.getElementById("editItemName").value.trim(), cat = document.getElementById("editItemCat").value.trim() || "Specials", price = Number(document.getElementById("editItemPrice").value);
-      if (!name || price <= 0) return showToast("Enter valid name & price");
-      const item = menu.find(m => m.id === id);
-      if (item) { item.name = name; item.cat = cat; item.price = price; item.updatedAt = Date.now(); saveMenuStorage(); showToast("Menu item updated!"); }
+      const item=menu.find(m=>m.id===id), input=document.getElementById("editItemCode"), modal=document.getElementById("editItemModal");
+      const code=input.value.trim().toUpperCase(),error=document.getElementById("shortcutError");
+      error.textContent="";
+      if(!item||!name||!Number.isFinite(price)||price<=0){error.textContent="Check item name and price.";return;}
+      if(code!==input.dataset.initial){
+        if(!canConfigureBilling()||opsRequestBusy){error.textContent="Owner access required. Wait for sync and retry.";return;}
+        if(code&&!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(code)){error.textContent="Start with a letter or number. Use letters, numbers, - or _.";return;}
+        const controls=modal.querySelectorAll("input,button");
+        opsRequestBusy=true;controls.forEach(e=>e.disabled=true);
+        try{
+          await opsCall("ops.read");
+          const c=structuredClone(opsConfig());
+          if(!c.menuShortcodes)throw Error("Update the shop cloud script to save codes.");
+          if(raviMenuShortcode(item,c)!==input.dataset.initial)throw Error("Code changed on another device. Reopen Edit.");
+          if(code&&Object.entries(c.products).some(([k,v])=>k!==String(id)&&String(v.shortcode||"").toUpperCase()===code))throw Error("Code already used. Choose another.");
+          const product=c.products[id]??={variants:[],addOns:[],components:[],recipe:[]};
+          if(code)product.shortcode=code;else delete product.shortcode;
+          await opsCall("ops.config",{config:c});
+          if(raviMenuShortcode(item)!==code)throw Error("Code not confirmed. Refresh before retrying.");
+          input.dataset.initial=input.value=code;
+        }catch(e){error.textContent=e.message||"Check connection and retry.";return;}
+        finally{opsRequestBusy=false;controls.forEach(e=>e.disabled=false);}
+      }
+      const current=menu.find(m=>m.id===id);
+      if(!current||!managerPerm("menuEdit")||current.updatedAt!==item.updatedAt){error.textContent="Item changed. Reopen Edit before updating price.";return;}
+      if(current.name!==name||current.cat!==cat||current.price!==price){
+        Object.assign(current,{name,cat,price,updatedAt:Date.now()});saveMenuStorage();
+      }else{renderMenu();renderMenuManager();}
+      showToast("Item saved");
       closeEditModal();
     }
 
@@ -5287,7 +5324,7 @@ function raviCurrentTax(){
 
     function renderMenuManager() {
       const q = (document.getElementById("manageSearch")?.value || "").toLowerCase();
-      const filtered = menu.filter(m => m.name.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q));
+      const filtered = menu.filter(m => m.name.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q) || raviMenuShortcode(m).toLowerCase().includes(q));
       document.getElementById("menuCount").textContent = menu.length;
       document.getElementById("menuManagerList").innerHTML = filtered.map(m => `<div class="mgr-row"><div class="mgr-info"><div style="font-weight:700;font-size:13px;">${xmlEsc(m.name)}</div><small style="color:var(--muted);">${xmlEsc(m.cat)}${raviMenuShortcode(m)?" · "+xmlEsc(raviMenuShortcode(m)):""}</small></div><div class="mgr-controls"><button class="mini-btn" onclick="adjustItemPrice(${m.id}, -5)">-5</button><input type="number" class="price-input" value="${m.price}" onchange="setDirectItemPrice(${m.id}, this.value)" /><button class="mini-btn" onclick="adjustItemPrice(${m.id}, 5)">+5</button><button class="mini-btn edit" onclick="openEditModal(${m.id})">Edit</button><button class="mini-btn del ${pendingDeleteId === m.id ? 'confirm' : ''}" onclick="deleteMenuItem(${m.id})">${pendingDeleteId === m.id ? 'Confirm?' : 'Remove'}</button></div></div>`).join("");
     }

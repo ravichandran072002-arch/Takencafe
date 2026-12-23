@@ -2,7 +2,7 @@ name: Build RAVI POS APK
 
 on:
   push:
-    branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop, work/ravi-staff-pin-flow, ravi-pos-2-cloud-compatible, ravi-pos-3-staging, android-cherry-rc7 ]
+    branches: [ main, qa/js-syntax-validation, fix/ravi-branding-security-desktop, work/ravi-staff-pin-flow, ravi-pos-2-cloud-compatible, ravi-pos-3-staging, android-shortcut-rc8 ]
   workflow_dispatch:
     inputs:
       signed_release:
@@ -40,9 +40,9 @@ jobs:
           npx cap init "RAVI POS" "com.takencafe.ravi.fresh" --web-dir www
           npx cap add android
           # Capacitor 6 previously generated versionCode 1. Increment without changing applicationId.
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 41/; s/versionName[[:space:]]+"[^"]+"/versionName "3.0.0-rc.7"/' android/app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 42/; s/versionName[[:space:]]+"[^"]+"/versionName "3.0.0-rc.8"/' android/app/build.gradle
           grep -E 'applicationId[[:space:]]+"com.takencafe.ravi.fresh"' android/app/build.gradle
-          grep -E 'versionCode[[:space:]]+41' android/app/build.gradle
+          grep -E 'versionCode[[:space:]]+42' android/app/build.gradle
           grep -F '<string name="app_name">RAVI POS</string>' android/app/src/main/res/values/strings.xml
           grep -F '@string/app_name' android/app/src/main/AndroidManifest.xml
           echo 'configurations.all { resolutionStrategy { force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22", "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22" } }' >> android/app/build.gradle
@@ -123,7 +123,7 @@ jobs:
           node tests/platform-ledger-mock.cjs
 
       - name: Build Debug APK
-        if: inputs.signed_release != true && !(github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-cherry-rc7'))
+        if: inputs.signed_release != true && !(github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-shortcut-rc8'))
         run: |
           cd android
           chmod +x gradlew
@@ -134,11 +134,11 @@ jobs:
           exit 1
 
       - name: Name debug APK for download
-        if: inputs.signed_release != true && !(github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-cherry-rc7'))
+        if: inputs.signed_release != true && !(github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-shortcut-rc8'))
         run: cp android/app/build/outputs/apk/debug/app-debug.apk RAVI-POS.apk
 
       - name: Build and verify signed release APK
-        if: inputs.signed_release == true || (github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-cherry-rc7'))
+        if: inputs.signed_release == true || (github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-shortcut-rc8'))
         env:
           RAVI_KEYSTORE_B64: ${{ secrets.RAVI_ANDROID_KEYSTORE_BASE64 }}
           RAVI_KEYSTORE_PASSWORD: ${{ secrets.RAVI_ANDROID_KEYSTORE_PASSWORD }}
@@ -195,6 +195,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ (inputs.signed_release || (github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-cherry-rc7'))) && 'RAVI-POS-Signed-APK' || 'RAVI-POS-Fresh-APK' }}
+          name: ${{ (inputs.signed_release || (github.event_name == 'push' && (github.ref_name == 'work/ravi-staff-pin-flow' || github.ref_name == 'ravi-pos-2-cloud-compatible' || github.ref_name == 'ravi-pos-3-staging' || github.ref_name == 'android-shortcut-rc8'))) && 'RAVI-POS-Signed-APK' || 'RAVI-POS-Fresh-APK' }}
           path: RAVI-POS.apk
           if-no-files-found: error
