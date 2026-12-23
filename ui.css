@@ -1255,3 +1255,16 @@ html[data-theme="dark"] #appLoginScreen {background:#0b1220;--card:#182438;--inp
  #tab-home .team-home-welcome .btn{padding-inline:11px}
  #menuManagerList button{min-width:32px;padding-inline:5px}
 }
+
+/* Shop tools */
+#tab-more .rc-filtered,#tab-more .shop-tool-groups [hidden]{display:none!important}
+.rc-tools-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+.rc-tools-head .counter-title{margin:0}
+#rcToolsSearch{max-width:100%;width:320px;min-height:44px;border-radius:14px;padding-inline:16px;margin:0}
+.rc-tools-col{display:grid;min-width:0;gap:22px;align-content:start}
+#tab-more .home-group-title h3{letter-spacing:.065em;font-size:13px}
+#tab-more .team-home-stack button.card{border-radius:16px;min-height:70px;transition:border-color .16s,background-color .16s}
+#tab-more .team-home-stack button.card:is(:hover,:focus-visible){border-color:#efa348}
+#tab-more .team-home-stack button.card:focus-visible,#rcToolsSearch:focus-visible{outline:2px solid #efa348;outline-offset:2px}
+.rc-tools-col:not(:has(.home-group:not(.rc-filtered))){display:none}
+@media(max-width:699px){#rcToolsSearch{width:100%}.shop-tool-groups{gap:22px}}
