@@ -1192,3 +1192,66 @@ html[data-theme="dark"] #appLoginScreen {background:#0b1220;--card:#182438;--inp
 #raviTaxSettings,#raviTerminalSettings{min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px;display:grid;gap:8px}#raviTaxSettings[hidden],#raviTerminalSettings[hidden]{display:none!important}#raviTaxSettings label,#raviTerminalSettings label{min-width:0;display:grid;gap:5px}#raviCounterRows .analytics-line{display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
 
 #raviSplitInvoiceDialog{width:min(96vw,620px);max-height:90dvh;overflow:auto}#raviSplitInvoiceRows{display:grid;gap:8px}#raviSplitInvoiceRows label{display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:center;gap:8px}#raviKitchenCounterField[hidden],#raviItemTaxField[hidden],#raviSplitInvoiceButton[hidden]{display:none!important}
+
+/* RC6 • Counter and back office */
+#tab-home .rc-risk,#tab-staff .rc-risk{display:block;font-weight:750;color:var(--notice-danger-fg,#e96750);font-size:.83rem}
+.ravi-post-login #tab-home .team-home-welcome{
+ position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
+ background:linear-gradient(115deg,#172539,#253955 70%,#2b4565);color:#fff;
+ padding:clamp(18px,2.4vw,32px);border:1px solid #ffffff1f;box-shadow:0 8px 24px #06142c14
+}
+#tab-home .team-home-welcome:before{content:"";position:absolute;z-index:-1;right:4%;top:-120px;width:340px;height:340px;border-radius:50%;border:1px solid #ffbf7026;box-shadow:0 0 0 36px #ffbf7008,0 0 0 74px #ffbf7008,0 0 0 118px #ffbf7006;pointer-events:none}
+#tab-home #teamHomeIdentity,#tab-home #homeSalesHero small{color:#dbe5f5}
+#tab-home #teamHomeShop{color:#fff}
+#tab-home #homeSalesAmount{color:#ffc277;font-size:clamp(30px,4vw,46px);letter-spacing:-.035em}
+#tab-home .team-home-welcome .btn{min-height:49px;padding-inline:20px}
+#tab-home .card,#opsTargetPanel,.rc-session{border-radius:16px}
+.ravi-post-login #homeMetrics>.card{padding:14px;gap:6px;border-top:3px solid var(--brand-accent)}
+#homeMetrics>.card:nth-child(2){border-top-color:#4bbda9}
+#homeMetrics>.card:nth-child(3){border-top-color:#e89191}
+#homeMetrics>.card:nth-child(4){border-top-color:#889ae4}
+.rc-flow{padding:16px;margin:12px 0}
+.rc-flow h3{font-size:1rem;margin:0 0 12px}
+#rcCashFlow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;font-variant-numeric:tabular-nums}
+#rcCashFlow>div{display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:4px 8px;border-left:2px solid var(--border)}
+#rcCashFlow small,.rc-audit,#rcAudit{color:var(--muted);font-size:.8rem;font-weight:500}
+#rcCashFlow>div:last-child{border-color:var(--brand-accent)}
+#rcCashFlow strong{overflow-wrap:anywhere}
+#rcAudit:not(:empty),.rc-audit:not(:empty){display:block;margin-top:12px;border-top:1px solid var(--border);padding-top:10px;line-height:1.5}
+#homeSalesChart .home-sales-day{grid-template-rows:auto 96px auto;gap:7px}
+#homeSalesChart .rc-price{font-size:clamp(9px,.86vw,12px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#homeSalesChart .home-sales-bar{background:linear-gradient(to top,var(--brand-accent),#ffcf8e)}
+#homeSalesChart .is-today .home-sales-bar{background:#46bda7}
+#opsTargetPanel #opsTargetRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;max-height:none}
+#opsTargetRows>p{margin:0;padding:14px;background:var(--bg);color:var(--text);border-radius:10px;line-height:1.55;font-size:.94rem;border:1px solid var(--border)}
+#opsTargetRows>p:first-child{border-left:4px solid var(--brand-accent);font-weight:700}
+#teamDeviceList .rc-session{border:1px solid var(--border);margin:8px 0;padding:12px}
+.rc-session summary{cursor:pointer;line-height:1.6;font-weight:650;overflow-wrap:anywhere}
+#menuManagerList button,#tab-staff .mini-btn,.rc-session button,#noticeFilters button{min-height:40px;min-width:40px}
+#menuManagerList input{min-height:42px}
+#attendanceTable td{font-variant-numeric:tabular-nums;vertical-align:middle}
+#tab-staff .shop-entry-form,#opsMenuPanel .shop-entry-form{max-width:100%}
+@media(min-width:740px){
+ #tab-staff #ownerStaffEntries .shop-entry-form:not([hidden]),#opsMenuPanel .shop-entry-form:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+ #tab-staff #ownerStaffEntries textarea{min-height:90px}
+ #tab-home .home-dashboard-details{gap:14px;align-items:stretch}
+ #tab-home .home-dashboard-card{padding:17px}
+}
+@media(min-width:700px) and (orientation:portrait){
+ #rcCashFlow{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:18px}
+ #tab-home .home-dashboard-details{grid-template-columns:1fr 1fr}
+ #tab-home #homeSalesOverview{grid-column:1/-1}
+ #tab-home #homeTopItems{grid-column:auto}
+ #homeSalesChart .home-sales-day{grid-template-rows:auto 155px auto}
+ #homeSalesChart .rc-price{font-size:13px}
+ #homeSalesChart .home-sales-track{width:38px}
+ .ravi-post-login #tab-home .team-home-grid{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:9px}
+}
+@media(max-width:699px){
+ #rcCashFlow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #homeSalesChart .rc-price{display:none}
+ #homeSalesChart .home-sales-day{grid-template-rows:72px auto}
+ .rc-flow{padding:12px}
+ #tab-home .team-home-welcome .btn{padding-inline:11px}
+ #menuManagerList button{min-width:32px;padding-inline:5px}
+}

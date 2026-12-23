@@ -102,6 +102,10 @@ function writeBackup(body, archive, changes) {
   if (!properties.getProperty("RAVI_STORAGE_FOLDER_ID")) {
     properties.setProperty("RAVI_STORAGE_FOLDER_ID", folder.getId());
   }
+  if (archive) {
+    const day = new Date(Date.now() + 330 * 60000).toISOString().slice(0,10);
+    body = {...body, backupFileName: "TakenCafe_AutoBackup_" + day + ".json"};
+  }
   const jsonStr = JSON.stringify(body);
   const liveFiles = folder.getFilesByName(LIVE_FILE);
   if (body.exportSettings?.backgroundReports) {
@@ -291,7 +295,7 @@ function raviReply(data) {
 }
 
 function doGet(e) {
-  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true });
+  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true, staffDailyBackupV1:true, shiftReviewV1:true });
 }
 
 function raviEqual(left, right) {
@@ -875,7 +879,7 @@ function raviStaffSync(req, punchOutEpoch) {
       merged.shopEntries = (merged.shopEntries || []).map(row => receiptsById.get(row.uid) || row);
     }
     if (JSON.stringify(merged) !== JSON.stringify(current) || PropertiesService.getScriptProperties().getProperty("RAVI_SHEET_DIRTY")) {
-      writeBackup(merged, false, current.empty ? undefined : changes);
+      writeBackup(merged, true, current.empty ? undefined : changes);
     }
     current = merged;
   }
@@ -913,7 +917,7 @@ function raviFinishPunchOut(props, signOut) {
 function raviChangeShift(req,props){
   const role=raviRole(props,req.id), owner=["primary","co-owner"].includes(role), current=readBackup(), rows=current.attendance||[], own=raviOwnAttendance(current,req.id), now=Date.now();
   if(req.direction==="in"){
-    if(own.some(a=>!a.outTimestamp&&a.loginPunch!==true&&a.date===raviMessageDay()))return raviReply({ok:false,reason:"shift-active"});
+    if(own.some(a=>!a.outTimestamp&&a.loginPunch!==true&&(a.date===raviMessageDay()||(now>=a.inTimestamp&&now-a.inTimestamp<86400000))))return raviReply({ok:false,reason:"shift-active"});
     const row={uid:Utilities.getUuid(),serverShift:true,name:req.id,userId:req.id,role:owner?"Owner":role==="manager"?"Manager":"Staff",date:raviMessageDay(),inTimestamp:now,inTime:Utilities.formatDate(new Date(now),"Asia/Kolkata","hh:mm a"),outTimestamp:0,outTime:"",duration:"",device:String(req.deviceLabel||"Device").slice(0,32),actorName:req.id,updatedAt:now};
     current.attendance=[row,...rows];writeBackup(current,true);return raviReply({ok:true,ownAttendance:raviOwnAttendance(current,req.id),changed:[row]});
   }

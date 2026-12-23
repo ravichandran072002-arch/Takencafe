@@ -20,7 +20,7 @@ const RaviCloud = (() => {
     "}",
     "",
     "function doGet(e) {",
-    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true });",
+    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true, staffDailyBackupV1:true, shiftReviewV1:true });",
     "}",
     "",
     "function raviEqual(left, right) {",
@@ -604,7 +604,7 @@ const RaviCloud = (() => {
     "      merged.shopEntries = (merged.shopEntries || []).map(row => receiptsById.get(row.uid) || row);",
     "    }",
     "    if (JSON.stringify(merged) !== JSON.stringify(current) || PropertiesService.getScriptProperties().getProperty(\"RAVI_SHEET_DIRTY\")) {",
-    "      writeBackup(merged, false, current.empty ? undefined : changes);",
+    "      writeBackup(merged, true, current.empty ? undefined : changes);",
     "    }",
     "    current = merged;",
     "  }",
@@ -642,7 +642,7 @@ const RaviCloud = (() => {
     "function raviChangeShift(req,props){",
     "  const role=raviRole(props,req.id), owner=[\"primary\",\"co-owner\"].includes(role), current=readBackup(), rows=current.attendance||[], own=raviOwnAttendance(current,req.id), now=Date.now();",
     "  if(req.direction===\"in\"){",
-    "    if(own.some(a=>!a.outTimestamp&&a.loginPunch!==true&&a.date===raviMessageDay()))return raviReply({ok:false,reason:\"shift-active\"});",
+    "    if(own.some(a=>!a.outTimestamp&&a.loginPunch!==true&&(a.date===raviMessageDay()||(now>=a.inTimestamp&&now-a.inTimestamp<86400000))))return raviReply({ok:false,reason:\"shift-active\"});",
     "    const row={uid:Utilities.getUuid(),serverShift:true,name:req.id,userId:req.id,role:owner?\"Owner\":role===\"manager\"?\"Manager\":\"Staff\",date:raviMessageDay(),inTimestamp:now,inTime:Utilities.formatDate(new Date(now),\"Asia/Kolkata\",\"hh:mm a\"),outTimestamp:0,outTime:\"\",duration:\"\",device:String(req.deviceLabel||\"Device\").slice(0,32),actorName:req.id,updatedAt:now};",
     "    current.attendance=[row,...rows];writeBackup(current,true);return raviReply({ok:true,ownAttendance:raviOwnAttendance(current,req.id),changed:[row]});",
     "  }",
@@ -2162,5 +2162,5 @@ const RaviCloud = (() => {
     refreshOwnerPanel();
   }
 
-  return { init, owner, staff, opsAction:async(action,fields)=>{const c=staffConnection;if(!c||!staffActive())throw Error("Sign in as staff first.");return request(c.endpoint,action,{...fields,id:c.id,...c.credentials});}, requestBillCancellation, syncInbox, staffMessage, changeShift, remoteShiftReady:()=>Array.isArray(staffConnection?.ownAttendance), ownAttendance:()=>staffConnection?.ownAttendance||[], activeShift:()=>staffConnection?.ownAttendance?.find(isCurrentManualShift)||null, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerDrawer: () => staffConnection?.managerDrawer, managerReport:()=>staffConnection?.managerReport||[], managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
+  return { init, owner, staff, opsAction:async(action,fields)=>{const c=staffConnection;if(!c||!staffActive())throw Error("Sign in as staff first.");return request(c.endpoint,action,{...fields,id:c.id,...c.credentials});}, requestBillCancellation, syncInbox, staffMessage, changeShift, remoteShiftReady:()=>Array.isArray(staffConnection?.ownAttendance), ownAttendance:()=>staffConnection?.ownAttendance||[], isThisSession:d=>d.session===sessionDevice, activeShift:()=>staffConnection?.ownAttendance?.find(isCurrentManualShift)||null, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerDrawer: () => staffConnection?.managerDrawer, managerReport:()=>staffConnection?.managerReport||[], managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
 })();
