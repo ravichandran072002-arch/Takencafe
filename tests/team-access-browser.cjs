@@ -567,6 +567,7 @@ const server=http.createServer((r,s)=>{
     if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(width>=1200 ? result.primary[0].x>=result.nav.x+result.nav.w&&result.primary[0].bottom<=height : result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}
     if(tab==='pos'&&width<=840){assert.ok(result.liveBar.bottom<=result.nav.y,'Mobile bill bar overlaps nav');}
     if(panel==='users'){assert.equal(result.permissions.length,0);assert.ok(result.heading.includes('Manage existing users'));}
+    if(tab==='home' && mode==='day'){const banner=await p.locator('#tab-home .team-home-welcome').evaluate(e=>getComputedStyle(e).backgroundImage);assert.ok(banner.includes('rgb(186, 16, 53)'),banner);}
     console.log('UI_AUDIT',width,mode,tab,panel||'',JSON.stringify(result));
     if(['home','pos','settings','more','summary'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
    }
