@@ -1268,3 +1268,16 @@ html[data-theme="dark"] #appLoginScreen {background:#0b1220;--card:#182438;--inp
 #tab-more .team-home-stack button.card:focus-visible,#rcToolsSearch:focus-visible{outline:2px solid #efa348;outline-offset:2px}
 .rc-tools-col:not(:has(.home-group:not(.rc-filtered))){display:none}
 @media(max-width:699px){#rcToolsSearch{width:100%}.shop-tool-groups{gap:22px}}
+/* Team Access */
+.station-top, .station-row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.station-top h3 {margin:0}
+.station-tabs {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border:1px solid var(--border);border-radius:14px}
+.station-tabs button,.station-top .mini-btn,.station-row .mini-btn {min-height:44px;min-width:76px;width:auto;padding:8px 14px;border-radius:10px}
+.station-tabs button {background:transparent;color:var(--text);border:0;font-weight:600}
+.station-tabs button[aria-pressed=true] {color:#142036;background:#ffb866}
+#teamDeviceList h4 {margin:19px 0 8px;overflow-wrap:anywhere}
+#teamDeviceList .station-row {padding:13px;margin:6px 0;border:1px solid var(--border);border-radius:14px}
+.station-row div {overflow-wrap:anywhere;min-width:0;font-weight:600}
+.station-row small {display:block;font-size:13px;line-height:1.5;color:var(--muted);font-weight:400}
+.station-row>small,.station-row .mini-btn {flex:none}
+#billRecovery {font-size:14px;padding:10px;border:1px solid #e99f45;border-radius:10px}

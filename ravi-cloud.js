@@ -11,6 +11,19 @@ const RaviCloud = (() => {
   let syncingStaff = false;
   let localMenu;
   let sessionDevice=crypto.randomUUID();
+  const installations=new Map();
+  function installationId(endpoint) {
+    if (installations.has(endpoint)) return installations.get(endpoint);
+    const key="tc_station:"+endpoint;
+    let value=safeStorageGet(key,"");
+    if (!/^[a-f0-9-]{36}$/.test(value)) {
+      value=crypto.randomUUID();
+      safeStorageSet(key,value);
+    }
+    installations.set(endpoint,value);
+    return value;
+  }
+  const supportedStations=new Set();
 
   const server = [
     "const RAVI_PROTOCOL = \"ravi-cloud-v2\";",
@@ -20,7 +33,7 @@ const RaviCloud = (() => {
     "}",
     "",
     "function doGet(e) {",
-    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true, staffDailyBackupV1:true, shiftReviewV1:true });",
+    "  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true, staffDailyBackupV1:true, shiftReviewV1:true, stationV6:true });",
     "}",
     "",
     "function raviEqual(left, right) {",
@@ -437,6 +450,10 @@ const RaviCloud = (() => {
     "    const deleted = new Set(tombstones ? [...(saved[tombstones] || []), ...(incoming[tombstones] || [])].map(String) : []);",
     "    if (tombstones) merged[tombstones] = [...deleted].map(id => field === \"menu\" && /^\\d+$/.test(id) ? Number(id) : id);",
     "    if (!(field in saved) && !(field in incoming)) continue;",
+    "    if (field === \"bills\" && !incoming.bills?.length && !deleted.size && Array.isArray(saved.bills)) {",
+    "      merged.bills = saved.bills;",
+    "      continue;",
+    "    }",
     "    const rows = new Map();",
     "    for (const row of [...(saved[field] || []), ...(incoming[field] || [])]) {",
     "      const id = String(identify(row));",
@@ -528,29 +545,59 @@ const RaviCloud = (() => {
     "  return true;",
     "}",
     "",
+    "function debitBatches(balance, units) {",
+    "  const parts = [];",
+    "  for (const batch of balance.batches || []) {",
+    "    if (units <= 0) break;",
+    "    const used = Math.min(units,batch.left);",
+    "    if (used > 0) {",
+    "      batch.left -= used;",
+    "      balance.quantity -= used;",
+    "      units -= used;",
+    "      parts.push({batch,used});",
+    "    }",
+    "  }",
+    "  if (units>0) balance.quantity=Math.max(0,balance.quantity-units);",
+    "  return parts;",
+    "}",
     "function stockBalances(entries, bills, cancellations=[]) {",
-    "  const items = new Map();",
+    "  const balances = new Map(), events = [];",
     "  for (const row of entries) {",
     "    if (row.kind !== \"stock\" || !Number.isSafeInteger(row.menuItemId)) continue;",
-    "    const balance = items.get(row.menuItemId) || { quantity: 0, batches: [], name: row.note };",
-    "    balance.batches.push({ at: row.updatedAt, quantity: row.amount });",
-    "    items.set(row.menuItemId, balance);",
+    "    if (!balances.has(row.menuItemId)) balances.set(row.menuItemId,{quantity:0,name:row.note,batches:[]});",
+    "    events.push({at:row.updatedAt, row, order:0});",
     "  }",
-    "  const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));",
-    "  for (const bill of bills) {",
-    "    for (const item of bill.items || []) {",
-    "      for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]){const id=Number(part.id),qty=part.qty*item.qty;if(!items.has(id))continue;if(!movements.has(id))movements.set(id,[]);movements.get(id).push({at:bill.timestamp,quantity:qty});if(returned.has(raviBillKey(bill)))movements.get(id).push({at:returned.get(raviBillKey(bill)),quantity:qty,stock:true});}",
+    "  if(!balances.size)return {};",
+    "  const returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));",
+    "  for (const sale of bills) {",
+    "    if (sale.syncIssue) continue;",
+    "    const back=returned.get(String(sale.uid||sale.billNo));",
+    "    for (const item of sale.items || []) {",
+    "      for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]) {",
+    "        const balance=balances.get(Number(part.id));",
+    "        if(!balance)continue;",
+    "        const movement={at:sale.timestamp,qty:part.qty*item.qty,balance,order:1};",
+    "        events.push(movement);",
+    "        if(back)events.push({at:back,restore:movement,order:2});",
+    "      }",
     "    }",
     "  }",
-    "  for (const [id, balance] of items) {",
-    "    const events = balance.batches.map(batch => ({ ...batch, stock: true })).concat(movements.get(id) || []);",
-    "    events.sort((a, b) => a.at - b.at || Number(Boolean(b.stock)) - Number(Boolean(a.stock)));",
-    "    for (const event of events) {",
-    "      balance.quantity = event.stock ? balance.quantity + event.quantity : Math.max(0, balance.quantity - event.quantity);",
-    "    }",
-    "    delete balance.batches;",
+    "  // Consume oldest received stock first. Returns restore the original lots.",
+    "  events.sort((a,b)=>a.at-b.at||a.order-b.order);",
+    "  for(const event of events){",
+    "    if(event.row){",
+    "      const row=event.row,balance=balances.get(row.menuItemId);",
+    "      balance.quantity+=row.amount;",
+    "      balance.batches.push({uid:row.uid,left:row.amount});",
+    "    }else if(event.restore){",
+    "      const {balance,qty,parts=[]}=event.restore;",
+    "      let untracked=qty;",
+    "      for(const {batch,used} of parts){batch.left+=used;untracked-=used;}",
+    "      if(untracked>0)balance.batches.push({uid:\"returned\",left:untracked});",
+    "      balance.quantity+=qty;",
+    "    }else event.parts=debitBatches(event.balance,event.qty);",
     "  }",
-    "  return Object.fromEntries(items);",
+    "  return Object.fromEntries(balances);",
     "}",
     "",
     "function raviOwnerData(data, role) {",
@@ -563,19 +610,68 @@ const RaviCloud = (() => {
     "}",
     "",
     "function raviMessageToday(row, today) {",
-    "  return row.kind === \"message\" && !row.clearedAt;",
+    "  return row.kind === \"message\" && !row.clearedAt && row.date === today;",
     "}",
     "",
     "function raviMessageDay() {",
     "  return Utilities.formatDate(new Date(), \"Asia/Kolkata\", \"dd/MM/yyyy\");",
     "}",
     "",
+    "// Immutable sales are appended by raviMergeBackup. A lost cursor or changed",
+    "// prefix falls back to the complete authorized list. Never trust a client ID",
+    "// to select which cashier's rows leave the shop.",
+    "function raviSalePage(rows, cursor, day) {",
+    "  const count = cursor && cursor.count;",
+    "  const start = Number.isSafeInteger(count) && count > 0 && count <= rows.length",
+    "    && cursor.day === day && cursor.tail === raviBillKey(rows[count - 1])",
+    "    && cursor.first === raviBillKey(rows[0]) ? count : 0;",
+    "  return { rows: rows.slice(start), cursor: { count: rows.length, day,",
+    "    first: rows.length ? raviBillKey(rows[0]) : \"\", tail: rows.length ? raviBillKey(rows[rows.length - 1]) : \"\" } };",
+    "}",
+    "function raviOwnerPage(req, current, role) {",
+    "  const data = raviOwnerData(current, role);",
+    "  if (req.stationV6 !== true) return {data};",
+    "  const page = raviSalePage(data.bills || [], req.billCursor, \"owner\");",
+    "  data.billOffset = page.cursor.count - page.rows.length;",
+    "  data.bills = page.rows;",
+    "  return {data, billCursor: page.cursor};",
+    "}",
+    "function raviOwnDay(req, current, role, day) {",
+    "  if (req.stationV6 !== true || ![\"manager\",\"staff\"].includes(role)) return {};",
+    "  const rows = (current.bills || []).filter(b => b.date === day &&",
+    "    String(b.uid || \"\").startsWith(\"s:\" + req.id + \":\") && b.billedBy === req.id);",
+    "  const page = raviSalePage(rows, req.billCursor, day);",
+    "  const ownBills = page.rows.map(({discountApproval, cloud, items, ...sale}) => ({",
+    "    ...sale, items: (items || []).map(({unitCost,recipe,cost,...item}) => item)",
+    "  }));",
+    "  return {ownBills, billCursor: page.cursor};",
+    "}",
+    "",
+    "// Only clients which understand explicit per-row rejections can opt in.",
+    "// Older clients must not mark a rejected sale as uploaded.",
+    "function raviAcceptSales(current, incoming, rejected) {",
+    "  if (!incoming.some(b => b?.mode===\"Platform\" || [\"Swiggy\",\"Zomato\"].includes(b?.type))) {",
+    "    if (incoming.some(b=>!b || !raviBillKey(b))) throw Error(\"Invalid bill\");",
+    "    return incoming;",
+    "  }",
+    "  const known = new Set((current.bills || []).map(raviBillKey));",
+    "  const key = b => b.type + \":\" + String(b.customer || \"\").trim().toLowerCase();",
+    "  const refs = new Set((current.bills || []).filter(b => b.mode === \"Platform\").map(key));",
+    "  return incoming.filter(b => {",
+    "    if (!b || !raviBillKey(b)) throw Error(\"Invalid bill\");",
+    "    if (known.has(raviBillKey(b))) return true;",
+    "    if (b.mode !== \"Platform\" && ![\"Swiggy\",\"Zomato\"].includes(b.type)) return true;",
+    "    const reason = raviPlatformConflict({bills:[]}, [b]) || (refs.has(key(b)) ? \"platform-duplicate\" : \"\");",
+    "    if (reason) { rejected.push({uid:raviBillKey(b), reason}); return false; }",
+    "    refs.add(key(b)); known.add(raviBillKey(b)); return true;",
+    "  });",
+    "}",
     "function raviStaffSync(req, punchOutEpoch) {",
     "  const props = PropertiesService.getScriptProperties();",
     "  const role = raviRole(props, req.id);",
     "  const permissions = role === \"manager\" ? raviPermissionsFor(props,req.id) : {};",
     "  const canMessages = role !== \"manager\" || permissions.shiftMessages;",
-    "  const bills = raviStaffRows(req.bills, req.id, \"bills\");",
+    "  let bills = raviStaffRows(req.bills, req.id, \"bills\");",
     "  let attendance = raviStaffRows(req.attendance, req.id, \"attendance\");",
     "  const expensePermissionDenied=role===\"manager\"&&!permissions.addExpenses;",
     "  const expenses = expensePermissionDenied?[]:raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, \"expenses\");",
@@ -585,7 +681,12 @@ const RaviCloud = (() => {
     "    && row.punchOutSignout?.id === req.id && row.punchOutSignout.previous === punchOutEpoch",
     "    && raviShiftIdentity(row) === req.id)?.punchOutSignout;",
     "  if (raviFinishPunchOut(props, pendingSignout)) return raviReply({ok:false,reason:\"revoked\",shiftEnded:true});",
-    "  const platformConflict=raviPlatformConflict(current,bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});",
+    "  const rejectedBills = [];",
+    "  if (req.stationV6 === true && bills.length) bills = raviAcceptSales(current, bills, rejectedBills);",
+    "  else if (bills.length) {",
+    "    const platformConflict = raviPlatformConflict(current,bills);",
+    "    if (platformConflict) return raviReply({ok:false,reason:platformConflict});",
+    "  }",
     "  for(const bill of bills){const cfg=Number.isSafeInteger(bill.opsRevision)?(raviOpsConfig(current.opsConfig).revision===bill.opsRevision?raviOpsConfig(current.opsConfig):(current.opsConfigHistory||[]).find(c=>c.revision===bill.opsRevision)):null;",
     "    if(!(current.bills||[]).some(b=>b.uid===bill.uid)&&cfg?.flags.discountGuard&&bill.discount>cfg.discountLimit){const a=(current.opsDiscountApprovals||[]).find(x=>x.token===bill.discountApproval&&x.billUid===bill.uid&&x.actor===req.id&&x.discount===bill.discount&&x.total===bill.total&&x.sub===bill.sub&&x.at<=bill.timestamp&&x.expires>=bill.timestamp);if(!a)return raviReply({ok:false,reason:\"discount-unapproved\"});}",
     "    bill.items=raviOpsCostedItems(bill.items,current);if(bill.orderId&&!(current.opsOrders||[]).some(o=>o.id===bill.orderId&&o.actor===req.id))delete bill.orderId;}",
@@ -613,7 +714,7 @@ const RaviCloud = (() => {
     "  const receiptShop = shop ? { name: shop.name, address:shop.address,phone:shop.phone,gstin:shop.gstin,upi:shop.upi,fssai:shop.fssai,receiptLogo:shop.receiptLogo,receiptFooter:shop.receiptFooter,receiptQr:shop.receiptQr,holdBills:shop.holdBills,kitchenOrder:shop.kitchenOrder } : undefined;",
     "  const shopEntries = (current.shopEntries || []).filter(row => row.kind === \"stock\"",
     "    || (canMessages && raviMessageToday(row, today) && (row.recipient === req.id || row.by===req.id)));",
-    "  return raviReply({ ok: true, role, managerPermissions: permissions, expensePermissionDenied, ownAttendance:raviOwnAttendance(current,req.id), ...(permissions.salesReports?{managerReport:raviManagerReport(current)}:{}),",
+    "  return raviReply({ ok: true, role, rejectedBills, ...raviOwnDay(req,current,role,today), managerPermissions: permissions, expensePermissionDenied, ownAttendance:raviOwnAttendance(current,req.id), ...(permissions.salesReports?{managerReport:raviManagerReport(current)}:{}),",
     "    ...(permissions.staffAttendance ? { managerAttendance: current.attendance || [] } : {}),",
     "    ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current), managerDrawer: raviDrawerSummary(current) } : {}),",
     "    ...((permissions.shiftMessages || permissions.staffAttendance) ? { managerRecipients: props.getKeys().filter(k => k.startsWith(\"staff:\")).map(k => k.slice(6)).filter(id => [\"staff\",\"manager\"].includes(raviRole(props,id)) && !props.getProperty(\"revoked:\"+id)) } : {}),",
@@ -841,14 +942,43 @@ const RaviCloud = (() => {
     "      if (verified) {",
     "        const key = /^[a-f0-9-]{36}$/.test(req.sessionDevice || \"\") ? \"session:\" + req.id + \":\" + req.sessionDevice : \"\";",
     "        const previous = key ? JSON.parse(props.getProperty(key) || \"null\") : null;",
+    "        if (req.action === \"staff.login\" && [\"staff\",\"owner\"].includes(req.loginMode)) {",
+    "          const owner = [\"primary\",\"co-owner\"].includes(raviRole(props, req.id));",
+    "          if (owner !== (req.loginMode===\"owner\")) return raviReply({ok:false,reason:owner?\"choose-owner\":\"choose-staff\"});",
+    "        }",
+    "        if (req.action === \"device.end\") {",
+    "          if (previous && !previous.revoked) {",
+    "            const endedAt = Date.now();",
+    "            props.setProperty(key, JSON.stringify({...previous, revoked:true, endedAt}));",
+    "            if ([\"staff\",\"manager\"].includes(raviRole(props,req.id))) {",
+    "              raviSaveStaffActivity(props,{id:req.id,events:[{uid:req.sessionDevice,kind:\"logout\",at:endedAt}]});",
+    "            }",
+    "          }",
+    "          return raviReply({ok:true});",
+    "        }",
     "        const shiftEnded = Boolean(punchOutEpoch && previous?.punchOutEpoch !== punchOutEpoch);",
     "        if (req.action !== \"staff.login\" && (previous?.revoked || shiftEnded)) {",
     "          return raviReply({ok:false,reason:\"revoked\",...(shiftEnded?{shiftEnded:true}:{})});",
     "        }",
     "        if (key && (req.action===\"staff.login\" || !previous || Date.now()-previous.lastSeen>60000)) {",
-    "          props.setProperty(key,JSON.stringify({id:req.id,session:req.sessionDevice,label:String(req.deviceLabel||\"Device\").slice(0,40),lastSeen:Date.now(),revoked:false,punchOutEpoch}));",
-    "          const old=props.getKeys().filter(k=>k.startsWith(\"session:\"+req.id+\":\")).map(k=>[k,JSON.parse(props.getProperty(k)||\"{}\")]).sort((a,b)=>b[1].lastSeen-a[1].lastSeen);",
-    "          for(const [k,v] of old.slice(30))if(Date.now()-v.lastSeen>86400000)props.deleteProperty(k);",
+    "          const installation = /^[a-f0-9-]{36}$/.test(req.installation || \"\") ? req.installation : \"\";",
+    "          const now = Date.now();",
+    "          const record = {id:req.id,session:req.sessionDevice,label:String(req.deviceLabel||\"Device\").slice(0,40),",
+    "            lastSeen:now,startedAt:previous?.startedAt||now,revoked:false,punchOutEpoch,installation};",
+    "          props.setProperty(key, JSON.stringify(record));",
+    "          if (req.action === \"staff.login\") {",
+    "            const all=props.getProperties();",
+    "            const old=Object.keys(all).filter(k=>k.startsWith(\"session:\"+req.id+\":\")&&k!==key)",
+    "              .map(k=>[k,JSON.parse(all[k])]).sort((a,b)=>b[1].lastSeen-a[1].lastSeen);",
+    "            for(const [i,[k,v]] of old.entries()) {",
+    "              if (installation && v.installation === installation && !v.revoked) {",
+    "                props.setProperty(k,JSON.stringify({...v,revoked:true,endedAt:now}));",
+    "              } else if (i>=29 && now-v.lastSeen>86400000 && v.revoked) {",
+    "                // Do not erase revocation markers for recent sessions.",
+    "                if (now-v.lastSeen>30*86400000) props.deleteProperty(k);",
+    "              } else if (i>=29 && now-v.lastSeen>86400000 && !v.revoked) props.deleteProperty(k);",
+    "            }",
+    "          }",
     "        }",
     "      }",
     "      if(req.action===\"inbox.state\"){",
@@ -918,17 +1048,24 @@ const RaviCloud = (() => {
     "        return raviReply({ ok: true, permissions });",
     "      }",
     "      if(req.action===\"device.list\"){",
-    "        const devices=props.getKeys().filter(k=>k.startsWith(\"session:\")).map(k=>JSON.parse(props.getProperty(k)||\"{}\")).filter(d=>d.id&&d.lastSeen>Date.now()-30*86400000).sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,100);",
-    "        const epochs = new Map();",
-    "        return raviReply({ok:true,devices:devices.map(({punchOutEpoch,...device})=>{",
-    "          if (!epochs.has(device.id)) epochs.set(device.id,props.getProperty(raviPunchOutEpochKey(device.id)));",
-    "          const epoch = epochs.get(device.id);",
-    "          return {...device,revoked: device.revoked || Boolean(epoch && punchOutEpoch !== epoch)};",
-    "        })});",
+    "        const all = props.getProperties(), now = Date.now();",
+    "        const devices = Object.keys(all).filter(k => k.startsWith(\"session:\")).map(k=>JSON.parse(all[k]))",
+    "          .filter(d => d.id && d.lastSeen > now-30*86400000).sort((a,b)=>b.lastSeen-a.lastSeen);",
+    "        const recent=[],history=[],seen=new Set();",
+    "        for(const {punchOutEpoch,installation,...d} of devices) {",
+    "          const epoch=all[raviPunchOutEpochKey(d.id)];",
+    "          const revoked=!!(d.revoked || (epoch && punchOutEpoch!==epoch) || all[\"revoked:\"+d.id] || !all[\"staff:\"+d.id]);",
+    "          const group=d.id+\":\"+(installation||d.session);",
+    "          const current=d.session===req.sessionDevice && d.id===req.id;",
+    "          const historical=revoked || seen.has(group) || (!current && now-d.lastSeen>5*60000);",
+    "          const item={...d,revoked,current,historical,code:(installation||d.session).slice(0,6).toUpperCase()};",
+    "          if(!historical) { recent.push(item); seen.add(group); } else history.push(item);",
+    "        }",
+    "        return raviReply({ok:true,devices:recent.concat(history).slice(0,100)});",
     "      }",
     "      if(req.action===\"device.logout\"){",
     "        if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(req.target||\"\")||! /^[a-f0-9-]{36}$/.test(req.sessionDeviceTarget||\"\")||req.target===req.id||(role!==\"primary\"&&[\"primary\",\"co-owner\"].includes(raviRole(props,req.target))))return raviReply(bad);",
-    "        const key=\"session:\"+req.target+\":\"+req.sessionDeviceTarget,d=JSON.parse(props.getProperty(key)||\"null\");if(!d)return raviReply(bad);props.setProperty(key,JSON.stringify({...d,revoked:true}));return raviReply({ok:true});",
+    "        const key=\"session:\"+req.target+\":\"+req.sessionDeviceTarget,d=JSON.parse(props.getProperty(key)||\"null\");if(!d)return raviReply(bad);props.setProperty(key,JSON.stringify({...d,revoked:true,endedAt:Date.now()}));return raviReply({ok:true});",
     "      }",
     "      if (req.action === \"owner.check\") return raviReply({ ok: true, role, canBootstrap: !accountLogin });",
     "      if (req.action.startsWith(\"storage.\")) {",
@@ -974,7 +1111,7 @@ const RaviCloud = (() => {
     "        writeBackup(current, false);",
     "        return raviReply({ ok: true, folderName: folder.getName(), folderId: folder.getId() });",
     "      }",
-    "      if (req.action === \"backup.read\") return raviReply({ ok: true, data: raviOwnerData(readBackup(), role) });",
+    "      if (req.action === \"backup.read\") return raviReply({ ok: true, ...raviOwnerPage(req, readBackup(), role) });",
     "      if (req.action === \"staff.list\") {",
     "        const ids = props.getKeys().filter(key => key.startsWith(\"staff:\")).map(key => key.slice(6)).sort();",
     "        const roles = Object.fromEntries(ids.map(id => [id, raviRole(props, id)]));",
@@ -1015,7 +1152,11 @@ const RaviCloud = (() => {
     "          for(const key of [\"receiptQr\",\"holdBills\",\"kitchenOrder\"])if(key in data.settings&&typeof data.settings[key]!==\"boolean\")delete data.settings[key];",
     "        }",
     "        const current = readBackup();",
-    "        if(Array.isArray(data.bills)){const platformConflict=raviPlatformConflict(current,data.bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});}",
+    "        const rejectedBills = [];",
+    "        if (Array.isArray(data.bills)) {",
+    "          if (req.stationV6 === true) data.bills = raviAcceptSales(current, data.bills, rejectedBills);",
+    "          else { const reason = raviPlatformConflict(current,data.bills); if (reason) return raviReply({ok:false,reason}); }",
+    "        }",
     "        delete data.ops;delete data.opsConfig;delete data.opsEntries;delete data.opsOrders;delete data.opsConfigHistory;delete data.opsDiscountApprovals;",
     "        delete data.billCancellations;",
     "        delete data.deletedBillIds; // New cancellation flow preserves bills; legacy tombstones already stored remain.",
@@ -1048,10 +1189,10 @@ const RaviCloud = (() => {
     "          .map(row => raviMessageToday(row, today) && clearedMessages.has(row.uid) ? { ...row, clearedAt: Date.now() } : row);",
     "        const fields = new Set([...Object.keys(current), ...Object.keys(merged)]);",
     "        fields.delete(\"syncedAt\");",
-    "        const changed = [...fields].some(field => JSON.stringify(current[field]) !== JSON.stringify(merged[field]));",
+    "        const changed = [...fields].some(field => current[field] !== merged[field] && JSON.stringify(current[field]) !== JSON.stringify(merged[field]));",
     "        if (changed || props.getProperty(\"RAVI_SHEET_DIRTY\")) writeBackup(merged, true);",
     "        const reportPending=props.getProperty(\"RAVI_SHEET_DIRTY\")===\"1\"||props.getProperty(\"RAVI_REPORT_REVISION\")!==props.getProperty(\"RAVI_REPORT_EXPORTED_REVISION\");",
-    "        return raviReply({ ok: true, reportPending, data: raviOwnerData(merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty(\"RAVI_STAFF_ACTIVITY\") || \"[]\") });",
+    "        return raviReply({ ok: true, reportPending, rejectedBills, ...raviOwnerPage(req, merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty(\"RAVI_STAFF_ACTIVITY\") || \"[]\") });",
     "      }",
     "",
     "      const target = accountLogin ? req.target : req.id;",
@@ -1216,6 +1357,8 @@ const RaviCloud = (() => {
       if (protocolCache.get(endpoint) === entry) protocolCache.delete(endpoint);
       throw error;
     }
+    if (info.stationV6) supportedStations.add(endpoint);
+    if (action==="device.end" && !info.stationV6) return {};
     if (action === "staff.activity" && info.staffActivity !== true) {
       return { unsupported: true };
     }
@@ -1237,7 +1380,7 @@ const RaviCloud = (() => {
     const options = {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ protocol, action, ...fields, sessionDevice: requestDevice, deviceLabel: DEVICE_LABEL })
+      body: JSON.stringify({ protocol, action, ...fields, stationV6:true, installation:installationId(endpoint), sessionDevice: requestDevice, deviceLabel: DEVICE_LABEL })
     };
     const timeoutMs = action === "storage.configure" ? 60000 : action === "staff.login" ? 30000 : 15000;
     let ok, result;
@@ -1271,6 +1414,8 @@ const RaviCloud = (() => {
         error.revoked = true;
         throw error;
       }
+      if (result?.reason === "choose-owner") throw Error("Choose Owner Login for this account.");
+      if (result?.reason === "choose-staff") throw Error("Choose Staff Login for this account.");
       if (result?.reason === "pending-approval") throw Error("Ask the Owner to approve your staff PIN, then tap Login again.");
       if (result?.reason === "pin-locked") throw Error("Too many incorrect PINs. Try again later or ask the Owner to reset your PIN.");
       if (result?.reason === "owner-sets-pin") throw Error("Ask the primary Owner to set your Staff PIN.");
@@ -1324,7 +1469,7 @@ const RaviCloud = (() => {
     return pinDevices().find(device => device.endpoint === endpoint && device.id === id)?.token;
   }
 
-  async function staff(endpoint, id, secret, method) {
+  async function staff(endpoint, id, secret, method, loginMode="owner") {
     if (!staffId.test(id)) throw Error("Use the online Login ID exactly as your Owner created it, without spaces.");
     let credentials;
     if (method === "pin") {
@@ -1337,7 +1482,7 @@ const RaviCloud = (() => {
       }
       credentials = { password: secret };
     }
-    const result = await request(endpoint, "staff.login", { id, ...credentials });
+    const result = await request(endpoint, "staff.login", { id, ...credentials, loginMode });
     if (result.staffId !== id) throw Error("The shop returned an invalid sign-in response.");
     return { ...result, credentials };
   }
@@ -1481,7 +1626,29 @@ const RaviCloud = (() => {
     const connection=staffConnection;if(!connection||!navigator.onLine)throw Error("Connect to internet for cross-device attendance.");
     if(shiftBusy)throw Error("Attendance update already in progress.");
     shiftBusy=true;
-    try{const result=await request(connection.endpoint,"staff.shift",{id:connection.id,...connection.credentials,direction,uid});
+    try{
+      if(direction==="out"){
+        if (isOnlineOwner()) {
+          await syncNowBothWays(false);
+          if (isSyncing || !["synced","review"].includes(byId("gdriveSyncLog").dataset.state)) throw Error("Finish syncing the counter before Punch Out.");
+        } else {
+          while (bills.some(row=>queuedSale(row,connection))) {
+            if (syncingStaff) {
+              const started=Date.now();
+              while(syncingStaff && Date.now()-started<16000) await new Promise(resolve=>setTimeout(resolve,100));
+              if(connection!==staffConnection)return;
+              if(syncingStaff)throw Error("Still syncing. Wait for Synced before Punch Out.");
+              continue;
+            }
+            const count=bills.filter(row=>queuedSale(row,connection)).length;
+            await syncStaff();
+            if(connection!==staffConnection)return;
+            if(bills.filter(row=>queuedSale(row,connection)).length>=count) throw Error("Pending bills are safe on this device. Sync before Punch Out.");
+          }
+        }
+      }
+      if (staffConnection!==connection)return;
+      const result=await request(connection.endpoint,"staff.shift",{id:connection.id,...connection.credentials,direction,uid});
       if(staffConnection!==connection)return;
       if(isOnlineOwner()&&Array.isArray(result.changed)){const map=new Map(attendance.map(a=>[a.uid,a]));for(const row of result.changed)map.set(row.uid,row);attendance=[...map.values()];safeStorageSet("tc_attendance",attendance);}
       mergeOwnAttendance(connection,result.ownAttendance);
@@ -1575,7 +1742,7 @@ const RaviCloud = (() => {
   }
 
   function updateMessageAlertButton() {
-    byId("enableMessageAlerts").hidden = true;
+    byId("enableMessageAlerts").hidden = !(phoneNotifications() && staffActive());
   }
 
   async function notifyStaffMessages(connection, entries) {
@@ -1584,7 +1751,7 @@ const RaviCloud = (() => {
     if ((await plugin.checkPermissions()).display !== "granted" || staffConnection !== connection) return;
     const storageKey = "tc_message_alerts:" + connection.endpoint + ":" + connection.id;
     const seen = new Set(safeStorageGet(storageKey, []));
-    const messages = entries.filter(row => row.kind === "message" && row.recipient === connection.id)
+    const messages = entries.filter(row => row.kind === "message" && row.recipient === connection.id && activeShopMessage(row,connection.id) && !row.seenAt)
       .sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 100);
     const fresh = messages.filter(row => !seen.has(row.uid));
     if (!fresh.length) return;
@@ -1597,6 +1764,35 @@ const RaviCloud = (() => {
     safeStorageSet(storageKey, messages.map(row => row.uid));
   }
 
+  function queuedSale(row,c) {
+    return !row.syncIssue && row.cloud?.id===c.id && row.cloud.endpoint===c.endpoint && row.cloud.uploadedAt!==(row.updatedAt||0);
+  }
+
+  async function acceptStaffBills(connection,remote,submitted) {
+    const rejected=new Map((remote.rejectedBills||[]).map(x=>[x.uid,x.reason]));
+    const changes=[];
+    for (const row of submitted) {
+      if (rejected.has(row.uid)) row.syncIssue=rejected.get(row.uid);
+      else row.cloud.uploadedAt=row.updatedAt||0;
+      changes.push(row);
+    }
+    if (remote.ownBills?.length) {
+      const local=new Map(bills.map(row=>[saleKey(row),row]));
+      for(const sale of remote.ownBills) {
+        if (!sale.uid?.startsWith("s:"+connection.id+":") || sale.billedBy!==connection.id) continue;
+        const existing=local.get(sale.uid);
+        if(existing?.cloud && existing.cloud.endpoint!==connection.endpoint)continue;
+        if(existing && !existing.syncIssue && existing.cloud?.id===connection.id && existing.cloud.uploadedAt===(existing.updatedAt||0))continue;
+        const row=restoreBillDateTime({...sale,cloud:{id:connection.id,endpoint:connection.endpoint,uploadedAt:sale.updatedAt||0}});
+        changes.push(row);local.set(row.uid,row);
+      }
+      if (changes.length) bills=[...local.values()].sort((a,b)=>b.timestamp-a.timestamp);
+    }
+    await saleStore.remote(changes);
+    if (remote.billCursor) connection.billCursor=remote.billCursor;
+    if (rejected.size) showToast("Delivery order needs review. Open Notifications.","warning");
+  }
+
   async function syncStaff() {
     const connection = staffConnection;
     if (!connection || syncingStaff || !navigator.onLine) return;
@@ -1606,18 +1802,20 @@ const RaviCloud = (() => {
     try {
       const batch = records => records.filter(record => record.cloud?.id === connection.id && record.cloud.endpoint === connection.endpoint
         && record.cloud.uploadedAt !== (record.updatedAt || 0)).slice(0, 25);
-      const billBatch = batch(bills);
+      const billBatch = bills.filter(row=>queuedSale(row,connection)).slice(0,25);
       const attendanceBatch = batch(attendance).filter(row=>!row.serverShift);
       const expenseBatch = connection.role==="manager"&&connection.permissions?.addExpenses===false?[]:batch(expenses);
       const stockBatch = batch(shopEntries);
 
-      const snapshots = [...billBatch, ...attendanceBatch].map(row => [row, row.updatedAt || 0]);
+      const snapshots = attendanceBatch.map(row => [row, row.updatedAt || 0]);
       const outgoing = records => records.map(({ cloud, ...row }) => row);
       const messageSeen = pendingMessageActions("seen", connection.endpoint, connection.id);
       const remote = await request(connection.endpoint, "staff.sync", {
-        id: connection.id, ...connection.credentials, bills: outgoing(billBatch), attendance: outgoing(attendanceBatch), expenses: outgoing(expenseBatch), stock: outgoing(stockBatch), messageSeen
+        id: connection.id, ...connection.credentials, billCursor:connection.billCursor, bills: outgoing(billBatch), attendance: outgoing(attendanceBatch), expenses: outgoing(expenseBatch), stock: outgoing(stockBatch), messageSeen
       });
       if (staffConnection !== connection) return;
+      await acceptStaffBills(connection,remote,billBatch);
+      if(staffConnection!==connection)return;
       mergeOwnAttendance(connection,remote.ownAttendance);
       for (const [record, revision] of snapshots) record.cloud.uploadedAt = revision;
       if (isOnlineOwner() && remote.role && !["primary","co-owner"].includes(remote.role)) { logoutApp(); return; }
@@ -1660,7 +1858,7 @@ const RaviCloud = (() => {
         if (expenseBatch.length) safeStorageSet("tc_expenses", expenses);
         if (stockBatch.length) safeStorageSet("tc_shop_entries", shopEntries);
       }
-      if (billBatch.length) safeStorageSet("tc_bills", bills);
+
       if (attendanceBatch.length) safeStorageSet("tc_attendance", attendance);
       if (!isOnlineOwner() && Array.isArray(remote.menu)) {
         const clean = value => String(value ?? "").replace(/[<>&"'`\\]/g, "");
@@ -1681,9 +1879,14 @@ const RaviCloud = (() => {
       }
       if (!isOnlineOwner()) { applyRolePermissionsUI(); if (activeTabName === "staff") renderAttendance(); if (activeTabName === "shift-box") renderShiftBox(); if(activeTabName==="manager-report")renderManagerReport(); }
       if (staffConnection !== connection) return;
-      const pending = batch(bills).length || batch(attendance).length || (!remote.expensePermissionDenied&&batch(expenses).length) || batch(shopEntries).length;
+      const pending = bills.some(row=>queuedSale(row,connection)) || batch(attendance).length || (!remote.expensePermissionDenied&&batch(expenses).length) || batch(shopEntries).length;
       if(remote.expensePermissionDenied&&batch(expenses).length)byId("syncStatusBadge").title="Pending expense retained locally; Owner permission required."
-      setSyncBadge(pending ? "pending" : "synced"); void syncInbox();
+      if (staffActive()) {
+        setSyncBadge(pending || billIssues().length || batch(expenses).length ? "pending" : "synced");
+        if (activeTabName==="my-bills") renderMyBills();
+        if (activeTabName==="home") refreshHomeMetrics();
+      }
+      void syncInbox();
       if (pending && (remote.shopOperations || batch(bills).length || batch(attendance).length)) setTimeout(syncStaff, 300);
       if (!remote.shopOperations && (expenseBatch.length || stockBatch.length)) byId("syncStatusBadge").title = "The Owner must update the Apps Script to sync expenses and stock.";
     } catch (error) {
@@ -1779,8 +1982,14 @@ const RaviCloud = (() => {
 
     const logout = window.logoutApp;
     window.logoutApp = function () {
+      const ending = staffConnection;
+      if (ending && navigator.onLine && supportedStations.has(ending.endpoint)) {
+        void request(ending.endpoint,"device.end",{id:ending.id,...ending.credentials}).catch(()=>{});
+      }
+      ownerRecordBaselines.clear();
+      ownerBillCursors.clear();
       clearTimeout(staffExpiry);
-      if (staffActive()) recordStaffActivity(staffConnection, "logout");
+      if (staffActive() && (!navigator.onLine || !supportedStations.has(ending.endpoint))) recordStaffActivity(ending, "logout");
       staffConnection = undefined;
       if (localMenu) {
         menu = localMenu;
@@ -1794,6 +2003,7 @@ const RaviCloud = (() => {
       setupPin.checked = false;
       clearLoginSecret();
       logout();
+      showBillRecovery();
       lastBill = undefined;
       byId("loginGreeting").hidden = true;
       closeModal();
@@ -2162,5 +2372,5 @@ const RaviCloud = (() => {
     refreshOwnerPanel();
   }
 
-  return { init, owner, staff, opsAction:async(action,fields)=>{const c=staffConnection;if(!c||!staffActive())throw Error("Sign in as staff first.");return request(c.endpoint,action,{...fields,id:c.id,...c.credentials});}, requestBillCancellation, syncInbox, staffMessage, changeShift, remoteShiftReady:()=>Array.isArray(staffConnection?.ownAttendance), ownAttendance:()=>staffConnection?.ownAttendance||[], isThisSession:d=>d.session===sessionDevice, activeShift:()=>staffConnection?.ownAttendance?.find(isCurrentManualShift)||null, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerDrawer: () => staffConnection?.managerDrawer, managerReport:()=>staffConnection?.managerReport||[], managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
+  return { init, owner, staff, stationReady:endpoint=>supportedStations.has(endpoint), opsAction:async(action,fields)=>{const c=staffConnection;if(!c||!staffActive())throw Error("Sign in as staff first.");return request(c.endpoint,action,{...fields,id:c.id,...c.credentials});}, requestBillCancellation, syncInbox, staffMessage, changeShift, remoteShiftReady:()=>Array.isArray(staffConnection?.ownAttendance), ownAttendance:()=>staffConnection?.ownAttendance||[], isThisSession:d=>d.session===sessionDevice, activeShift:()=>staffConnection?.ownAttendance?.find(isCurrentManualShift)||null, managerPermission, managerAction, changeOwnerCredential, saveManagerMenu, managerCash: () => staffConnection?.managerCash, managerDrawer: () => staffConnection?.managerDrawer, managerReport:()=>staffConnection?.managerReport||[], managerAttendance: () => staffConnection?.managerAttendance || [], managerRecipients: () => staffConnection?.managerRecipients || [], staffStockBalances: () => staffConnection?.stockBalances, staffWhatsAppEnabled: () => staffConnection?.whatsAppPdf === true, staffReceiptShop: () => staffConnection?.receiptShop, canAssignStaffPin: () => ownerConnection?.role === "primary", staffShopLink, enrollPin, refreshOwnerPanel, startStaffSession, startOnlineOwner, isOnlineOwner, staffActive, ownsRecord, tagRecord, syncStaff, ownerConnected, ownerSyncSession };
 })();

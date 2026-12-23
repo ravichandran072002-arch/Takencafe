@@ -463,6 +463,7 @@
         </div>
       </section>
       <button class="btn btn-primary" id="appLoginButton" type="submit" disabled style="margin-top:6px;font-size:14px;padding:11px;">Login to RAVI</button>
+      <p id="billRecovery" role="status" hidden></p>
       <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:10px;" id="loginSyncHint" role="status">
         Use the password or PIN assigned to your account.
       </div>
@@ -716,7 +717,7 @@
       </section>
       <section class="card" data-staff-panel="messages advances">
         <h2 class="card-title" id="staffEntryTitle">Staff activity</h2><form id="staffReplyForm" class="shop-entry-form" hidden onsubmit="sendStaffReply(event)"><label>Message to owners<textarea name="note" maxlength="300" required></textarea></label><button type="submit" class="btn btn-primary">Send message to owners</button></form>
-        <button class="mini-btn" id="enableMessageAlerts" type="button" hidden style="display:none!important"></button>
+        <button class="mini-btn" id="enableMessageAlerts" type="button" hidden>Enable phone message alerts</button>
         <div class="shop-entry-list" id="staffEntryList"></div>
       </section>
       <section class="card" id="opsSchedulePanel" data-staff-panel="messages attendance" hidden><h2>My upcoming work schedule</h2><div id="opsScheduleRows" class="shop-entry-list"></div></section>
@@ -948,7 +949,7 @@
       <section class="card" id="opsMenuPanel" hidden><h2>Item options, shortcodes & recipe</h2><p>Configure existing menu items — no duplicate menu. Variant prices are full prices; add-ons are extra. Combo component IDs deduct finished-item stock. Recipe quantities use ingredient units.</p>
         <form id="opsProductForm" class="shop-entry-form" onsubmit="opsProductSubmit(event)">
           <label>Menu item<select name="product" onchange="opsLoadProduct()" required></select></label>
-          <label id="raviShortcodeField" hidden>Quick billing shortcode<input name="shortcode" maxlength="16" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,15}" placeholder="MT01" autocomplete="off"><small>Unique code; type it in billing search and press Enter.</small></label><label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
+          <p class="small" id="shortcodeHint" hidden>Sync with the updated shop script to enable quick billing codes.</p><label id="raviShortcodeField" hidden>Quick billing shortcode<input name="shortcode" maxlength="16" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,15}" placeholder="MT01" autocomplete="off"><small>Unique code; type it in billing search and press Enter.</small></label><label>Variants (Name | full price, one per line)<textarea name="variants" rows="3" placeholder="Large | 150"></textarea></label>
           <label>Add-ons (Name | extra price)<textarea name="addOns" rows="3" placeholder="Extra cheese | 25"></textarea></label>
           <label>Combo components (Menu item ID | qty)<textarea name="components" rows="3"></textarea><small id="opsComponentHelp"></small></label>
           <label>Recipe (Ingredient ID | qty)<textarea name="recipe" rows="3"></textarea><small id="opsIngredientHelp"></small></label>
@@ -1111,7 +1112,16 @@
         <div class="team-actions"><button class="mini-btn" onclick="updateManagerPermissions('all',true)">All ON</button><button class="mini-btn" onclick="updateManagerPermissions('all',false)">All OFF</button></div>
         <label class="team-toggle"><span><strong>Menu Edit (Individual)</strong><small>Allow editing items and prices</small></span><input id="manager-menuEdit" type="checkbox" role="switch" onchange="updateManagerPermissions('menuEdit',this.checked)"></label><label class="team-toggle"><span><strong>Shift Box</strong><small>View and tally cash</small></span><input id="manager-shiftBox" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftBox',this.checked)"></label><label class="team-toggle"><span><strong>Staff Attendance</strong><small>View staff attendance</small></span><input id="manager-staffAttendance" type="checkbox" role="switch" onchange="updateManagerPermissions('staffAttendance',this.checked)"></label><label class="team-toggle"><span><strong>Shift & Messages</strong><small>View shift updates</small></span><input id="manager-shiftMessages" type="checkbox" role="switch" onchange="updateManagerPermissions('shiftMessages',this.checked)"></label><label class="team-toggle"><span><strong>Sales Reports</strong><small>Read-only sales totals</small></span><input id="manager-salesReports" type="checkbox" role="switch" onchange="updateManagerPermissions('salesReports',this.checked)"></label><label class="team-toggle"><span><strong>Add Expenses</strong><small>Record new expenses</small></span><input id="manager-addExpenses" type="checkbox" role="switch" onchange="updateManagerPermissions('addExpenses',this.checked)"></label></section>
         <section class="team-card" data-team-panel="ownership"><h3>Ownership Management</h3><p>Adding a Co-Owner retains all existing Owner access.</p><div id="teamOwners"></div><div class="ownership-add" id="coOwnerControls" hidden><label for="coOwnerCandidate">Select an existing staff or manager ID</label><div class="ownership-row"><select id="coOwnerCandidate"><option value="">Select account</option></select><button id="addCoOwnerButton" type="button" class="btn btn-primary">Add Co-Owner</button></div><p id="coOwnerFeedback" role="status"></p><button type="button" class="ownership-create" onclick="document.getElementById('onlineAccountCreate').scrollIntoView({block:'start'});document.getElementById('newLoginId').focus()">Create a new login ID first</button></div></section><section class="team-card" data-team-panel="activity"><h3>Actions by Owner Name</h3><div class="team-actions"><input id="activitySearch" placeholder="Search user or action" oninput="renderMajorActions()"><input type="date" id="activityDate" onchange="renderMajorActions()"><button class="mini-btn" onclick="exportActivityLog()">Export (.xlsx)</button></div><ul id="majorActionLog"></ul><button class="mini-btn" onclick="majorActionLimit+=60;renderMajorActions()">Show more</button></section>
-        <section class="team-card" data-team-panel="devices"><h3>Device sessions</h3><p>Last seen on updated apps. Sign out a session without deleting any shop data.</p><button class="mini-btn" onclick="refreshDeviceList()">Refresh devices</button><div id="teamDeviceList"></div></section>
+        <section class="team-card" data-team-panel="devices">
+          <div class="station-top"><h3>Devices</h3><button type="button" class="mini-btn" onclick="refreshDeviceList()">Refresh devices</button></div>
+          <p id="stationCount" role="status"></p>
+          <div class="station-tabs">
+            <button type="button" aria-pressed="true" onclick="stationView(false)">Recent sessions</button>
+            <button type="button" aria-pressed="false" onclick="stationView(true)">History</button>
+          </div>
+          <div id="teamDeviceList"></div>
+          <p>Last sync shows when the device checked in. See Attendance for shifts. Offline devices receive sign-out requests when they reconnect.</p>
+        </section>
           <section class="team-card staff-management-panel" id="onlineAccountCreate" data-team-panel="users" aria-labelledby="staff-create-title">
             <h3 id="staff-create-title">Create login ID</h3>
             <div class="cloud-settings-fields" id="addUserFields">
@@ -1250,7 +1260,7 @@
           <p style="margin:0 0 8px;"><b>3. Live Sheet & Excel Reports:</b> Every sync updates your live Google Sheet and lets you export clean Excel (<code>.xlsx</code>) reports with totals anytime.</p>
           </details>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;">
-            <span>RAVI POS v2.6</span>
+            <span>RAVI POS 3.0.0 RC7</span>
             <span>Developed by Ravi</span>
           </div>
           <p style="margin:8px 0 0;">Ravi thanks his family and friends.</p>
@@ -1565,6 +1575,8 @@
     function getDeviceLabel() {
       const ua = navigator.userAgent || "";
       if (/Android/i.test(ua)) return "Android";
+      if (/iPhone|iPod/i.test(ua)) return "iPhone";
+      if (/iPad/i.test(ua)||(/Mac/i.test(ua)&&navigator.maxTouchPoints>1)) return "iPad";
       if (/Windows/i.test(ua)) return "Windows";
       if (/Mac/i.test(ua)) return "Mac";
       return "POS";
@@ -2018,7 +2030,112 @@
     let deletedBillIds = safeStorageGet("tc_deleted_bill_ids", []);
     let deletedExpenseIds = safeStorageGet("tc_deleted_expense_ids", []);
     let deletedUserIds = safeStorageGet("tc_deleted_user_ids", []);
-    let bills = safeStorageGet("tc_bills", []).map(restoreBillDateTime);
+    let bills = safeStorageGet("tc_bills", []);
+    bills = (Array.isArray(bills)?bills:[]).map(restoreBillDateTime);
+    // The sale and its outbox status share one record. A synchronous journal
+    // covers power loss between checkout and the IndexedDB commit.
+    const saleKey = b => String(b.uid || b.billNo);
+    const saleStore = (() => {
+      const prefix = "tc_sale:", marker = "tc_sales_db_v1";
+      let db, archived = false, ready = false, failure = "", migrating;
+      const request = r => new Promise((resolve,reject) => {
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+        r.onblocked = () => reject(Error("Close other app windows and reopen RAVI POS."));
+      });
+      function write(rows) {
+        return new Promise((resolve,reject) => {
+          const tx = db.transaction("sales","readwrite");
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error);
+          const store = tx.objectStore("sales");
+          try { for (const row of rows) store.put(row,saleKey(row)); }
+          catch (e) { tx.abort(); reject(e); }
+        });
+      }
+      function warn() {
+        showToast("Bill storage is unavailable. Keep this app installed. Free space and retry.","danger");
+      }
+      async function migrate() {
+        if (archived || !db || bills.length <= 96) return;
+        const original = localStorage.getItem("tc_bills");
+        const rows = bills.slice();
+        if (new Set(rows.map(saleKey)).size !== rows.length || rows.some(row=>!row.uid && !row.billNo))
+          throw Error("Cannot migrate bills with missing or repeated identities");
+        await write(rows);
+        const records = await request(db.transaction("sales").objectStore("sales").getAll());
+        const check = new Map(records.map(row=>[saleKey(row), row]));
+        if (!rows.every(b=>check.has(saleKey(b)) && check.get(saleKey(b)).total === b.total))
+          throw Error("Bill migration verification failed");
+        localStorage.setItem(marker,"1");
+        archived = true;
+        if (original === localStorage.getItem("tc_bills")) localStorage.removeItem("tc_bills");
+      }
+      async function open() {
+        try {
+          const legacy = localStorage.getItem("tc_bills");
+          if (legacy !== null && !Array.isArray(JSON.parse(legacy))) throw Error("Bill history is unreadable");
+          archived = localStorage.getItem(marker)==="1";
+          const journal = Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>JSON.parse(localStorage.getItem(k)));
+          try {
+            const r = indexedDB.open("RaviPOS-ledger",1);
+            r.onupgradeneeded = () => r.result.createObjectStore("sales");
+            db = await request(r);
+          } catch(e) { if (archived) throw e; }
+          if (archived || journal.length) {
+            const saved = archived ? await request(db.transaction("sales").objectStore("sales").getAll()) : [];
+            if (archived && !saved.length && !bills.length) throw Error("Could not recover saved bills");
+            const deleted = new Set(deletedBillIds.map(String)), rows = new Map();
+            for (const b of [...saved,...bills,...journal]) {
+              if (!deleted.has(saleKey(b))) rows.set(saleKey(b),restoreBillDateTime(b));
+            }
+            bills = [...rows.values()].sort((a,b)=>b.timestamp-a.timestamp);
+          }
+          await migrate();
+          if (journal.length && db && archived) await flush(journal);
+          ready = true;
+        } catch (e) {
+          failure = "Could not open the complete bill history. Keep app data, free storage and reopen RAVI POS.";
+          console.error("Bill history could not open", e.name);
+        }
+      }
+      async function flush(rows) {
+        if (!db || !archived) return;
+        const snapshot = rows.map(row=>[prefix+saleKey(row),JSON.stringify(row)]);
+        await write(rows);
+        for (const [key,value] of snapshot) if (localStorage.getItem(key)===value) localStorage.removeItem(key);
+      }
+      function commit(rows, next=bills) {
+        if (!ready) { warn(); return false; }
+        if (!rows.length) return true;
+        if (!archived && (!db || next.length <= 96) && !migrating) return safeStorageSet("tc_bills",next);
+        // Local checkouts always have a single new row. A network refresh may
+        // bring thousands, already durable on Drive, so bulk import separately.
+        for (const row of rows) if (!safeStorageSet(prefix+saleKey(row),row)) return false;
+        if (!archived && db && !migrating) {
+          migrating = Promise.resolve().then(migrate).catch(warn).finally(()=>{migrating=null;});
+        }
+        if (db) Promise.resolve(migrating).then(()=>flush(rows)).catch(warn);
+        return true;
+      }
+      async function remote(rows) {
+        if (!rows.length) return;
+        if (!archived && db && bills.length>96) {
+          if (migrating) await migrating;
+          await migrate();
+        }
+        if (archived) {
+          await write(rows);
+          for (const b of rows) {
+            const k=prefix+saleKey(b), old=safeStorageGet(k,null);
+            if (old && !b.syncIssue && b.cloud?.uploadedAt >= 0 && old.cloud?.id === b.cloud.id) localStorage.removeItem(k);
+          }
+        } else if (!commit(rows)) throw Error("Local bill cache full");
+      }
+      const loaded = open();
+      return {commit,remote,loaded,available:()=>ready,problem:()=>failure};
+    })();
+
     let expenses = safeStorageGet("tc_expenses", []);
     let shopEntries = safeStorageGet("tc_shop_entries", []);
     let attendance = safeStorageGet("tc_attendance", []);
@@ -2352,18 +2469,57 @@
 
     }
     function exportActivityLog(){if(!canConfigureBilling())return;const rows=safeStorageGet("tc_major_actions",[]).filter(row=>!row.endpoint||row.endpoint===settings.gdriveUrl);saveOrShareFile(generateXlsxBytes([{name:"Activity",rows:[["User","Action","Device","Date"],...rows.map(r=>[r.actorName,r.action,r.device||"",new Date(r.at).toLocaleString()])]}]),"RAVI_Activity.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
-    async function refreshDeviceList(){const host=document.getElementById("teamDeviceList");host.textContent="Loading…";try{const result=await RaviCloud.owner(settings.gdriveUrl,"device.list");host.replaceChildren();
-      const grouped=new Map();
-      for(const d of result.devices||[]){
-        const key=d.id+" · "+d.label;
-        if(!grouped.has(key))grouped.set(key,[]);
-        grouped.get(key).push(d);
+    let stationHistory=false,stationList=[],stationRequest=0;
+    function stationView(history) {
+      if(!canConfigureBilling()||!RaviCloud.ownerConnected())return;
+      stationHistory=history;
+      const host=document.getElementById("teamDeviceList");
+      host.replaceChildren();
+      document.querySelectorAll(".station-tabs button").forEach((button,i)=>button.setAttribute("aria-pressed",String(history===(i===1))));
+      const rows=stationList.filter(d=>Boolean(d.historical||d.revoked)===history);
+      const users=new Set(rows.map(d=>d.id));
+      document.getElementById("stationCount").textContent=history?"Previous logins from the last 30 days":users.size+" account(s) · "+rows.length+" session(s)";
+      for(const id of users) {
+        const heading=document.createElement("h4");
+        heading.textContent=id;
+        host.append(heading);
+        for(const d of rows.filter(row=>row.id===id)){
+          const line=document.createElement("div");line.className="device-row station-row";
+          const label=document.createElement("div"),when=document.createElement("small");
+          label.textContent=d.label+(d.code?" · "+d.code:"");
+          const time=new Date(d.endedAt||d.lastSeen);
+          when.textContent=(d.endedAt?"Signed out ":"Last sync ")+getTodayDDMMYYYY(time)+" · "+getNowTimeIST(time);
+          label.append(when);line.append(label);
+          if(!d.revoked&&!d.current&&id!==getLoggedAccount().username){
+            const button=document.createElement("button");button.type="button";button.className="mini-btn";button.textContent="Sign out";
+            button.onclick=async()=>{
+              if(!confirm("Sign out "+id+" on "+d.label+" "+(d.code||"")+"? Other devices and attendance stay unchanged."))return;
+              button.disabled=true;
+              try { await RaviCloud.owner(settings.gdriveUrl,"device.logout",{id,sessionDeviceTarget:d.session});await refreshDeviceList(); }
+              catch(error){showToast(error.message);button.disabled=false;}
+            };
+            line.append(button);
+          }else{
+            const status=document.createElement("small");
+            status.textContent=d.current?"This device":d.revoked?"Signed out":history?"Last seen":"Your account";
+            line.append(status);
+          }
+          host.append(line);
+        }
       }
-      for(const [key,sessions] of grouped){
-        const group=opsNode("details",undefined,"rc-session");
-        group.append(opsNode("summary",key+" · "+sessions.length+" session"+(sessions.length===1?"":"s")+" · "+(sessions.some(d=>RaviCloud.isThisSession(d))?"This device":new Date(sessions[0].lastSeen).toLocaleString())));
-        host.append(group);
-        for(const d of sessions){const line=document.createElement("div");line.className="device-row";const label=document.createElement("span");label.textContent=(RaviCloud.isThisSession(d)?"This session · ":"")+"Last seen "+new Date(d.lastSeen).toLocaleString()+(d.revoked?" · Signed out":Date.now()-d.lastSeen<300000?" · Recently active":" · Inactive");line.append(label);if(!d.revoked&&d.id!==getLoggedAccount().username){const b=document.createElement("button");b.className="mini-btn";b.textContent="Sign out";b.onclick=async()=>{if(!confirm("Sign out this session?"))return;try{await RaviCloud.owner(settings.gdriveUrl,"device.logout",{id:d.id,sessionDeviceTarget:d.session});await refreshDeviceList();}catch(e){showToast(e.message);}};line.append(b);}group.append(line);}}if(!host.childElementCount)host.textContent="No updated app sessions yet.";}catch(e){host.textContent=e.message;}}
+      if(!rows.length)host.textContent=history?"No previous logins.":"No recent sessions.";
+    }
+    async function refreshDeviceList(){
+      const host=document.getElementById("teamDeviceList"),request=++stationRequest;
+      const valid=RaviCloud.ownerSyncSession();
+      stationList=[];host.textContent="Loading…";
+      try{
+        const result=await RaviCloud.owner(settings.gdriveUrl,"device.list");
+        if(request!==stationRequest||!valid())return;
+        stationList=(result.devices||[]).map(d=>({...d,historical:d.historical??(d.revoked||Date.now()-d.lastSeen>300000)}));
+        stationView(stationHistory);
+      }catch(e){if(request===stationRequest)host.textContent=e.message;}
+    }
     function notificationType(row){const title=inboxTitle(row);return /expir/i.test(title)?"expiry":/stock/i.test(title)?"stock":"staff";}
     function setNoticeFilter(filter){noticeFilter=filter;[...document.querySelectorAll("#noticeFilters button")].forEach((b,i)=>b.classList.toggle("selected",["all","stock","expiry","staff"][i]===filter));renderStaffActivity();}
 
@@ -2451,7 +2607,7 @@
     }
     function opsConfigSubmit(e){e.preventDefault();const f=e.currentTarget.elements;void opsSaveConfig(c=>{c.target=Number(f.target.value);c.discountLimit=Number(f.discountLimit.value);c.pointsRate=Number(f.pointsRate.value);c.tables=f.tables.value.split(",").map(x=>x.trim()).filter(Boolean);if(c.taxV3===true)c.taxProfile={mode:f.taxMode.value,rates:Object.fromEntries(["Dine-In","Takeaway","Delivery","Swiggy","Zomato"].map((k,i)=>[k,Number(f["taxRate"+i].value)]))};if(c.terminalsV3===true)c.terminals=f.terminals.value.split(",").map(x=>x.trim()).filter(Boolean);});}
     function opsRenderMenu(){
-      const f=document.getElementById("opsProductForm");document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;document.getElementById("raviItemTaxField").hidden=opsConfig().itemTaxV3!==true;f.elements.itemTaxRate.disabled=opsConfig().itemTaxV3!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
+      const f=document.getElementById("opsProductForm");document.getElementById("shortcodeHint").hidden=opsConfig().menuShortcodes===true;document.getElementById("raviShortcodeField").hidden=opsConfig().menuShortcodes!==true;f.elements.shortcode.disabled=opsConfig().menuShortcodes!==true;document.getElementById("raviItemTaxField").hidden=opsConfig().itemTaxV3!==true;f.elements.itemTaxRate.disabled=opsConfig().itemTaxV3!==true;opsOptions(f.elements.product,menu.map(m=>[m.id,m.name]),"Choose menu item");
       document.getElementById("opsIngredientHelp").textContent=Object.entries(opsConfig().ingredients).map(([id,r])=>id+" = "+r.name+" ("+r.unit+")").join(" · ")||"Add ingredients in Stock first.";
     }
     function opsLoadProduct(){
@@ -2999,6 +3155,37 @@
       return "info";
     }
 
+    function billIssues(){
+      if(sessionStorage.getItem("tc_session_logged")!=="1")return [];
+      return bills.filter(b=>b.syncIssue && !b.reviewedAt && (isCloudStaff()?RaviCloud.ownsRecord(b):
+        getLoggedAccount().role==="Owner" && (!b.cloud||b.cloud.endpoint===settings.gdriveUrl)));
+    }
+    function reviewOrder(uid){
+      const row=billIssues().find(b=>b.uid===uid);
+      if(!row)return;
+      const message=row.type+" "+row.customer+" · "+row.billNo+" · "+moneyLabel(row.total);
+      if(!canConfigureBilling() || row.syncIssue!=="platform-duplicate"){
+        showToast(message+" — Ask the Owner to review this order on this counter.","warning");
+        return;
+      }
+      const original=bills.find(b=>!b.syncIssue && b.mode==="Platform" && b.type===row.type &&
+        String(b.customer).trim().toLowerCase()===String(row.customer).trim().toLowerCase());
+      if(!original)return showToast("Sync as Owner to load the original order first.","warning");
+      if(!confirm(message+"\nAlready recorded as "+original.billNo+" · "+moneyLabel(original.total)+
+        ". Confirm this is a duplicate? Keep the local copy for the audit and exclude it from sales."))return;
+      const reviewed={...row,reviewedAt:Date.now(),reviewedBy:getLoggedAccount().username};
+      if(!saleStore.commit([reviewed],bills.map(b=>b===row?reviewed:b)))return;
+      Object.assign(row,reviewed);
+      logMajorAction("Confirmed duplicate "+row.billNo+" of "+original.billNo);
+      renderStaffActivity();triggerBackgroundSync();
+    }
+    function showBillRecovery(){
+      const target=document.getElementById("billRecovery");
+      const count=bills.filter(b=>!b.reviewedAt && (b.syncIssue || b.cloud && b.cloud.uploadedAt!==(b.updatedAt||0))).length;
+      target.hidden=!count;
+      target.textContent=count?count+" sale(s) need sync or review on this device. Sign in with the original Staff ID or shop Owner. Keep app data.":"";
+    }
+    saleStore.loaded.then(showBillRecovery);
     function setSyncBadge(state) {
       const badge = document.getElementById("syncStatusBadge");
       const status = {
@@ -3033,15 +3220,17 @@
     const debouncedRenderMenu = debounce(() => renderMenu(), 70);
     const debouncedRenderMenuManager = debounce(() => renderMenuManager(), 130);
 
+    let scheduledSync;
     function triggerBackgroundSync() {
+      clearTimeout(scheduledSync);
       if (!navigator.onLine) return;
       if (typeof RaviCloud !== "undefined" && RaviCloud.staffActive()) {
-        setTimeout(RaviCloud.syncStaff, 180);
+        scheduledSync=setTimeout(RaviCloud.syncStaff, 180);
         return;
       }
       if (!settings.gdriveUrl) return;
       if (isSyncing) { syncQueued = true; return; }
-      setTimeout(() => syncNowBothWays(false), 180);
+      scheduledSync=setTimeout(() => syncNowBothWays(false), 180);
     }
 
     const shopAppearances = safeStorageGet("tc_shop_appearances", {}) || {};
@@ -3139,6 +3328,8 @@
     }
 
     function logoutApp() {
+      stationList=[];stationHistory=false;stationRequest++;
+      document.getElementById("teamDeviceList").replaceChildren();
       for(const id of ["opsProductDialog","opsDetailsDialog","opsOrdersDialog","opsDiscountDialog","raviKitchenDialog","raviWorkflowDialog","raviSplitInvoiceDialog"]){const d=document.getElementById(id);if(d.open)d.close();}opsResetCart();
       shopDraftDirty=false;shopLogoSelection++;document.getElementById("shopDraftStatus").textContent="";
       activeHeldId="";kitchenNote="";clearCart();
@@ -4052,12 +4243,17 @@ function raviCurrentTax(){
     }
 
     function checkoutBill(openPrintAfter) {
+      if (!saleStore.available()) return showToast(saleStore.problem() || "Opening bill history…");
       if (isSaving || opsOrderRequest || sessionStorage.getItem("tc_session_logged") !== "1") return;
       if(raviPendingKot())return showToast("Retry or cancel pending KOT before billing.");
       if(isCloudStaff()&&opsEnabled("discountGuard")&&cart.length){const t=getCartTotals();if(t.discount>(opsConfig().discountLimit||0)){const a=opsDiscountApproval;if(!a||a.expires<Date.now()||a.discount!==t.discount||a.total!==t.grand||a.sub!==t.itemsSub){opsDiscountApproval=null;return opsAskDiscount(openPrintAfter,t);}}}
       isSaving = true;
       updateCheckoutButtons();
       try { saveCurrentBill(openPrintAfter === true); }
+      catch (error) {
+        if (error.name !== "QuotaExceededError" && error.name !== "SecurityError") throw error;
+        showToast("Storage is unavailable. Check My Bills before retrying. Keep app data.","danger");
+      }
       finally { isSaving = false; updateCheckoutButtons(); }
     }
 
@@ -4069,12 +4265,14 @@ function raviCurrentTax(){
           needs.set(id,(needs.get(id)||0)+Number(part.qty)*Number(line.qty));
         }
       }
+      let remaining;
       for(const [id,qty] of needs){
         const batches=entries.filter(e=>e.kind==="stock"&&e.menuItemId===id&&e.amount>0);
         if(!batches.some(e=>e.expiry&&e.expiry<day))continue;
+        if(!remaining)remaining=remainingStock(currentStockBalances());
         const fresh=batches.filter(e=>!e.expiry||e.expiry>=day);
         const name=String(batches[0].note||"Item");
-        if(!fresh.length||fresh.reduce((n,b)=>n+Number(b.amount),0)<qty)return name+" · Insufficient unexpired stock. Check batches before billing.";
+        if(!fresh.length||fresh.reduce((n,b)=>n+Number(remaining(b)),0)<qty)return name+" · Insufficient unexpired stock. Check batches before billing.";
       }
       return "";
     }
@@ -4120,7 +4318,8 @@ function raviCurrentTax(){
       Object.freeze(bill);
       const next = [{ ...bill, items: bill.items.map(item => ({ ...item })) }, ...bills];
       // The persisted bill is also the sync outbox entry, so checkout needs only one durable write.
-      if (!safeStorageSet("tc_bills", next)) return;
+      if (!saleStore.commit([next[0]],next)) return;
+      window.billSequenceAppended?.(bills,next);
       bills = next;
       if(activeHeldId)safeStorageSet(heldBillKey(),heldBills().filter(d=>d.id!==activeHeldId));
       logMajorAction("Bill saved: " + bill.billNo); refreshHomeMetrics();
@@ -4129,6 +4328,7 @@ function raviCurrentTax(){
       if (activeCat === "Top sellers") renderMenu();
       closeBillDrawer();
       setSyncBadge(navigator.onLine ? "queued" : "offlineQueued");
+      // Refresh the alert badge without rebuilding hidden stock/message lists during checkout.
       renderStaffActivity();
       for (const id of ["custNameDesk", "custNameMob", "customerPhoneDesk", "customerPhoneMob"]) document.getElementById(id).value = "";
       triggerBackgroundSync();
@@ -4142,7 +4342,7 @@ function raviCurrentTax(){
       if (cloudStaff && (typeof RaviCloud === "undefined" || !RaviCloud.staffActive())) return [];
       const staffName = getLoggedAccount().username.trim().toLowerCase();
       return bills.filter(bill => {
-        if (parseAnyDateToISO(bill.date || restoreBillDateTime(bill).date) !== day) return false;
+        if (bill.syncIssue || parseAnyDateToISO(bill.date || restoreBillDateTime(bill).date) !== day) return false;
         if (cloudStaff) return RaviCloud.ownsRecord(bill);
         return !bill.cloud && !String(bill.uid || "").startsWith("s:")
           && String(bill.billedBy || bill.actorName || "").trim().toLowerCase() === staffName;
@@ -4232,7 +4432,7 @@ function raviCurrentTax(){
     function cancellationRows(){return safeStorageGet(cancellationScope(),[]);}
     function receiveBillCancellations(rows){if(!Array.isArray(rows))return;const map=new Map(cancellationRows().map(c=>[c.billId,c]));for(const row of rows){if(row?.billId&&(row.updatedAt||0)>=(map.get(row.billId)?.updatedAt||0))map.set(row.billId,row);}safeStorageSet(cancellationScope(),[...map.values()]);}
     function cancellationFor(bill){const id=String(bill?.uid||bill?.billNo||"");return cancellationRows().find(c=>c.billId===id);}
-    function activeSales(rows=bills){const cancelled=new Set(cancellationRows().filter(c=>c.status==="cancelled").map(c=>c.billId));return rows.filter(b=>!cancelled.has(String(b.uid||b.billNo)));}
+    function activeSales(rows=bills){const cancelled=new Set(cancellationRows().filter(c=>c.status==="cancelled").map(c=>c.billId));return rows.filter(b=>!b.syncIssue&&!cancelled.has(String(b.uid||b.billNo)));}
     function cancellationLabel(b){
       const c=cancellationFor(b);
       return c?.status==="cancelled"?"Cancelled · "+(c.refundStatus==="refunded"?"Refund recorded":c.refundStatus==="not required"?"No refund needed":"Refund pending"):c?.status==="pending"?"Awaiting Owner approval":c?.status==="rejected"?"Cancellation declined":"Paid";
@@ -4790,30 +4990,59 @@ function raviCurrentTax(){
       if (saveExpenseRecord(data.get("amount"),data.get("category"),data.get("note"),data.get("payment"))) {form.reset();renderSummary(); }
     }
 
+    function debitBatches(balance, units) {
+      const parts = [];
+      for (const batch of balance.batches || []) {
+        if (units <= 0) break;
+        const used = Math.min(units,batch.left);
+        if (used > 0) {
+          batch.left -= used;
+          balance.quantity -= used;
+          units -= used;
+          parts.push({batch,used});
+        }
+      }
+      if (units>0) balance.quantity=Math.max(0,balance.quantity-units);
+      return parts;
+    }
     function stockBalances(entries, bills, cancellations=cancellationRows()) {
-      const items = new Map();
+      const balances = new Map(), events = [];
       for (const row of entries) {
         if (row.kind !== "stock" || !Number.isSafeInteger(row.menuItemId)) continue;
-        const balance = items.get(row.menuItemId) || { quantity: 0, batches: [], name: row.note };
-        balance.batches.push({ at: row.updatedAt, quantity: row.amount });
-        items.set(row.menuItemId, balance);
+        if (!balances.has(row.menuItemId)) balances.set(row.menuItemId,{quantity:0,name:row.note,batches:[]});
+        events.push({at:row.updatedAt, row, order:0});
       }
-      if (!items.size) return {};
-      const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
-      for (const bill of bills) {
-        for (const item of bill.items || []) {
-          for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]){const id=Number(part.id),qty=part.qty*item.qty;if(!items.has(id))continue;if(!movements.has(id))movements.set(id,[]);movements.get(id).push({at:bill.timestamp,quantity:qty});const at=returned.get(String(bill.uid||bill.billNo));if(at)movements.get(id).push({at,quantity:qty,stock:true});}
+      if(!balances.size)return {};
+      const returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
+      for (const sale of bills) {
+        if (sale.syncIssue) continue;
+        const back=returned.get(String(sale.uid||sale.billNo));
+        for (const item of sale.items || []) {
+          for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]) {
+            const balance=balances.get(Number(part.id));
+            if(!balance)continue;
+            const movement={at:sale.timestamp,qty:part.qty*item.qty,balance,order:1};
+            events.push(movement);
+            if(back)events.push({at:back,restore:movement,order:2});
+          }
         }
       }
-      for (const [id, balance] of items) {
-        const events = balance.batches.map(batch => ({ ...batch, stock: true })).concat(movements.get(id) || []);
-        events.sort((a, b) => a.at - b.at || Number(Boolean(b.stock)) - Number(Boolean(a.stock)));
-        for (const event of events) {
-          balance.quantity = event.stock ? balance.quantity + event.quantity : Math.max(0, balance.quantity - event.quantity);
-        }
-        delete balance.batches;
+      // Consume oldest received stock first. Returns restore the original lots.
+      events.sort((a,b)=>a.at-b.at||a.order-b.order);
+      for(const event of events){
+        if(event.row){
+          const row=event.row,balance=balances.get(row.menuItemId);
+          balance.quantity+=row.amount;
+          balance.batches.push({uid:row.uid,left:row.amount});
+        }else if(event.restore){
+          const {balance,qty,parts=[]}=event.restore;
+          let untracked=qty;
+          for(const {batch,used} of parts){batch.left+=used;untracked-=used;}
+          if(untracked>0)balance.batches.push({uid:"returned",left:untracked});
+          balance.quantity+=qty;
+        }else event.parts=debitBatches(event.balance,event.qty);
       }
-      return Object.fromEntries(items);
+      return Object.fromEntries(balances);
     }
 
     function mergeShopEntries(incoming) {
@@ -4923,7 +5152,8 @@ function raviCurrentTax(){
       const rows = log?.endpoint === endpoint && Array.isArray(log?.events) ? log.events.slice() : [];
       const earliest = Date.now() - 7 * 86400000;
       for (const shift of attendance) {
-        if (!/^s:[a-z0-9._-]+:/.test(shift.uid) || (shift.cloud && shift.cloud.endpoint !== endpoint)) continue;
+        if (!(shift.serverShift && ["Staff","Manager"].includes(shift.role)) && !/^s:[a-z0-9._-]+:/.test(shift.uid)) continue;
+        if (shift.cloud && shift.cloud.endpoint !== endpoint) continue;
         if (shift.inTimestamp >= earliest) rows.push({ uid: shift.uid + ":in", id: shift.name, kind: "punchIn", at: shift.inTimestamp });
         if (shift.outTimestamp >= earliest) rows.push({ uid: shift.uid + ":out", id: shift.name, kind: "punchOut", at: shift.outTimestamp });
       }
@@ -4931,7 +5161,7 @@ function raviCurrentTax(){
         .sort((a, b) => b.at - a.at).slice(0, 50);
     }
 
-    function renderStaffActivity() {
+    function renderStaffActivity(balances) {
       const alert = document.getElementById("activityAlert");
       const dialog = document.getElementById("staffActivityDialog");
       const list = document.getElementById("staffActivityList");
@@ -4944,7 +5174,7 @@ function raviCurrentTax(){
       document.getElementById("clearInboxRead").hidden = !primaryOwnerControls();
       const state = safeStorageGet(inboxStateKey(), {});
       const cleared = new Set(state.cleared || []);
-      const rows = inboxRows().filter(row => !cleared.has(row.uid)||/out of stock|expired/i.test(inboxTitle(row)));
+      const rows = inboxRows(balances).filter(row => row.reviewId || !cleared.has(row.uid)||/out of stock|expired/i.test(inboxTitle(row)));
       const seen = new Set(state.read || []);
       const unread = rows.filter(row => !seen.has(row.uid));
       alert.dataset.tone = unread.length ? "info" : "neutral";
@@ -4958,7 +5188,7 @@ function raviCurrentTax(){
         const item = document.createElement("button"); item.type="button";
         const time = new Date(row.at);
         item.className = "staff-activity-row notification-card"; item.dataset.tone=/out of stock|expired/i.test(inboxTitle(row))?"danger":notificationType(row)==="staff"?"info":"warning";
-        item.onclick=()=>{const state=safeStorageGet(inboxStateKey(),{});safeStorageSet(inboxStateKey(),{...state,read:[...new Set([...(state.read||[]),row.uid])]});void RaviCloud.syncInbox();dialog.close();if(row.cancellationId){if(ownerForCancellation())switchTab("summary",document.getElementById("nav-summary"));openCancellationDialog(row.cancellationId);}else if(notificationType(row)==="staff"){switchTab("staff",document.getElementById("nav-staff"));showStaffPanel("messages");}else switchTab("stock",document.getElementById("nav-stock"));renderStaffActivity();};
+        item.onclick=()=>{const state=safeStorageGet(inboxStateKey(),{});safeStorageSet(inboxStateKey(),{...state,read:[...new Set([...(state.read||[]),row.uid])]});void RaviCloud.syncInbox();dialog.close();if(row.reviewId){reviewOrder(row.reviewId);}else if(row.cancellationId){if(ownerForCancellation())switchTab("summary",document.getElementById("nav-summary"));openCancellationDialog(row.cancellationId);}else if(notificationType(row)==="staff"){switchTab("staff",document.getElementById("nav-staff"));showStaffPanel("messages");}else switchTab("stock",document.getElementById("nav-stock"));renderStaffActivity();};
         if (!seen.has(row.uid)) {
           item.classList.add("staff-activity-unread");
           item.dataset.tone = /out of stock|expired/i.test(inboxTitle(row))?"danger":notificationType(row)==="staff"?"info":"warning";
@@ -5030,7 +5260,7 @@ function raviCurrentTax(){
     }
 
     function activeShopMessage(row, id) {
-      return row.kind === "message" && !row.clearedAt
+      return row.kind === "message" && !row.clearedAt && row.date===getTodayDDMMYYYY()
         && !pendingMessageActions("clear", (typeof RaviCloud === "undefined" ? settings.gdriveUrl : RaviCloud.staffShopLink()), id).includes(row.uid);
     }
 
@@ -5038,14 +5268,22 @@ function raviCurrentTax(){
       if (!isCloudStaff() || typeof RaviCloud === "undefined") return stockBalances(shopEntries, bills);
       const report = RaviCloud.staffStockBalances();
       if (!report) return stockBalances(shopEntries, bills.filter(RaviCloud.ownsRecord));
-      const balances = Object.fromEntries(Object.entries(report).map(([id, row]) => [id, { ...row }]));
+      const balances = Object.fromEntries(Object.entries(report).map(([id, row]) => [id, { ...row, batches:row.batches?.map(batch=>({...batch})) }]));
       for (const bill of bills) {
-        if (!RaviCloud.ownsRecord(bill) || bill.cloud.uploadedAt === (bill.updatedAt || 0)) continue;
+        if (bill.syncIssue || !RaviCloud.ownsRecord(bill) || bill.cloud.uploadedAt === (bill.updatedAt || 0)) continue;
         for (const item of bill.items) {
-          for(const part of item.components?.length?item.components:[{id:item.id,qty:1}])if(balances[part.id])balances[part.id].quantity=Math.max(0,balances[part.id].quantity-part.qty*item.qty);
+          for(const part of item.components?.length?item.components:[{id:item.id,qty:1}])if(balances[part.id])debitBatches(balances[part.id],part.qty*item.qty);
         }
       }
       return balances;
+    }
+
+    function remainingStock(balances) {
+      const remaining=new Map();
+      for (const item of Object.values(balances)) {
+        for (const batch of item.batches||[]) remaining.set(batch.uid,batch.left);
+      }
+      return row => remaining.get(row.uid) ?? (balances[row.menuItemId]?.quantity===0?0:row.amount);
     }
 
     function lowStockThreshold(itemId, prefs = stockAlertPreferences()) {
@@ -5077,7 +5315,8 @@ function raviCurrentTax(){
       void saveOrShareFile(generateXlsxBytes([{name:"Reorder list",rows}]), file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
 
-    function inboxRows() {
+    function inboxRows(balances=currentStockBalances()) {
+      const remaining=remainingStock(balances);
       const owner = canConfigureBilling();
       const id = getLoggedAccount().username;
       const prefs = stockAlertPreferences();
@@ -5085,6 +5324,7 @@ function raviCurrentTax(){
       const today = parseAnyDateToISO(getTodayDDMMYYYY());
       const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
       const rows = owner ? staffActivityRows() : [];
+      for(const b of billIssues())rows.push({uid:"sync:"+b.uid,reviewId:b.uid,at:b.timestamp,text:b.type+" order "+b.customer+" · "+b.billNo+(b.syncIssue==="platform-duplicate"?" already recorded. Check the original order.":" needs review.")+" Other bills can sync."});
       for(const c of cancellationRows().filter(c=>owner?c.status==="pending":c.status!=="pending"))rows.push({uid:"cancel:"+c.billId+":"+c.status,at:c.updatedAt,text:"Bill "+c.billNo+" · "+(c.status==="pending"?"Cancellation approval requested":c.status),cancellationId:c.billId});
       for (const row of shopEntries) {
         if (activeShopMessage(row, id) && row.recipient === id && !row.seenAt) {
@@ -5092,10 +5332,10 @@ function raviCurrentTax(){
         }
         if (row.kind !== "stock") continue;
         if (prefs.updates && row.updatedAt >= earliest) rows.push({ uid: row.uid + ":stock", at: row.updatedAt, text: "Stock updated · " + row.note });
-        if (prefs.expiry && row.expiry && row.expiry <= new Date(Date.parse(today+"T00:00:00Z") + (prefs.expiryDays||1)*86400000).toISOString().slice(0,10)) rows.push({uid:row.uid+":expiry:"+row.expiry,at:Date.parse(today+"T00:00:00+05:30"),text:(row.expiry<today?"Expired":row.expiry===today?"Expires today":row.expiry===tomorrow?"Expires tomorrow":"Expiring soon")+" · "+row.note+" · "+row.expiry+" · Batch "+String(row.uid).slice(-6)+" · Qty "+row.amount});
+        if (prefs.expiry && remaining(row)>0 && row.expiry && row.expiry <= new Date(Date.parse(today+"T00:00:00Z") + (prefs.expiryDays||1)*86400000).toISOString().slice(0,10)) rows.push({uid:row.uid+":expiry:"+row.expiry,at:Date.parse(today+"T00:00:00+05:30"),text:(row.expiry<today?"Expired":row.expiry===today?"Expires today":row.expiry===tomorrow?"Expires tomorrow":"Expiring soon")+" · "+row.note+" · "+row.expiry+" · Batch "+String(row.uid).slice(-6)+" · Qty "+remaining(row)});
       }
       if (prefs.updates) {
-        for (const [itemId, row] of Object.entries(currentStockBalances())) {
+        for (const [itemId, row] of Object.entries(balances)) {
           if (row.quantity <= lowStockThreshold(itemId, prefs)) rows.push({ uid: "low:" + itemId + ":" + row.quantity,
             at: Date.parse(today + "T00:00:00+05:30"), text: (row.quantity===0?"Out of stock · ":"Low stock · ") + row.name + " (" + row.quantity + ")" });
         }
@@ -5139,7 +5379,8 @@ function raviCurrentTax(){
     }
 
     function renderShopEntries() {
-      renderStaffActivity();
+      const currentBalances=currentStockBalances(), remaining=remainingStock(currentBalances);
+      renderStaffActivity(currentBalances);
       const staff = isCloudStaff();
       const owner = getLoggedAccount().role === "Owner" && sessionStorage.getItem("tc_session_logged") === "1";
       const stockPage = activeTabName === "stock";
@@ -5171,19 +5412,18 @@ function raviCurrentTax(){
       const stock = rows.filter(row => row.kind === "stock");
       const today = parseAnyDateToISO(getTodayDDMMYYYY());
       const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0,10);
-      const cutoff=new Date(Date.parse(today+"T00:00:00Z")+(prefs.expiryDays||1)*86400000).toISOString().slice(0,10);const expiring=stock.filter(row=>row.expiry&&row.expiry<=cutoff);
+      const cutoff=new Date(Date.parse(today+"T00:00:00Z")+(prefs.expiryDays||1)*86400000).toISOString().slice(0,10);const expiring=stock.filter(row=>remaining(row)>0&&row.expiry&&row.expiry<=cutoff);
       const alert = document.getElementById("stockAlert");
       alert.hidden = !owner || !prefs.expiry || !expiring.length;
-      alert.textContent = expiring.length + " expiry alerts";
+      alert.textContent = expiring.length + (expiring.length===1?" expiry alert":" expiry alerts");
       alert.dataset.tone = "warning";
       alert.title = alert.textContent;
       if (stockPage) {
-        const stockLabel = row => row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
-        const currentBalances = currentStockBalances();
+        const stockLabel = row => !remaining(row) ? " · Finished" : row.expiry === tomorrow ? " · Expires tomorrow" : row.expiry < today ? " · Expired" : "";
         const balances = Object.values(currentBalances).map(row => row.name + " · " + row.quantity + " remaining");
         document.getElementById("stockReorderCard").hidden = !owner;
         if (owner) renderStockReorder(currentBalances);
-        render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · Batch qty ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
+        render("stockEntryList", [...balances, ...stock.map(row => `${row.note} · ${remaining(row)} left of ${row.amount} · Made ${row.manufactured} · Expires ${row.expiry}${stockLabel(row)}`)]);
       }
       const entryTitle=document.getElementById("staffEntryTitle");
       entryTitle.textContent=staffPanel==="advances"?"Staff advances":"Messages";
@@ -5595,12 +5835,12 @@ function raviCurrentTax(){
     function showOwnerSyncStatus(state, message) {
       const status = document.getElementById("gdriveSyncLog");
       status.dataset.state = state;
-      status.dataset.tone = ({synced:"success",pending:"warning",syncing:"info",setup:"neutral"})[state] || "info";
+      status.dataset.tone = ({synced:"success",review:"warning",pending:"warning",syncing:"info",setup:"neutral"})[state] || "info";
       status.textContent = message;
       document.getElementById("syncCloudNow").disabled = state === "syncing";
     }
 
-    const ownerRecordBaselines = new Map();
+    const ownerRecordBaselines = new Map(), ownerBillCursors=new Map();
 
     function ownerRecordDelta(endpoint, payload) {
       const previous = ownerRecordBaselines.get(endpoint) || {};
@@ -5616,7 +5856,7 @@ function raviCurrentTax(){
         next[field] = new Map();
         delta[field] = payload[field].filter(row => {
           const id = identify(row);
-          const snapshot = JSON.stringify(row);
+          const snapshot = field==="bills" ? id : JSON.stringify(row);
           next[field].set(id, snapshot);
           return previous[field]?.get(id) !== snapshot;
         });
@@ -5651,6 +5891,9 @@ function raviCurrentTax(){
               initialMenuStored = true;
             }
             await mergeTwoWayData(read.data);
+            if(!stillConnected())return;
+            ownerBillCursors.set(settings.gdriveUrl,read.billCursor);
+            ownerRecordBaselines.set(settings.gdriveUrl,{bills:new Map((read.data.bills||[]).map(b=>[b.uid||b.billNo,b.uid||b.billNo]))});
           }
         }
         if (RaviCloud.isOnlineOwner()) await RaviCloud.syncStaff();
@@ -5660,7 +5903,9 @@ function raviCurrentTax(){
           version: 19, syncedAt: new Date().toISOString(), backupFileName: `TakenCafe_AutoBackup_${todayTag}.json`,
           menu, deletedMenuIds, deletedBillIds, deletedExpenseIds,
           majorActions:safeStorageGet("tc_major_actions",[]).filter(row=>row.endpoint===settings.gdriveUrl).map(({endpoint,...row})=>row),
-          bills: bills.filter(row => !row.cloud),
+          bills: bills.filter(row => !row.syncIssue && (!row.cloud || (
+            RaviCloud.stationReady(settings.gdriveUrl) && row.cloud.endpoint===settings.gdriveUrl && row.cloud.uploadedAt!==(row.updatedAt||0)
+          ))).map(row=>{ if(!row.cloud)return row; const {cloud,...sale}=row; return sale; }),
           expenses: expenses.filter(row => !row.cloud),
           shopEntries: shopEntries.filter(row => !row.cloud),
           attendance: attendance.filter(row => !row.cloud),
@@ -5673,15 +5918,31 @@ function raviCurrentTax(){
         const { delta, next } = ownerRecordDelta(endpoint, payload);
         const loginId = getLoggedAccount().username;
         const clearMessages = pendingMessageActions("clear", endpoint, loginId);
-        const saved = await RaviCloud.owner(endpoint, "backup.write", { data: { ...delta, clearMessages } });
+        const saved = await RaviCloud.owner(endpoint, "backup.write", {billCursor:ownerBillCursors.get(endpoint),data: { ...delta, clearMessages } });
         if (!stillConnected()) return;
-        ownerRecordBaselines.set(endpoint, next);
+        const rejected = new Map((saved.rejectedBills||[]).map(x=>[x.uid,x.reason]));
+        if(rejected.size){
+          const conflicts=bills.filter(b=>rejected.has(saleKey(b)));
+          for(const b of conflicts)b.syncIssue=rejected.get(saleKey(b));
+          await saleStore.remote(conflicts);
+          if(!stillConnected())return;
+        }
         if (saved.messageLifecycle) confirmMessageActions("clear", endpoint, loginId, clearMessages);
         if (Array.isArray(saved.staffActivity)) {
           safeStorageSet("tc_staff_activity", { endpoint: settings.gdriveUrl, events: saved.staffActivity });
         }
         if (saved.data) await mergeTwoWayData(saved.data);
         if (!stillConnected()) return;
+        ownerBillCursors.set(endpoint,saved.billCursor);
+        for (const b of saved.data?.bills||[]) next.bills.set(b.uid||b.billNo,b.uid||b.billNo);
+        ownerRecordBaselines.set(endpoint,next);
+        const issues=billIssues();
+        if (issues.length) {
+          setSyncBadge("pending");
+          showOwnerSyncStatus("review",issues.length+" delivery order(s) need review in Notifications. Other changes synced.");
+          if(notify)showToast("Check delivery orders in Notifications.");
+          return;
+        }
         setSyncBadge("synced");
         showOwnerSyncStatus("synced", saved.reportPending||saved.data?.exportSettings?.backgroundReports
           ? `Data synced at ${getNowTimeIST()}. Reports refresh in the background.`
@@ -5704,7 +5965,7 @@ function raviCurrentTax(){
       if(!rcSnapshot||rcSnapshot.url!==settings.gdriveUrl||!primaryOwnerControls())return "";
       const gap=(local,remote,key)=>{const ids=new Set((remote||[]).map(key));return local.filter(x=>!ids.has(key(x)))};
       const key=x=>x.uid||x.billNo;
-      const local=gap(bills,rcSnapshot.bills,key),missing=gap(rcSnapshot.bills,bills,key);
+      const local=gap(bills.filter(b=>!b.syncIssue),rcSnapshot.bills,key),missing=gap(rcSnapshot.bills,bills,key);
       const shifts=gap(attendance,rcSnapshot.attendance,key);
       const advances=gap(shopEntries.filter(e=>e.kind==="advance"),rcSnapshot.shopEntries,key);
       const remoteMap=new Map(rcSnapshot.bills.map(b=>[key(b),b]));
@@ -5713,8 +5974,16 @@ function raviCurrentTax(){
       const revenue=rows=>activeSales(rows).filter(b=>parseAnyDateToISO(b.date)?.startsWith(month)).reduce((n,b)=>n+Number(b.total||0),0);
       return ["Cloud check "+rcSnapshot.at,local.length&&local.length+" local-only bills",missing.length&&missing.length+" cloud-only bills",conflicts.length&&conflicts.length+" differing bills",revenue(bills)!==revenue(rcSnapshot.bills)&&"Cloud month "+moneyLabel(revenue(rcSnapshot.bills)),shifts.length&&shifts.length+" local-only shifts",advances.length&&advances.length+" local-only advances · "+advances.map(a=>a.recipient+" "+moneyLabel(a.amount)).join(", ")].filter(Boolean).join(" · ");
     }
-    function mergeTwoWayData(remote) {
-      if(Array.isArray(remote.bills)&&primaryOwnerControls())rcSnapshot={url:settings.gdriveUrl,at:getNowTimeIST(),bills:remote.bills,attendance:remote.attendance,shopEntries:remote.shopEntries};
+    async function mergeTwoWayData(remote) {
+      if(Array.isArray(remote.bills)&&primaryOwnerControls()) {
+        // Keep reconciliation against the complete snapshot, even for an empty delta.
+        const previous=rcSnapshot?.url===settings.gdriveUrl ? rcSnapshot.bills : [];
+        const offset=remote.billOffset||0;
+        if (offset && previous.length!==offset) throw Error("Refresh cloud totals before continuing.");
+        const additions=remote.bills.map(({uid,billNo,date,total,mode})=>({uid,billNo,date,total,mode}));
+        rcSnapshot={url:settings.gdriveUrl,at:getNowTimeIST(),bills:offset?previous.concat(additions):additions,
+          attendance:remote.attendance,shopEntries:remote.shopEntries};
+      }
       receiveBillCancellations(remote.billCancellations);opsReceive(remote.ops);
       if(Array.isArray(remote.majorActions)){const map=new Map(safeStorageGet("tc_major_actions",[]).map(a=>[a.uid,a]));for(const a of remote.majorActions)if(a?.uid&&!map.has(a.uid))map.set(a.uid,{...a,endpoint:settings.gdriveUrl});safeStorageSet("tc_major_actions",[...map.values()]);renderMajorActions();}
       if (Array.isArray(remote.deletedUserIds)) { remote.deletedUserIds.forEach(uid => { if (!deletedUserIds.includes(uid)) deletedUserIds.push(uid); }); safeStorageSet("tc_deleted_user_ids", deletedUserIds); }
@@ -5741,11 +6010,26 @@ function raviCurrentTax(){
         remote.menu.forEach(rm => { if (deletedMenuIds.includes(rm.id)) return; const localItem = map.get(rm.id); if (!localItem || (rm.updatedAt || 0) > (localItem.updatedAt || 0)) map.set(rm.id, rm); });
         menu = Array.from(map.values()); safeStorageSet("tc_menu", menu);
       }
-      if (Array.isArray(remote.bills)) {
-        const billMap = new Map();
-        bills.forEach(b => { const key = b.uid || b.billNo; if (!deletedBillIds.includes(key)) billMap.set(key, b); });
-        remote.bills.forEach(rb => { const key = rb.uid || rb.billNo; if (deletedBillIds.includes(key)) return; if (!billMap.has(key)||String(key).startsWith("s:")||billMap.get(key).cloud===true) billMap.set(key, restoreBillDateTime(rb)); });
-        bills = Array.from(billMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); safeStorageSet("tc_bills", bills);
+      if (remote.bills?.length || remote.deletedBillIds?.length) {
+        const deleted=new Set(deletedBillIds.map(String)), byId=new Map(), changed=[];
+        for(const row of bills) if(!deleted.has(saleKey(row))) byId.set(saleKey(row),row);
+        for(const row of remote.bills||[]) {
+          const key=saleKey(row);
+          if(deleted.has(key))continue;
+          const contact=byId.get(key);
+          if(contact && contact.cloud!==true && !contact.syncIssue && (!key.startsWith("s:") ||
+              (contact.cloud?.endpoint===settings.gdriveUrl && contact.cloud.id===row.billedBy &&
+                contact.cloud.uploadedAt===(row.updatedAt||0) && contact.items?.some(item=>item.unitCost!==undefined))))continue;
+          const stored=restoreBillDateTime(row);
+          // Keep staff attribution when an Owner opens a shared counter.
+          const match=/^s:([a-z0-9._-]+):/.exec(key);
+          if(match && match[1]===stored.billedBy) {
+            stored.cloud={endpoint:settings.gdriveUrl,id:match[1],uploadedAt:stored.updatedAt||0};
+          }
+          byId.set(key,stored);changed.push(stored);
+        }
+        bills=[...byId.values()].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+        await saleStore.remote(changed);
       }
       if (Array.isArray(remote.expenses)) {
         const expMap = new Map();
@@ -5829,14 +6113,13 @@ function raviCurrentTax(){
 
     let staffBillingDay = "";
     function refreshVisibleSession() {
-      if (sessionStorage.getItem("tc_session_logged") !== "1" || document.hidden) return;
-      if (canViewMyBills() && ["home", "my-bills"].includes(activeTabName)) {
-        const day = parseAnyDateToISO(getTodayDDMMYYYY());
-        if (day !== staffBillingDay) {
-          staffBillingDay = day;
-          if (activeTabName === "home") refreshHomeMetrics();
-          else { myBillLimit = 50; renderMyBills(); }
-        }
+      if (!saleStore.available() || sessionStorage.getItem("tc_session_logged") !== "1" || document.hidden) return;
+      const currentDay = parseAnyDateToISO(getTodayDDMMYYYY());
+      if(staffBillingDay!==currentDay) {
+        renderShopEntries();
+        if(activeTabName==="home")refreshHomeMetrics();
+        if(activeTabName==="my-bills"){myBillLimit=50;renderMyBills();}
+        staffBillingDay=currentDay;
       }
       if (navigator.onLine) triggerBackgroundSync();
     }

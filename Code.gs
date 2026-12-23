@@ -295,7 +295,7 @@ function raviReply(data) {
 }
 
 function doGet(e) {
-  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true, staffDailyBackupV1:true, shiftReviewV1:true });
+  return raviReply({ protocol: RAVI_PROTOCOL, devicePin: true, ownerStaffPin: true, accountPasswordReset: true, shopOperations: true, staffActivity: true, memberLimit: RAVI_MEMBER_LIMIT, teamAccess: true, staffDelete: true, advancedTeam:true, storageV2:true, receiptProfileV2:true, cancellationV1:true, operationsV1:true, staffDailyBackupV1:true, shiftReviewV1:true, stationV6:true });
 }
 
 function raviEqual(left, right) {
@@ -712,6 +712,10 @@ function raviMergeBackup(saved, incoming) {
     const deleted = new Set(tombstones ? [...(saved[tombstones] || []), ...(incoming[tombstones] || [])].map(String) : []);
     if (tombstones) merged[tombstones] = [...deleted].map(id => field === "menu" && /^\d+$/.test(id) ? Number(id) : id);
     if (!(field in saved) && !(field in incoming)) continue;
+    if (field === "bills" && !incoming.bills?.length && !deleted.size && Array.isArray(saved.bills)) {
+      merged.bills = saved.bills;
+      continue;
+    }
     const rows = new Map();
     for (const row of [...(saved[field] || []), ...(incoming[field] || [])]) {
       const id = String(identify(row));
@@ -803,29 +807,59 @@ function raviSaveStaffActivity(props, req) {
   return true;
 }
 
+function debitBatches(balance, units) {
+  const parts = [];
+  for (const batch of balance.batches || []) {
+    if (units <= 0) break;
+    const used = Math.min(units,batch.left);
+    if (used > 0) {
+      batch.left -= used;
+      balance.quantity -= used;
+      units -= used;
+      parts.push({batch,used});
+    }
+  }
+  if (units>0) balance.quantity=Math.max(0,balance.quantity-units);
+  return parts;
+}
 function stockBalances(entries, bills, cancellations=[]) {
-  const items = new Map();
+  const balances = new Map(), events = [];
   for (const row of entries) {
     if (row.kind !== "stock" || !Number.isSafeInteger(row.menuItemId)) continue;
-    const balance = items.get(row.menuItemId) || { quantity: 0, batches: [], name: row.note };
-    balance.batches.push({ at: row.updatedAt, quantity: row.amount });
-    items.set(row.menuItemId, balance);
+    if (!balances.has(row.menuItemId)) balances.set(row.menuItemId,{quantity:0,name:row.note,batches:[]});
+    events.push({at:row.updatedAt, row, order:0});
   }
-  const movements = new Map(),returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
-  for (const bill of bills) {
-    for (const item of bill.items || []) {
-      for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]){const id=Number(part.id),qty=part.qty*item.qty;if(!items.has(id))continue;if(!movements.has(id))movements.set(id,[]);movements.get(id).push({at:bill.timestamp,quantity:qty});if(returned.has(raviBillKey(bill)))movements.get(id).push({at:returned.get(raviBillKey(bill)),quantity:qty,stock:true});}
+  if(!balances.size)return {};
+  const returned=new Map(cancellations.filter(c=>c.restockAt).map(c=>[c.billId,c.restockAt]));
+  for (const sale of bills) {
+    if (sale.syncIssue) continue;
+    const back=returned.get(String(sale.uid||sale.billNo));
+    for (const item of sale.items || []) {
+      for(const part of item.components?.length?item.components:[{id:item.id,qty:1}]) {
+        const balance=balances.get(Number(part.id));
+        if(!balance)continue;
+        const movement={at:sale.timestamp,qty:part.qty*item.qty,balance,order:1};
+        events.push(movement);
+        if(back)events.push({at:back,restore:movement,order:2});
+      }
     }
   }
-  for (const [id, balance] of items) {
-    const events = balance.batches.map(batch => ({ ...batch, stock: true })).concat(movements.get(id) || []);
-    events.sort((a, b) => a.at - b.at || Number(Boolean(b.stock)) - Number(Boolean(a.stock)));
-    for (const event of events) {
-      balance.quantity = event.stock ? balance.quantity + event.quantity : Math.max(0, balance.quantity - event.quantity);
-    }
-    delete balance.batches;
+  // Consume oldest received stock first. Returns restore the original lots.
+  events.sort((a,b)=>a.at-b.at||a.order-b.order);
+  for(const event of events){
+    if(event.row){
+      const row=event.row,balance=balances.get(row.menuItemId);
+      balance.quantity+=row.amount;
+      balance.batches.push({uid:row.uid,left:row.amount});
+    }else if(event.restore){
+      const {balance,qty,parts=[]}=event.restore;
+      let untracked=qty;
+      for(const {batch,used} of parts){batch.left+=used;untracked-=used;}
+      if(untracked>0)balance.batches.push({uid:"returned",left:untracked});
+      balance.quantity+=qty;
+    }else event.parts=debitBatches(event.balance,event.qty);
   }
-  return Object.fromEntries(items);
+  return Object.fromEntries(balances);
 }
 
 function raviOwnerData(data, role) {
@@ -838,19 +872,68 @@ function raviOwnerData(data, role) {
 }
 
 function raviMessageToday(row, today) {
-  return row.kind === "message" && !row.clearedAt;
+  return row.kind === "message" && !row.clearedAt && row.date === today;
 }
 
 function raviMessageDay() {
   return Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy");
 }
 
+// Immutable sales are appended by raviMergeBackup. A lost cursor or changed
+// prefix falls back to the complete authorized list. Never trust a client ID
+// to select which cashier's rows leave the shop.
+function raviSalePage(rows, cursor, day) {
+  const count = cursor && cursor.count;
+  const start = Number.isSafeInteger(count) && count > 0 && count <= rows.length
+    && cursor.day === day && cursor.tail === raviBillKey(rows[count - 1])
+    && cursor.first === raviBillKey(rows[0]) ? count : 0;
+  return { rows: rows.slice(start), cursor: { count: rows.length, day,
+    first: rows.length ? raviBillKey(rows[0]) : "", tail: rows.length ? raviBillKey(rows[rows.length - 1]) : "" } };
+}
+function raviOwnerPage(req, current, role) {
+  const data = raviOwnerData(current, role);
+  if (req.stationV6 !== true) return {data};
+  const page = raviSalePage(data.bills || [], req.billCursor, "owner");
+  data.billOffset = page.cursor.count - page.rows.length;
+  data.bills = page.rows;
+  return {data, billCursor: page.cursor};
+}
+function raviOwnDay(req, current, role, day) {
+  if (req.stationV6 !== true || !["manager","staff"].includes(role)) return {};
+  const rows = (current.bills || []).filter(b => b.date === day &&
+    String(b.uid || "").startsWith("s:" + req.id + ":") && b.billedBy === req.id);
+  const page = raviSalePage(rows, req.billCursor, day);
+  const ownBills = page.rows.map(({discountApproval, cloud, items, ...sale}) => ({
+    ...sale, items: (items || []).map(({unitCost,recipe,cost,...item}) => item)
+  }));
+  return {ownBills, billCursor: page.cursor};
+}
+
+// Only clients which understand explicit per-row rejections can opt in.
+// Older clients must not mark a rejected sale as uploaded.
+function raviAcceptSales(current, incoming, rejected) {
+  if (!incoming.some(b => b?.mode==="Platform" || ["Swiggy","Zomato"].includes(b?.type))) {
+    if (incoming.some(b=>!b || !raviBillKey(b))) throw Error("Invalid bill");
+    return incoming;
+  }
+  const known = new Set((current.bills || []).map(raviBillKey));
+  const key = b => b.type + ":" + String(b.customer || "").trim().toLowerCase();
+  const refs = new Set((current.bills || []).filter(b => b.mode === "Platform").map(key));
+  return incoming.filter(b => {
+    if (!b || !raviBillKey(b)) throw Error("Invalid bill");
+    if (known.has(raviBillKey(b))) return true;
+    if (b.mode !== "Platform" && !["Swiggy","Zomato"].includes(b.type)) return true;
+    const reason = raviPlatformConflict({bills:[]}, [b]) || (refs.has(key(b)) ? "platform-duplicate" : "");
+    if (reason) { rejected.push({uid:raviBillKey(b), reason}); return false; }
+    refs.add(key(b)); known.add(raviBillKey(b)); return true;
+  });
+}
 function raviStaffSync(req, punchOutEpoch) {
   const props = PropertiesService.getScriptProperties();
   const role = raviRole(props, req.id);
   const permissions = role === "manager" ? raviPermissionsFor(props,req.id) : {};
   const canMessages = role !== "manager" || permissions.shiftMessages;
-  const bills = raviStaffRows(req.bills, req.id, "bills");
+  let bills = raviStaffRows(req.bills, req.id, "bills");
   let attendance = raviStaffRows(req.attendance, req.id, "attendance");
   const expensePermissionDenied=role==="manager"&&!permissions.addExpenses;
   const expenses = expensePermissionDenied?[]:raviStaffRows(req.expenses === undefined ? [] : req.expenses, req.id, "expenses");
@@ -860,7 +943,12 @@ function raviStaffSync(req, punchOutEpoch) {
     && row.punchOutSignout?.id === req.id && row.punchOutSignout.previous === punchOutEpoch
     && raviShiftIdentity(row) === req.id)?.punchOutSignout;
   if (raviFinishPunchOut(props, pendingSignout)) return raviReply({ok:false,reason:"revoked",shiftEnded:true});
-  const platformConflict=raviPlatformConflict(current,bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});
+  const rejectedBills = [];
+  if (req.stationV6 === true && bills.length) bills = raviAcceptSales(current, bills, rejectedBills);
+  else if (bills.length) {
+    const platformConflict = raviPlatformConflict(current,bills);
+    if (platformConflict) return raviReply({ok:false,reason:platformConflict});
+  }
   for(const bill of bills){const cfg=Number.isSafeInteger(bill.opsRevision)?(raviOpsConfig(current.opsConfig).revision===bill.opsRevision?raviOpsConfig(current.opsConfig):(current.opsConfigHistory||[]).find(c=>c.revision===bill.opsRevision)):null;
     if(!(current.bills||[]).some(b=>b.uid===bill.uid)&&cfg?.flags.discountGuard&&bill.discount>cfg.discountLimit){const a=(current.opsDiscountApprovals||[]).find(x=>x.token===bill.discountApproval&&x.billUid===bill.uid&&x.actor===req.id&&x.discount===bill.discount&&x.total===bill.total&&x.sub===bill.sub&&x.at<=bill.timestamp&&x.expires>=bill.timestamp);if(!a)return raviReply({ok:false,reason:"discount-unapproved"});}
     bill.items=raviOpsCostedItems(bill.items,current);if(bill.orderId&&!(current.opsOrders||[]).some(o=>o.id===bill.orderId&&o.actor===req.id))delete bill.orderId;}
@@ -888,7 +976,7 @@ function raviStaffSync(req, punchOutEpoch) {
   const receiptShop = shop ? { name: shop.name, address:shop.address,phone:shop.phone,gstin:shop.gstin,upi:shop.upi,fssai:shop.fssai,receiptLogo:shop.receiptLogo,receiptFooter:shop.receiptFooter,receiptQr:shop.receiptQr,holdBills:shop.holdBills,kitchenOrder:shop.kitchenOrder } : undefined;
   const shopEntries = (current.shopEntries || []).filter(row => row.kind === "stock"
     || (canMessages && raviMessageToday(row, today) && (row.recipient === req.id || row.by===req.id)));
-  return raviReply({ ok: true, role, managerPermissions: permissions, expensePermissionDenied, ownAttendance:raviOwnAttendance(current,req.id), ...(permissions.salesReports?{managerReport:raviManagerReport(current)}:{}),
+  return raviReply({ ok: true, role, rejectedBills, ...raviOwnDay(req,current,role,today), managerPermissions: permissions, expensePermissionDenied, ownAttendance:raviOwnAttendance(current,req.id), ...(permissions.salesReports?{managerReport:raviManagerReport(current)}:{}),
     ...(permissions.staffAttendance ? { managerAttendance: current.attendance || [] } : {}),
     ...(permissions.shiftBox ? { managerCash: raviDrawerCash(current), managerDrawer: raviDrawerSummary(current) } : {}),
     ...((permissions.shiftMessages || permissions.staffAttendance) ? { managerRecipients: props.getKeys().filter(k => k.startsWith("staff:")).map(k => k.slice(6)).filter(id => ["staff","manager"].includes(raviRole(props,id)) && !props.getProperty("revoked:"+id)) } : {}),
@@ -1116,14 +1204,43 @@ function doPost(e) {
       if (verified) {
         const key = /^[a-f0-9-]{36}$/.test(req.sessionDevice || "") ? "session:" + req.id + ":" + req.sessionDevice : "";
         const previous = key ? JSON.parse(props.getProperty(key) || "null") : null;
+        if (req.action === "staff.login" && ["staff","owner"].includes(req.loginMode)) {
+          const owner = ["primary","co-owner"].includes(raviRole(props, req.id));
+          if (owner !== (req.loginMode==="owner")) return raviReply({ok:false,reason:owner?"choose-owner":"choose-staff"});
+        }
+        if (req.action === "device.end") {
+          if (previous && !previous.revoked) {
+            const endedAt = Date.now();
+            props.setProperty(key, JSON.stringify({...previous, revoked:true, endedAt}));
+            if (["staff","manager"].includes(raviRole(props,req.id))) {
+              raviSaveStaffActivity(props,{id:req.id,events:[{uid:req.sessionDevice,kind:"logout",at:endedAt}]});
+            }
+          }
+          return raviReply({ok:true});
+        }
         const shiftEnded = Boolean(punchOutEpoch && previous?.punchOutEpoch !== punchOutEpoch);
         if (req.action !== "staff.login" && (previous?.revoked || shiftEnded)) {
           return raviReply({ok:false,reason:"revoked",...(shiftEnded?{shiftEnded:true}:{})});
         }
         if (key && (req.action==="staff.login" || !previous || Date.now()-previous.lastSeen>60000)) {
-          props.setProperty(key,JSON.stringify({id:req.id,session:req.sessionDevice,label:String(req.deviceLabel||"Device").slice(0,40),lastSeen:Date.now(),revoked:false,punchOutEpoch}));
-          const old=props.getKeys().filter(k=>k.startsWith("session:"+req.id+":")).map(k=>[k,JSON.parse(props.getProperty(k)||"{}")]).sort((a,b)=>b[1].lastSeen-a[1].lastSeen);
-          for(const [k,v] of old.slice(30))if(Date.now()-v.lastSeen>86400000)props.deleteProperty(k);
+          const installation = /^[a-f0-9-]{36}$/.test(req.installation || "") ? req.installation : "";
+          const now = Date.now();
+          const record = {id:req.id,session:req.sessionDevice,label:String(req.deviceLabel||"Device").slice(0,40),
+            lastSeen:now,startedAt:previous?.startedAt||now,revoked:false,punchOutEpoch,installation};
+          props.setProperty(key, JSON.stringify(record));
+          if (req.action === "staff.login") {
+            const all=props.getProperties();
+            const old=Object.keys(all).filter(k=>k.startsWith("session:"+req.id+":")&&k!==key)
+              .map(k=>[k,JSON.parse(all[k])]).sort((a,b)=>b[1].lastSeen-a[1].lastSeen);
+            for(const [i,[k,v]] of old.entries()) {
+              if (installation && v.installation === installation && !v.revoked) {
+                props.setProperty(k,JSON.stringify({...v,revoked:true,endedAt:now}));
+              } else if (i>=29 && now-v.lastSeen>86400000 && v.revoked) {
+                // Do not erase revocation markers for recent sessions.
+                if (now-v.lastSeen>30*86400000) props.deleteProperty(k);
+              } else if (i>=29 && now-v.lastSeen>86400000 && !v.revoked) props.deleteProperty(k);
+            }
+          }
         }
       }
       if(req.action==="inbox.state"){
@@ -1193,17 +1310,24 @@ function doPost(e) {
         return raviReply({ ok: true, permissions });
       }
       if(req.action==="device.list"){
-        const devices=props.getKeys().filter(k=>k.startsWith("session:")).map(k=>JSON.parse(props.getProperty(k)||"{}")).filter(d=>d.id&&d.lastSeen>Date.now()-30*86400000).sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,100);
-        const epochs = new Map();
-        return raviReply({ok:true,devices:devices.map(({punchOutEpoch,...device})=>{
-          if (!epochs.has(device.id)) epochs.set(device.id,props.getProperty(raviPunchOutEpochKey(device.id)));
-          const epoch = epochs.get(device.id);
-          return {...device,revoked: device.revoked || Boolean(epoch && punchOutEpoch !== epoch)};
-        })});
+        const all = props.getProperties(), now = Date.now();
+        const devices = Object.keys(all).filter(k => k.startsWith("session:")).map(k=>JSON.parse(all[k]))
+          .filter(d => d.id && d.lastSeen > now-30*86400000).sort((a,b)=>b.lastSeen-a.lastSeen);
+        const recent=[],history=[],seen=new Set();
+        for(const {punchOutEpoch,installation,...d} of devices) {
+          const epoch=all[raviPunchOutEpochKey(d.id)];
+          const revoked=!!(d.revoked || (epoch && punchOutEpoch!==epoch) || all["revoked:"+d.id] || !all["staff:"+d.id]);
+          const group=d.id+":"+(installation||d.session);
+          const current=d.session===req.sessionDevice && d.id===req.id;
+          const historical=revoked || seen.has(group) || (!current && now-d.lastSeen>5*60000);
+          const item={...d,revoked,current,historical,code:(installation||d.session).slice(0,6).toUpperCase()};
+          if(!historical) { recent.push(item); seen.add(group); } else history.push(item);
+        }
+        return raviReply({ok:true,devices:recent.concat(history).slice(0,100)});
       }
       if(req.action==="device.logout"){
         if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(req.target||"")||! /^[a-f0-9-]{36}$/.test(req.sessionDeviceTarget||"")||req.target===req.id||(role!=="primary"&&["primary","co-owner"].includes(raviRole(props,req.target))))return raviReply(bad);
-        const key="session:"+req.target+":"+req.sessionDeviceTarget,d=JSON.parse(props.getProperty(key)||"null");if(!d)return raviReply(bad);props.setProperty(key,JSON.stringify({...d,revoked:true}));return raviReply({ok:true});
+        const key="session:"+req.target+":"+req.sessionDeviceTarget,d=JSON.parse(props.getProperty(key)||"null");if(!d)return raviReply(bad);props.setProperty(key,JSON.stringify({...d,revoked:true,endedAt:Date.now()}));return raviReply({ok:true});
       }
       if (req.action === "owner.check") return raviReply({ ok: true, role, canBootstrap: !accountLogin });
       if (req.action.startsWith("storage.")) {
@@ -1249,7 +1373,7 @@ function doPost(e) {
         writeBackup(current, false);
         return raviReply({ ok: true, folderName: folder.getName(), folderId: folder.getId() });
       }
-      if (req.action === "backup.read") return raviReply({ ok: true, data: raviOwnerData(readBackup(), role) });
+      if (req.action === "backup.read") return raviReply({ ok: true, ...raviOwnerPage(req, readBackup(), role) });
       if (req.action === "staff.list") {
         const ids = props.getKeys().filter(key => key.startsWith("staff:")).map(key => key.slice(6)).sort();
         const roles = Object.fromEntries(ids.map(id => [id, raviRole(props, id)]));
@@ -1290,7 +1414,11 @@ function doPost(e) {
           for(const key of ["receiptQr","holdBills","kitchenOrder"])if(key in data.settings&&typeof data.settings[key]!=="boolean")delete data.settings[key];
         }
         const current = readBackup();
-        if(Array.isArray(data.bills)){const platformConflict=raviPlatformConflict(current,data.bills);if(platformConflict)return raviReply({ok:false,reason:platformConflict});}
+        const rejectedBills = [];
+        if (Array.isArray(data.bills)) {
+          if (req.stationV6 === true) data.bills = raviAcceptSales(current, data.bills, rejectedBills);
+          else { const reason = raviPlatformConflict(current,data.bills); if (reason) return raviReply({ok:false,reason}); }
+        }
         delete data.ops;delete data.opsConfig;delete data.opsEntries;delete data.opsOrders;delete data.opsConfigHistory;delete data.opsDiscountApprovals;
         delete data.billCancellations;
         delete data.deletedBillIds; // New cancellation flow preserves bills; legacy tombstones already stored remain.
@@ -1323,10 +1451,10 @@ function doPost(e) {
           .map(row => raviMessageToday(row, today) && clearedMessages.has(row.uid) ? { ...row, clearedAt: Date.now() } : row);
         const fields = new Set([...Object.keys(current), ...Object.keys(merged)]);
         fields.delete("syncedAt");
-        const changed = [...fields].some(field => JSON.stringify(current[field]) !== JSON.stringify(merged[field]));
+        const changed = [...fields].some(field => current[field] !== merged[field] && JSON.stringify(current[field]) !== JSON.stringify(merged[field]));
         if (changed || props.getProperty("RAVI_SHEET_DIRTY")) writeBackup(merged, true);
         const reportPending=props.getProperty("RAVI_SHEET_DIRTY")==="1"||props.getProperty("RAVI_REPORT_REVISION")!==props.getProperty("RAVI_REPORT_EXPORTED_REVISION");
-        return raviReply({ ok: true, reportPending, data: raviOwnerData(merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty("RAVI_STAFF_ACTIVITY") || "[]") });
+        return raviReply({ ok: true, reportPending, rejectedBills, ...raviOwnerPage(req, merged, role), messageLifecycle: true, staffActivity: JSON.parse(props.getProperty("RAVI_STAFF_ACTIVITY") || "[]") });
       }
 
       const target = accountLogin ? req.target : req.id;

@@ -18,7 +18,7 @@
     authUsers.forEach(u => { u.uid = cl(u.uid); u.username = cl(u.username); });
   }
   function saveAll() {
-    safeStorageSet("tc_menu", menu); safeStorageSet("tc_bills", bills); safeStorageSet("tc_expenses", expenses);
+    safeStorageSet("tc_menu", menu); safeStorageSet("tc_expenses", expenses);
     safeStorageSet("tc_attendance", attendance); safeStorageSet("tc_auth_users", authUsers);
   }
   function cleanInputs() {
@@ -166,7 +166,7 @@
           throw Error("Enter the same 4-digit PIN in both fields.");
         }
         loginHint.textContent = connecting;
-        const result = await RaviCloud.staff(endpoint, id, pw, method);
+        const result = await RaviCloud.staff(endpoint, id, pw, method, ownerLogin?"owner":"staff");
         if (!sameLogin() || RaviCloud.staffShopLink() !== endpoint) return;
         const isOnlineOwner = result.role === "primary" || result.role === "co-owner";
         if (isOnlineOwner !== ownerLogin) {
@@ -280,6 +280,8 @@
     if (loginButton.disabled) return;
     loginButton.disabled = true;
     try {
+      await Promise.race([saleStore.loaded, new Promise(resolve=>setTimeout(resolve,8000))]);
+      if (!saleStore.available()) { loginHint.textContent=saleStore.problem() || "Still opening bill history. Try again shortly."; return; }
       await handleAppLogin();
     } catch (error) {
       console.error("Login failed", error);
@@ -492,16 +494,27 @@
     if (!c) { c = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase(); localStorage.setItem("tc_dev_code", c); }
     return c;
   }
+  let lastSequence=0, sequenceSource;
+  window.billSequenceAppended = (previous, next) => {
+    if(sequenceSource===previous)sequenceSource=next;
+  };
   window.getNextBillNo = function () {
     let max = Number(localStorage.getItem("tc_last_bill_seq")) || 100;
-    bills.forEach(b => { const m = String(b.billNo || "").match(/^TC-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); });
-    const n = max + 1; localStorage.setItem("tc_last_bill_seq", String(n));
+    if (sequenceSource !== bills) {
+      for (const b of bills) {
+        const m = String(b.billNo || "").match(/^TC-(\d+)/);
+        if (m) lastSequence = Math.max(lastSequence,Number(m[1]));
+      }
+      sequenceSource = bills;
+    }
+    max = Math.max(max,lastSequence);
+    const n = lastSequence = max + 1; localStorage.setItem("tc_last_bill_seq", String(n));
     return "TC-" + n + "-" + devCode();
   };
 
   /* ---------- 8 & 9. Sync merge fixes ---------- */
   const origMerge = window.mergeTwoWayData;
-  window.mergeTwoWayData = function (remote) {
+  window.mergeTwoWayData = async function (remote) {
     if (!remote || typeof remote !== "object") return;
     (remote.menu || []).forEach(m => { m.name = cl(m.name); m.cat = cl(m.cat); });
     (remote.bills || []).forEach(b => { b.customer = cl(b.customer); b.staff = cl(b.staff); (b.items || []).forEach(i => i.name = cl(i.name)); });
@@ -509,18 +522,18 @@
     (remote.attendance || []).forEach(a => { a.name = cl(a.name); });
     (remote.authUsers || []).forEach(u => { u.username = cl(u.username); });
     const prev = { ...settings };
-    const rb = new Map((remote.bills || []).map(b => [b.uid || b.billNo, b]));
+
     const re = new Map((remote.expenses || []).map(e => [e.uid, e]));
-    origMerge(remote);
+    await origMerge(remote);
     const pick = (loc, map, key, dead) => {
       const r = map.get(key(loc));
       return r && !dead.includes(key(loc)) && (r.updatedAt || 0) > (loc.updatedAt || 0) ? r : loc;
     };
-    bills = bills.map(b => pick(b, rb, x => x.uid || x.billNo, deletedBillIds));
+
     expenses = expenses.map(e => pick(e, re, x => x.uid, deletedExpenseIds));
     ["name", "phone", "address", "upi", "gstin"].forEach(k => { if (!settings[k] && prev[k]) settings[k] = prev[k]; });
     safeStorageSet("tc_settings", settings);
-    sanitizeAll(); saveAll();
+    safeStorageSet("tc_expenses",expenses);
     return migrateUsers().then(() => { if (activeTabName === "settings") renderLoginUsersTable(); });
   };
 
@@ -531,7 +544,7 @@
   });
 
   /* ---------- Startup ---------- */
-  sanitizeAll(); saveAll();
+  saleStore.loaded.then(()=>{sanitizeAll(); saveAll();});
   migrateUsers().then(() => { renderLoginUsersTable(); renderCategories(); renderMenu(); }).catch(e => console.error('Login initialization failed', e));
   const applyRolePermissions = window.applyRolePermissionsUI;
   window.applyRolePermissionsUI = function () {
@@ -545,6 +558,8 @@
   const sync = window.syncNowBothWays;
   window.syncNowBothWays = async function (notify) {
     try {
+      await saleStore.loaded;
+      if(!saleStore.available())return;
       await migrateUsers();
       return await sync(notify);
     } catch (error) {

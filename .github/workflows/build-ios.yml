@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -45,7 +45,7 @@ jobs:
             -archivePath build/App.xcarchive \
             archive \
             MARKETING_VERSION=3.0.0 \
-            CURRENT_PROJECT_VERSION=39 \
+            CURRENT_PROJECT_VERSION=41 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
