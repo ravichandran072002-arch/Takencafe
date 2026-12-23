@@ -15,7 +15,7 @@ const owner={id:'owner',password:'X'.repeat(24),sessionDevice:crypto.randomUUID(
 const server=http.createServer((r,s)=>{
   const name=path.resolve('.'+new URL(r.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
   if(!name.startsWith(process.cwd()+path.sep)||!fs.existsSync(name)||!fs.statSync(name).isFile()){s.writeHead(404);return s.end();}
-  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
   s.setHeader('Content-Type',types[path.extname(name)]||'application/octet-stream');fs.createReadStream(name).pipe(s);
 });
 (async()=>{
@@ -72,6 +72,7 @@ const server=http.createServer((r,s)=>{
  console.log('PASS fresh shop starts empty, forced credential change, old defaults retired, new login works');
  const p=await newPage({width:1280,height:850},true);
  const loginTheme=await p.evaluate(()=>document.documentElement.dataset.theme);
+ await p.locator('.r-monogram-lg').first().evaluate(e=>e.decode());
  assert.equal(await p.locator('#shopAccountLoginHelp').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
  assert.match(await p.locator('#shopAccountLoginHelp').textContent(),/Full shop/);
  await login(p,'owner','owner','X'.repeat(24),'Owner');
@@ -467,6 +468,7 @@ const server=http.createServer((r,s)=>{
   await p.evaluate(()=>switchTab('home',document.getElementById('nav-home')));
   for(const mode of ['day','dark']){
    await p.evaluate(mode=>setAppTheme(mode),mode);
+   await p.locator(".r-logo-badge").evaluate(e=>e.decode());
    const logo=await p.locator('.r-logo-badge').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));
    assert.equal(logo.color,'rgb(255, 255, 255)');
    assert.ok(contrast(logo.color,logo.background)>=4.5);
