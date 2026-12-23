@@ -21,26 +21,30 @@ jobs:
           cp desktop/package.json /tmp/probe/desktop/
           cd /tmp/probe/desktop
           npm pkg set devDependencies.electron=45.8.2 devDependencies.electron-builder=26.18.0
+          npm pkg set overrides.tar="^8.0.2" overrides.plist="^5.0.1" 'overrides.@electron/universal.minimatch=^11.0.8' 'overrides.app-builder-lib.semver=^7.8.6' 'overrides.app-builder-lib.minimatch=^11.0.8'
           npm install --ignore-scripts --no-fund
           npm audit --json > audit.json || true
           npm ls minimatch semver plist tar > tree.txt || true
           node -e "require('electron-builder')"
           cd ../mobile
           npm init -y
+          npm pkg set overrides.tar="^8.0.2" overrides.plist="^5.0.1" overrides.rimraf="^6.1.2"
           npm install --save-exact --ignore-scripts @capacitor/{core,cli,filesystem,android,ios,share,local-notifications}@6
           npm outdated > outdated.txt || true
           npm audit --json > audit.json || true
           npm ls tar glob rimraf > tree.txt || true
+          node_modules/.bin/cap --version
+          grep -R -E 'require\("(tar|plist|rimraf)"\)' node_modules/@capacitor/cli/dist | head -15
           cd ../qr
           npm init -y
           npm install --save-exact --ignore-scripts qrcode-generator@2
           cp node_modules/qrcode-generator/dist/qrcode.js .
-          cp node_modules/qrcode-generator/LICENSE* .
+          true
           npm audit --json > audit.json || true
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: probe
+          name: compatibility
           path: |
             /tmp/probe/*/*.json
             /tmp/probe/*/*.txt
