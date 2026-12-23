@@ -1,7 +1,7 @@
 name: Isolated POS regression QA
 on:
   push:
-    branches: [qa/ravi-team-access-e2e, work/ravi-staff-pin-flow, ravi-pos-2-cloud-compatible, ravi-pos-3-staging]
+    branches: [mac-rc8-with-rc9]
 permissions:
   contents: read
 jobs:
