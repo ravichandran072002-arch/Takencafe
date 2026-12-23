@@ -2,16 +2,16 @@ name: Build RAVI POS desktop installers
 on:
   workflow_dispatch:
   push:
-    branches: [mac-rc8-with-rc9]
+    branches: [rc8-updated-android-windows]
 jobs:
   desktop:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            args: --mac --universal
-            artifact: RAVI-POS-macOS
+          - os: windows-latest
+            args: --win --x64
+            artifact: RAVI-POS-Windows
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
