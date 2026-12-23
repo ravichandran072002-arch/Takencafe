@@ -15,23 +15,34 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Inventory
+      - name: Dependency checks only
         run: |
-          git ls-files > /tmp/files
-          git ls-files | head -150
-          mkdir /tmp/check
-          cp desktop/package*.json /tmp/check/
-          cd /tmp/check
-          npm install --package-lock-only --ignore-scripts --no-fund
-          npm outdated || true
+          mkdir -p /tmp/probe/{desktop,mobile,qr}
+          cp desktop/package.json /tmp/probe/desktop/
+          cd /tmp/probe/desktop
+          npm pkg set devDependencies.electron=45.8.2 devDependencies.electron-builder=26.18.0
+          npm install --ignore-scripts --no-fund
           npm audit --json > audit.json || true
-          node -e "let a=require('./audit.json');console.log(a.metadata);for(let [k,v] of Object.entries(a.vulnerabilities||{})) console.log(k,v.severity,v.range,v.fixAvailable)"
-          npm view electron@45 version | tail -3
-          npm view electron-builder version
-      - uses: actions/upload-artifact@v5
+          npm ls minimatch semver plist tar > tree.txt || true
+          node -e "require('electron-builder')"
+          cd ../mobile
+          npm init -y
+          npm install --save-exact --ignore-scripts @capacitor/{core,cli,filesystem,android,ios,share,local-notifications}@6
+          npm outdated > outdated.txt || true
+          npm audit --json > audit.json || true
+          npm ls tar glob rimraf > tree.txt || true
+          cd ../qr
+          npm init -y
+          npm install --save-exact --ignore-scripts qrcode-generator@2
+          cp node_modules/qrcode-generator/dist/qrcode.js .
+          cp node_modules/qrcode-generator/LICENSE* .
+          npm audit --json > audit.json || true
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: inventory
+          name: probe
           path: |
-            /tmp/files
-            /tmp/check/*.json
+            /tmp/probe/*/*.json
+            /tmp/probe/*/*.txt
+            /tmp/probe/qr/qrcode.js
+            /tmp/probe/qr/LICENSE*
