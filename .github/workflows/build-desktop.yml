@@ -2,14 +2,14 @@ name: Build RAVI POS desktop installers
 on:
   workflow_dispatch:
   push:
-    branches: [mac-rc8-with-rc9]
+    branches: [mac-rc8-26]
 jobs:
   desktop:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-26
             args: --mac --universal
             artifact: RAVI-POS-macOS
     runs-on: ${{ matrix.os }}
