@@ -636,7 +636,7 @@ const server=http.createServer((r,s)=>{
  await p.evaluate(async()=>{await opsSaveConfig(c=>{c.flags.variants=true;c.flags.targets=true;c.flags.tables=true;c.flags.kitchen=true;c.flags.customers=true;c.target=5000;c.tables=["Table 1","Table 2"];c.products["1000"]={variants:[{name:"Large",price:80}],addOns:[{name:"Extra cheese",price:15}],recipe:[],components:[]};});});
  assert.ok(await p.locator("#opsFeatureToggles input").first().isChecked());
  await p.screenshot({path:"prototype-ui-qa/optional-features.png"});
- await p.evaluate(()=>openEditModal(1000));
+ await p.evaluate(()=>{switchTab('menu',document.getElementById('nav-menu'));openEditModal(1000)});
  await p.locator('#editItemCode').fill('t1');
  await p.screenshot({path:'prototype-ui-qa/shortcut-edit.png'});
  await p.evaluate(()=>saveEditedItem());
@@ -644,9 +644,9 @@ const server=http.createServer((r,s)=>{
  assert.equal(await p.evaluate(()=>raviMenuShortcode({id:1000})),'T1');
  await p.evaluate(async()=>{await opsCall("ops.read");openEditModal(1000)});
  assert.equal(await p.locator('#editItemCode').inputValue(),'T1');
- await p.evaluate(()=>{closeEditModal();switchTab("pos",document.getElementById("nav-pos"));selectCategory("Other");});
+ await p.evaluate(()=>{closeEditModal();switchTab("pos",document.getElementById("nav-pos"));selectCategory("★ Favorites");});
  await p.locator('#searchMenu').fill('t1');
- await p.waitForFunction(()=>document.querySelectorAll('[data-menu-card]').length===1&&document.querySelector('[data-menu-card]').dataset.id==='1000',null,{timeout:4000});
+ await p.waitForFunction(()=>document.querySelectorAll('[data-menu-card]').length===1&&document.querySelector('[data-menu-card]').dataset.menuCard==='1000',null,{timeout:4000});
  await p.evaluate(()=>{clearMenuSearch();selectCategory('All')});
  console.log('PASS inline shortcut saved and reloaded, exact lookup outside category');
  await p.evaluate(()=>{switchTab("pos",document.getElementById("nav-pos"));clearCart();addToCart(1000);});
