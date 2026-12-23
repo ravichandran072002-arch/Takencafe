@@ -468,10 +468,10 @@ const server=http.createServer((r,s)=>{
   for(const mode of ['day','dark']){
    await p.evaluate(mode=>setAppTheme(mode),mode);
    const logo=await p.locator('.r-logo-badge').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));
-   assert.equal(logo.color,'rgb(255, 180, 84)');
+   assert.equal(logo.color,'rgb(255, 255, 255)');
    assert.ok(contrast(logo.color,logo.background)>=4.5);
    const brand=await p.evaluate(()=>{const s=getComputedStyle(document.documentElement),header=getComputedStyle(document.querySelector('body > header'));return {action:s.getPropertyValue('--ravi-action').trim(),ink:s.getPropertyValue('--ravi-action-text').trim(),hero:header.backgroundColor,accent:s.getPropertyValue('--brand-accent').trim()};});
-   assert.equal(brand.action,'#fbb15c');assert.equal(brand.ink,'#111827');assert.equal(brand.hero,mode==='day'?'rgb(23, 38, 62)':'rgb(35, 51, 77)');assert.equal(brand.accent,mode==='day'?'#89500a':'#ffc77a');
+   assert.equal(brand.action,'#ba1035');assert.equal(brand.ink,'#ffffff');assert.equal(brand.hero,mode==='day'?'rgb(186, 16, 53)':'rgb(135, 14, 44)');assert.equal(brand.accent,mode==='day'?'#ad0d31':'#ffabc0');
    for(const [message,tone] of [['Bill TC-QA (₹20) Saved!','success'],['Sync pending. Changes are saved on this device.','warning'],['Invalid PIN. Try again.','danger'],['Team update received.','info']]){
     await p.evaluate(message=>showToast(message),message);
     const v=await p.locator('#toast').evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {tone:e.dataset.tone,color:c.color,bg:c.backgroundColor,left:r.left,right:r.right,top:r.top,header:document.querySelector('body > header').getBoundingClientRect().bottom}});
@@ -759,7 +759,7 @@ const server=http.createServer((r,s)=>{
  console.log('PASS large menu batching, whole-menu keyboard search, and visible landscape checkout');
  await p.evaluate(()=>logoutApp());
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
- assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 177, 92)');
+ assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(186, 16, 53)');
  assert.ok(calls>4);
  console.log('PASS mobile Staff PIN -> Manager, permission change sync, direct navigation guard, original login theme');
  }finally{await browser.close();server.close();}

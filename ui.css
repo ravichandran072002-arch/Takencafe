@@ -1268,3 +1268,30 @@ html[data-theme="dark"] #appLoginScreen {background:#0b1220;--card:#182438;--inp
 #tab-more .team-home-stack button.card:focus-visible,#rcToolsSearch:focus-visible{outline:2px solid #efa348;outline-offset:2px}
 .rc-tools-col:not(:has(.home-group:not(.rc-filtered))){display:none}
 @media(max-width:699px){#rcToolsSearch{width:100%}.shop-tool-groups{gap:22px}}
+
+/* Cherry and white */
+html[data-theme="day"],html.ravi-post-login[data-theme="day"],html #appLoginScreen {
+ --bg:#faf7f8;--card:#ffffff;--input-bg:#ffffff;--border:#e8dfe2;--text:#241b20;--muted:#695a61;--th-bg:#faf1f4;
+ --brand-surface:#ffedf1;--brand-accent:#ad0d31;--amber:#ad0d31;--amber-soft:#ffedf1;--espresso:#85102d;--roast:#a50d31;
+ --ravi-hero:#ba1035;--accent-fill:#ba1035;--ravi-action:#ba1035;--ravi-action-text:#ffffff;
+ --ring:0 0 0 3px #ba103526;--shadow:0 3px 12px #53142e0a;
+}
+html.ravi-post-login[data-theme="dark"]{
+ --bg:#190f15;--card:#291a22;--input-bg:#21141b;--border:#543540;--th-bg:#36202a;
+ --brand-surface:#52172a;--brand-accent:#ffabc0;--amber:#ffabc0;--amber-soft:#52172a;--accent-fill:#ffabc0;
+ --ravi-hero:#870e2c;--ravi-action:#ba1035;--ravi-action-text:#ffffff;--espresso:#681028;--roast:#870e2c;
+}
+html body #appLoginScreen{background:linear-gradient(155deg,#fff 15%,#fff0f3);color:#241b20}
+html #appLoginScreen .login-box{background:white;border-color:#efdce2;box-shadow:0 18px 60px #82062e14}
+html #appLoginScreen #appLoginButton,html.ravi-post-login .btn-primary,html.ravi-post-login .btn-dark,html.ravi-post-login .theme-btn.active{background:#ba1035;color:white;border-color:#ba1035;box-shadow:none}
+html #appLoginScreen .r-monogram-lg,html.ravi-post-login .r-logo-badge{background:#ba1035;color:white;border-color:white}
+html.ravi-post-login body>header :is(h1,#teamOwnerTag),html.ravi-post-login #homeSalesHero strong,html.ravi-post-login .team-home-welcome :is(small,p),html.ravi-post-login .ravi-report-heading .dashboard-icon{color:white!important}
+html.ravi-post-login #sessionSwitch,html.ravi-post-login .team-home-welcome .btn{background:white;color:#a00b2e;border-color:white}
+html.ravi-post-login .team-home-welcome,html.ravi-post-login .ravi-report-heading{background:linear-gradient(110deg,var(--ravi-hero),#950828);color:white}
+html.ravi-post-login #mainNav button.active{color:white;background:#ba1035}
+html.ravi-post-login[data-theme] [data-tile-tone]{--tile-ink:var(--brand-accent);--tile-fill:var(--brand-surface)}
+html.ravi-post-login .live-bill-bar{background:var(--ravi-hero);color:white}
+html.ravi-post-login .live-bill-bar .btn-primary{background:white;color:#ad0d31}
+html.ravi-post-login #tab-more .team-home-stack button.card:is(:hover,:focus-visible){border-color:var(--brand-accent)}
+html :is(button,input,select,textarea):focus-visible{outline-color:var(--brand-accent)!important}
+html input{accent-color:#ba1035}
