@@ -15,7 +15,7 @@ const owner={id:'owner',password:'X'.repeat(24),sessionDevice:crypto.randomUUID(
 const server=http.createServer((r,s)=>{
   const name=path.resolve('.'+new URL(r.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
   if(!name.startsWith(process.cwd()+path.sep)||!fs.existsSync(name)||!fs.statSync(name).isFile()){s.writeHead(404);return s.end();}
-  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
   s.setHeader('Content-Type',types[path.extname(name)]||'application/octet-stream');fs.createReadStream(name).pipe(s);
 });
 (async()=>{
@@ -72,6 +72,7 @@ const server=http.createServer((r,s)=>{
  console.log('PASS fresh shop starts empty, forced credential change, old defaults retired, new login works');
  const p=await newPage({width:1280,height:850},true);
  const loginTheme=await p.evaluate(()=>document.documentElement.dataset.theme);
+ await p.locator('.r-monogram-lg').first().evaluate(e=>e.decode());
  assert.equal(await p.locator('#shopAccountLoginHelp').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
  assert.match(await p.locator('#shopAccountLoginHelp').textContent(),/Full shop/);
  await login(p,'owner','owner','X'.repeat(24),'Owner');
@@ -467,11 +468,12 @@ const server=http.createServer((r,s)=>{
   await p.evaluate(()=>switchTab('home',document.getElementById('nav-home')));
   for(const mode of ['day','dark']){
    await p.evaluate(mode=>setAppTheme(mode),mode);
+   await p.locator(".r-logo-badge").evaluate(e=>e.decode());
    const logo=await p.locator('.r-logo-badge').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color}));
-   assert.equal(logo.color,'rgb(255, 180, 84)');
+   assert.equal(logo.color,'rgb(255, 255, 255)');
    assert.ok(contrast(logo.color,logo.background)>=4.5);
    const brand=await p.evaluate(()=>{const s=getComputedStyle(document.documentElement),header=getComputedStyle(document.querySelector('body > header'));return {action:s.getPropertyValue('--ravi-action').trim(),ink:s.getPropertyValue('--ravi-action-text').trim(),hero:header.backgroundColor,accent:s.getPropertyValue('--brand-accent').trim()};});
-   assert.equal(brand.action,'#fbb15c');assert.equal(brand.ink,'#111827');assert.equal(brand.hero,mode==='day'?'rgb(23, 38, 62)':'rgb(35, 51, 77)');assert.equal(brand.accent,mode==='day'?'#89500a':'#ffc77a');
+   assert.equal(brand.action,'#ba1035');assert.equal(brand.ink,'#ffffff');assert.equal(brand.hero,mode==='day'?'rgb(186, 16, 53)':'rgb(135, 14, 44)');assert.equal(brand.accent,mode==='day'?'#ad0d31':'#ffabc0');
    for(const [message,tone] of [['Bill TC-QA (₹20) Saved!','success'],['Sync pending. Changes are saved on this device.','warning'],['Invalid PIN. Try again.','danger'],['Team update received.','info']]){
     await p.evaluate(message=>showToast(message),message);
     const v=await p.locator('#toast').evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {tone:e.dataset.tone,color:c.color,bg:c.backgroundColor,left:r.left,right:r.right,top:r.top,header:document.querySelector('body > header').getBoundingClientRect().bottom}});
@@ -567,6 +569,7 @@ const server=http.createServer((r,s)=>{
     if(tab==='pos'&&width>840){assert.equal(result.primary.length,1);assert.ok(width>=1200 ? result.primary[0].x>=result.nav.x+result.nav.w&&result.primary[0].bottom<=height : result.primary[0].bottom<=result.nav.y,'Save button overlaps nav: '+JSON.stringify(result));}
     if(tab==='pos'&&width<=840){assert.ok(result.liveBar.bottom<=result.nav.y,'Mobile bill bar overlaps nav');}
     if(panel==='users'){assert.equal(result.permissions.length,0);assert.ok(result.heading.includes('Manage existing users'));}
+    if(tab==='home' && mode==='day'){const banner=await p.locator('#tab-home .team-home-welcome').evaluate(e=>getComputedStyle(e).backgroundImage);assert.ok(banner.includes('rgb(186, 16, 53)'),banner);}
     console.log('UI_AUDIT',width,mode,tab,panel||'',JSON.stringify(result));
     if(['home','pos','settings','more','summary'].includes(tab)) await p.screenshot({path:'prototype-ui-qa/'+width+'-'+mode+'-'+tab+(panel?'-'+panel:'')+'.png',fullPage:false});
    }
@@ -633,6 +636,19 @@ const server=http.createServer((r,s)=>{
  await p.evaluate(async()=>{await opsSaveConfig(c=>{c.flags.variants=true;c.flags.targets=true;c.flags.tables=true;c.flags.kitchen=true;c.flags.customers=true;c.target=5000;c.tables=["Table 1","Table 2"];c.products["1000"]={variants:[{name:"Large",price:80}],addOns:[{name:"Extra cheese",price:15}],recipe:[],components:[]};});});
  assert.ok(await p.locator("#opsFeatureToggles input").first().isChecked());
  await p.screenshot({path:"prototype-ui-qa/optional-features.png"});
+ await p.evaluate(()=>{switchTab('menu',document.getElementById('nav-menu'));openEditModal(1000)});
+ await p.locator('#editItemCode').fill('t1');
+ await p.screenshot({path:'prototype-ui-qa/shortcut-edit.png'});
+ await p.evaluate(()=>saveEditedItem());
+ assert.equal(await p.locator('#shortcutError').textContent(),'');
+ assert.equal(await p.evaluate(()=>raviMenuShortcode({id:1000})),'T1');
+ await p.evaluate(async()=>{await opsCall("ops.read");openEditModal(1000)});
+ assert.equal(await p.locator('#editItemCode').inputValue(),'T1');
+ await p.evaluate(()=>{closeEditModal();switchTab("pos",document.getElementById("nav-pos"));selectCategory("★ Favorites");});
+ await p.locator('#searchMenu').fill('t1');
+ await p.waitForFunction(()=>document.querySelectorAll('[data-menu-card]').length===1&&document.querySelector('[data-menu-card]').dataset.menuCard==='1000',null,{timeout:4000});
+ await p.evaluate(()=>{clearMenuSearch();selectCategory('All')});
+ console.log('PASS inline shortcut saved and reloaded, exact lookup outside category');
  await p.evaluate(()=>{switchTab("pos",document.getElementById("nav-pos"));clearCart();addToCart(1000);});
  await p.locator("#opsProductDialog").waitFor({state:"visible"});
  await p.locator("#opsProductDialog select").selectOption("0");await p.locator("#opsAddOnChoices input").check();
@@ -759,7 +775,7 @@ const server=http.createServer((r,s)=>{
  console.log('PASS large menu batching, whole-menu keyboard search, and visible landscape checkout');
  await p.evaluate(()=>logoutApp());
  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),loginTheme);
- assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 177, 92)');
+ assert.equal(await p.locator('#appLoginButton').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(186, 16, 53)');
  assert.ok(calls>4);
  console.log('PASS mobile Staff PIN -> Manager, permission change sync, direct navigation guard, original login theme');
  }finally{await browser.close();server.close();}
