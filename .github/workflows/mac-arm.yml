@@ -1,0 +1,35 @@
+name: RC8 Apple silicon app
+on:
+  push:
+    branches: [rc8-mac-arm-package]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          set -eu
+          node tests/approved-branding.cjs
+          cp index.html manifest.json ui.css ravi-fixes.js ravi-cloud.js sw.js icon.png desktop/
+          cp -R icons desktop/
+          npm install --prefix /tmp/pack @electron/packager@18 png2icons
+          node -e "const fs=require('fs'),p=require('/tmp/pack/node_modules/png2icons');fs.writeFileSync('app.icns',p.createICNS(fs.readFileSync('icon.png'),p.BICUBIC,0))"
+          /tmp/pack/node_modules/.bin/electron-packager desktop 'RAVI POS' --platform=darwin --arch=arm64 --electron-version=45.5.0 --app-version=3.0.0-rc.8 --build-version=44 --app-bundle-id=com.takencafe.pos --icon=app.icns --out=out
+          cd out/*-darwin-arm64
+          app="RAVI POS.app"
+          file "$app/Contents/MacOS/RAVI POS" | grep arm64
+          cmp "$app/Contents/Resources/app/index.html" ../../index.html
+          python -c 'import plistlib;p=plistlib.load(open("RAVI POS.app/Contents/Info.plist","rb"));print(p["CFBundleShortVersionString"]);assert p["CFBundleIdentifier"]=="com.takencafe.pos" and p["CFBundleShortVersionString"]=="3.0.0-rc.8"'
+          curl -fsSL https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz -o /tmp/rc.tgz
+          tar xzf /tmp/rc.tgz -C /tmp
+          /tmp/apple-codesign-*/rcodesign sign "$app"
+          zip -qry ../../RAVI-POS-RC8-Mac-Apple-Silicon.zip "$app"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: RC8-Apple-Silicon
+          path: RAVI-POS-RC8-Mac-Apple-Silicon.zip
