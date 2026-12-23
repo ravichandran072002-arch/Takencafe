@@ -1,0 +1,37 @@
+name: RC8 isolated audit
+on:
+  push:
+    branches: [qa/rc8-audit-dec23]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Inventory
+        run: |
+          git ls-files > /tmp/files
+          git ls-files | head -150
+          mkdir /tmp/check
+          cp desktop/package*.json /tmp/check/
+          cd /tmp/check
+          npm install --package-lock-only --ignore-scripts --no-fund
+          npm outdated || true
+          npm audit --json > audit.json || true
+          node -e "let a=require('./audit.json');console.log(a.metadata);for(let [k,v] of Object.entries(a.vulnerabilities||{})) console.log(k,v.severity,v.range,v.fixAvailable)"
+          npm view electron@45 version | tail -3
+          npm view electron-builder version
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: inventory
+          path: |
+            /tmp/files
+            /tmp/check/*.json
